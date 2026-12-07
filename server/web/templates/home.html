@@ -1,0 +1,44 @@
+{{define "content"}}<title>{{.Title}} · BeeSonic</title>
+<header class="mb-8">
+  <h1 class="text-2xl font-semibold tracking-tight md:text-3xl">Good {{greeting}}, {{.User.Name}}</h1>
+  <p class="mt-1 text-sm text-zinc-400">{{.Scan.Songs}} songs · {{.Scan.Albums}} albums · {{.Scan.Artists}} artists</p>
+</header>
+{{if .Data.Empty}}
+<div class="mx-auto mt-16 max-w-md rounded-2xl border border-white/5 bg-zinc-900/50 p-8 text-center">
+  <div class="mx-auto mb-4 grid size-12 place-items-center rounded-xl bg-violet-500/15 text-violet-300">{{icon "disc" "size-6"}}</div>
+  <h2 class="text-lg font-semibold tracking-tight">Your library is empty</h2>
+  <p class="mt-2 text-sm leading-relaxed text-zinc-400">Drop music into the configured folder. BeeSonic indexes it automatically, and you can follow the progress in the sidebar.</p>
+  {{if .User.Admin}}<button hx-post="/ui/scan" hx-target="#scan-result" hx-swap="innerHTML" hx-boost="false" class="btn-accent mt-6">Scan now</button><div id="scan-result" class="hidden"></div>{{end}}
+</div>
+{{else}}
+<div class="mb-6 flex flex-wrap gap-2" role="group" aria-label="Show on Home" id="home-pills">
+  <button type="button" data-hsrc="lib" aria-pressed="false" class="chip">{{icon "music" "size-4"}}Library</button>
+  <button type="button" data-hsrc="yt" aria-pressed="false" class="chip">{{icon "yt" "size-4"}}YouTube</button>
+  <button type="button" data-hsrc="radio" aria-pressed="false" class="chip">{{icon "radio" "size-4"}}Radios</button>
+</div>
+{{range .Data.Sections}}{{if eq .Kind "playlists"}}
+<section data-hsec="lib" class="mb-8"><div class="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">{{range .Items}}
+  <div class="group relative flex items-center gap-3 overflow-hidden rounded-lg bg-white/5 transition-colors hover:bg-white/10">
+    <a href="/playlist/{{.ID}}" class="flex min-w-0 flex-1 items-center gap-3"><div class="size-14 shrink-0">{{template "cover" (dict "Kind" "pl" "ID" .ID "Size" 120 "Class" "")}}</div><span class="truncate pr-2 text-sm font-medium text-zinc-100">{{.Title}}</span></a>
+    <button data-action="play-ref" data-ref="playlist:{{.ID}}" class="mr-3 grid size-9 shrink-0 place-items-center rounded-full bg-violet-500 text-white opacity-0 shadow-lg transition group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100" aria-label="Play {{.Title}}">{{icon "play" "size-4"}}</button>
+  </div>{{end}}</div></section>
+{{end}}{{end}}
+<div data-hsec="lib" class="mb-10 grid gap-x-8 gap-y-6 lg:grid-cols-3">{{range .Data.Sections}}{{if eq .Kind "songs"}}
+<section class="min-w-0">
+  <div class="mb-3 flex items-baseline justify-between"><h2 class="sect !mb-0">{{.Title}}</h2>{{if .More}}<a href="{{.More}}" class="text-xs font-medium text-zinc-400 hover:text-zinc-100">Show all</a>{{end}}</div>
+  <div class="flex flex-col">{{range .Items}}
+    <div data-rowplay class="group relative flex cursor-pointer items-center gap-3 rounded-lg px-2 py-1.5 transition-colors hover:bg-white/5">
+      <div class="size-12 shrink-0">{{template "cover" (dict "Kind" "tr" "ID" .ID "Size" 96 "Class" "rounded-md")}}</div>
+      <div class="min-w-0 flex-1"><div class="truncate text-sm font-medium text-zinc-100">{{.Title}}</div><div class="truncate text-xs text-zinc-400">{{.Subtitle}}</div></div>
+      <button data-action="play-ref" data-ref="song:{{.ID}}" class="grid size-9 place-items-center rounded-full text-zinc-200 opacity-0 transition hover:bg-violet-500 hover:text-white group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100" aria-label="Play {{.Title}}">{{icon "play" "size-4"}}</button>
+    </div>{{end}}</div>
+</section>
+{{end}}{{end}}</div>
+{{range .Data.Sections}}{{if eq .Kind "yt"}}{{template "ytsection" .}}
+{{else if or (eq .Kind "albums") (eq .Kind "radio")}}
+<section data-hsec="{{if eq .Kind "radio"}}radio{{else}}lib{{end}}" class="mb-10">
+  <div class="mb-3 flex items-baseline justify-between"><h2 class="sect !mb-0">{{.Title}}</h2>{{if .More}}<a href="{{.More}}" class="text-xs font-medium text-zinc-400 hover:text-zinc-100">Show all</a>{{end}}</div>
+  <div class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">{{range .Items}}{{if eq .Kind "radio"}}{{template "radiocard" .}}{{else}}{{template "homealbum" .}}{{end}}{{end}}</div>
+</section>
+{{end}}{{end}}
+{{end}}{{end}}

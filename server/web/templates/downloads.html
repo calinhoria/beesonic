@@ -1,0 +1,57 @@
+{{define "content"}}<title>{{.Title}} · BeeSonic</title>
+<div id="dl-root">
+<header class="mb-6 flex flex-wrap items-end justify-between gap-3">
+  <h1 class="text-2xl font-semibold tracking-tight md:text-3xl">Downloads</h1>
+  {{if .Data.Admin}}<div class="flex flex-wrap items-center gap-2">
+    <label class="flex items-center gap-2 text-sm text-zinc-400">Backend
+      <select data-dl-backend class="rounded-lg border border-white/10 bg-zinc-900 px-2 py-1 text-sm text-zinc-100">{{range .Data.Backends}}<option value="{{.}}" {{if eq . $.Data.Backend}}selected{{end}}>{{.}}</option>{{end}}</select></label>
+    <label class="flex items-center gap-2 text-sm text-zinc-400">At once
+      <select data-dl-par class="rounded-lg border border-white/10 bg-zinc-900 px-2 py-1 text-sm text-zinc-100">{{range $n := seq 4}}<option value="{{add $n 1}}" {{if eq (add $n 1) $.Data.Parallel}}selected{{end}}>{{add $n 1}}</option>{{end}}</select></label>
+    <button type="button" data-action="dl-ctl" data-act="pause" data-all="1" class="btn-ghost !py-1.5 text-xs">{{icon "pause" "size-3.5"}}Pause all</button>
+    <button type="button" data-action="dl-ctl" data-act="resume" data-all="1" class="btn-ghost !py-1.5 text-xs">{{icon "play" "size-3.5"}}Resume all</button>
+    <button type="button" data-action="dl-ctl" data-act="cancel" data-all="1" class="btn-ghost !py-1.5 text-xs text-rose-300">{{icon "x" "size-3.5"}}Cancel all</button>
+  </div>{{end}}
+</header>
+<section class="mb-10"><h2 class="sect">In progress{{if .Data.Active}} <span class="text-sm font-normal text-zinc-500">{{len .Data.Active}}</span>{{end}}</h2>
+{{if .Data.Active}}<div class="flex flex-col gap-1">{{range .Data.Active}}{{template "dlitem" (dict "D" . "Admin" $.Data.Admin)}}{{end}}</div>
+{{else}}<p class="py-4 text-sm text-zinc-500">Nothing downloading. Use {{icon "download" "inline size-4"}} on a YouTube search result or playlist.</p>{{end}}
+</section>
+<section><h2 class="sect">Downloaded{{if .Data.Total}} <span class="text-sm font-normal text-zinc-500">{{.Data.Total}}</span>{{end}}</h2>
+{{if .Data.Done}}<div class="flex flex-col gap-1">{{template "dlrows-more" .Data}}</div>
+{{else}}<p class="py-4 text-sm text-zinc-500">No downloads yet.</p>{{end}}
+</section>
+</div>
+{{end}}
+
+{{define "dlrows-more"}}{{range .Done}}{{template "dlitem" (dict "D" . "Admin" false)}}{{end}}{{if .Next}}<div class="h-px" hx-get="{{.Next}}" hx-trigger="intersect once" hx-target="this" hx-swap="outerHTML" hx-boost="false"></div>{{end}}{{end}}
+
+{{/* one queue item: a single song, or a playlist batch that expands to its songs */}}
+{{define "dlitem"}}{{$d := .D}}{{$open := or (eq $d.State "queued") (eq $d.State "running") (eq $d.State "paused")}}
+<div class="rounded-lg hover:bg-white/[.03]" data-dl-item="{{$d.ID}}">
+<div class="flex items-center gap-3 px-3 py-2">
+  <span class="relative size-10 shrink-0 overflow-hidden rounded bg-zinc-800">{{if and (eq $d.Kind "single") (eq $d.State "done") $d.SongID}}<img src="/rest/getCoverArt?id=tr_{{$d.SongID}}&size=80" loading="lazy" alt="" class="absolute inset-0 size-full object-cover">{{else if $d.Cover}}<img src="{{$d.Cover}}" loading="lazy" referrerpolicy="no-referrer" alt="" class="absolute inset-0 size-full object-cover">{{end}}</span>
+  <span class="min-w-0 flex-1">
+    <span class="block truncate text-sm text-zinc-100">{{if eq $d.Kind "batch"}}{{icon "list" "mr-1 inline size-3.5 text-zinc-400"}}{{end}}{{$d.Title}}</span>
+    <span class="block truncate text-xs text-zinc-400">{{if eq $d.Kind "batch"}}Playlist · {{$d.Done}} / {{$d.Total}} songs{{if $d.Failed}} · {{$d.Failed}} failed{{end}}{{else if $d.Artist}}{{$d.Artist}}{{end}}{{if or (eq $d.Kind "batch") $d.Artist}} · {{end}}{{if eq $d.Source "search"}}Search{{else if eq $d.Source "playlist"}}Added{{else if eq $d.Source "songs"}}Download all{{else if eq $d.Source "play"}}Played{{end}}{{if $d.User}} · {{$d.User}}{{end}} · {{if $d.Finished}}{{ago $d.Finished}}{{else}}{{ago $d.Created}}{{end}}</span>
+    {{if eq $d.State "error"}}<span class="block truncate text-xs text-rose-300" title="{{$d.Error}}">{{$d.Error}}</span>{{end}}
+    {{if $open}}<span data-dl-cur class="block truncate text-xs text-zinc-500">{{if $d.Current}}{{$d.Current}}{{end}}</span>
+    <span class="mt-1 block h-1 overflow-hidden rounded-full bg-zinc-800"><span data-dl-bar class="block h-full rounded-full {{if eq $d.State "paused"}}bg-zinc-600{{else}}bg-violet-500{{end}} transition-[width]" style="width: {{if eq $d.Stage "converting"}}100{{else}}{{printf "%.0f" $d.Pct}}{{end}}%"></span></span>{{end}}
+  </span>
+  <span data-dl-lbl class="shrink-0 text-xs tabular-nums {{if eq $d.State "error"}}text-rose-300{{else if eq $d.State "done"}}text-emerald-400{{else}}text-zinc-400{{end}}">{{if eq $d.State "done"}}{{icon "check" "size-4"}}{{else if eq $d.State "error"}}Failed{{else if eq $d.State "canceled"}}Cancelled{{else if eq $d.State "paused"}}Paused{{else if eq $d.State "queued"}}Waiting{{else if eq $d.Stage "converting"}}Finishing{{else}}{{printf "%.0f" $d.Pct}}%{{end}}</span>
+  {{if and .Admin $open}}
+    {{if eq $d.State "paused"}}<button type="button" data-action="dl-ctl" data-act="resume" data-id="{{$d.ID}}" class="qbtn" title="Resume" aria-label="Resume {{$d.Title}}">{{icon "play" "size-4"}}</button>
+    {{else}}<button type="button" data-action="dl-ctl" data-act="pause" data-id="{{$d.ID}}" class="qbtn" title="Pause" aria-label="Pause {{$d.Title}}">{{icon "pause" "size-4"}}</button>{{end}}
+    <button type="button" data-action="dl-ctl" data-act="cancel" data-id="{{$d.ID}}" class="qbtn" title="Cancel" aria-label="Cancel {{$d.Title}}">{{icon "x" "size-4"}}</button>
+  {{end}}
+</div>
+{{if eq $d.Kind "batch"}}<details class="px-3 pb-2 pl-16">
+  <summary class="cursor-pointer select-none text-xs text-zinc-500 hover:text-zinc-300">Songs</summary>
+  {{if $d.Tracks}}{{template "dltracks" $d.Tracks}}{{else}}<div hx-get="/ui/dl/tracks?id={{$d.ID}}" hx-trigger="toggle from:closest details once" hx-swap="outerHTML" hx-boost="false" class="py-1 text-xs text-zinc-500">Loading…</div>{{end}}
+</details>{{end}}
+</div>{{end}}
+
+{{define "dltracks"}}<ol class="mt-1 flex flex-col">{{range .}}<li class="flex items-center gap-2 py-0.5 text-xs" data-dl-track="{{.YTID}}">
+  <span class="w-5 shrink-0 text-right tabular-nums text-zinc-600">{{add .Idx 1}}</span>
+  <span class="min-w-0 flex-1 truncate {{if eq .State "done"}}text-zinc-300{{else if eq .State "error"}}text-rose-300{{else}}text-zinc-500{{end}}" {{if .Error}}title="{{.Error}}"{{end}}>{{.Title}}{{if .Artist}} · {{.Artist}}{{end}}</span>
+  <span data-dl-tlbl class="shrink-0 tabular-nums {{if eq .State "done"}}text-emerald-400{{else if eq .State "error"}}text-rose-300{{else}}text-zinc-500{{end}}">{{if eq .State "done"}}✓{{else if eq .State "error"}}Failed{{else if eq .State "canceled"}}–{{else if eq .State "running"}}{{printf "%.0f" .Pct}}%{{end}}</span>
+</li>{{end}}</ol>{{end}}

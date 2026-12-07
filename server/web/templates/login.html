@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en" class="h-full bg-zinc-950"><head><meta charset="utf-8"><link rel="icon" href="{{asset "favicon.svg"}}" type="image/svg+xml"><link rel="apple-touch-icon" href="{{asset "apple-touch-icon.png"}}"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#09090b">
+<title>Sign in · BeeSonic</title><link rel="stylesheet" href="{{.CSS}}"></head>
+<body class="grid min-h-dvh place-items-center bg-[radial-gradient(60%_50%_at_50%_0%,rgba(139,92,246,.18),transparent)] bg-zinc-950 px-4 text-zinc-100 antialiased">
+<main class="w-full max-w-sm">
+  <div class="mb-8 flex flex-col items-center gap-3 text-center">
+    <img src="{{asset "logo.svg"}}" alt="" width="64" height="64" class="size-16 rounded-2xl shadow-xl shadow-violet-500/30">
+    <h1 class="text-2xl font-semibold tracking-tight">Welcome to BeeSonic</h1>
+    <p class="text-sm text-zinc-400">Sign in to play your library.</p>
+  </div>
+  <form method="post" action="/login" class="grid gap-4 rounded-2xl border border-white/10 bg-zinc-900/60 p-6 shadow-2xl shadow-black/40 backdrop-blur">
+    {{if .Error}}<p class="rounded-lg bg-rose-500/10 px-3 py-2 text-sm text-rose-300" role="alert">{{.Error}}</p>{{end}}
+    <label class="grid gap-1.5 text-sm text-zinc-300">Username<input name="username" autocomplete="username" autofocus required class="field"></label>
+    <label class="grid gap-1.5 text-sm text-zinc-300">Password<input type="password" name="password" autocomplete="current-password" required class="field"></label>
+    <button class="btn-accent justify-center !py-2.5">Sign in</button>
+  </form>
+</main>
+<svg width="0" height="0" class="absolute" aria-hidden="true"><symbol id="i-disc" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/></symbol></svg>
+</body></html>

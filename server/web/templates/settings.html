@@ -1,0 +1,77 @@
+{{define "content"}}<title>{{.Title}} · BeeSonic</title>
+<h1 class="mb-8 text-2xl font-semibold tracking-tight md:text-3xl">Settings</h1>
+<div class="grid max-w-5xl gap-6 lg:grid-cols-2">
+  <section class="card">
+    <h2 class="card-h">Library</h2>
+    <div class="mt-4 rounded-xl bg-zinc-950/60 p-4">{{template "scanwidget" .Scan}}</div>
+    <ul class="mt-4 space-y-1 text-xs text-zinc-400">{{range .Data.Roots}}<li class="truncate font-mono">{{.}}</li>{{end}}</ul>
+    {{if .User.Admin}}<div class="mt-4 flex flex-wrap gap-2">
+      <button hx-post="/ui/scan" hx-swap="none" hx-boost="false" class="btn-accent">{{icon "refresh" "size-4"}}Scan for changes</button>
+      <button hx-post="/ui/scan" hx-vals='{"full":"1"}' hx-swap="none" hx-boost="false" hx-confirm="Re-read every file? This can take a while." class="btn-ghost">Full rescan</button>
+      <button hx-post="/ui/scan/stop" hx-swap="none" hx-boost="false" class="btn-ghost text-zinc-400 hover:!text-rose-300">Stop scan</button>
+    </div>{{end}}
+    <dl class="mt-5 grid grid-cols-3 gap-3 text-center">
+      <div class="rounded-xl bg-zinc-950/60 p-3"><dt class="text-xs text-zinc-500">Songs</dt><dd class="mt-1 text-lg font-semibold tabular-nums">{{.Scan.Songs}}</dd></div>
+      <div class="rounded-xl bg-zinc-950/60 p-3"><dt class="text-xs text-zinc-500">Albums</dt><dd class="mt-1 text-lg font-semibold tabular-nums">{{.Scan.Albums}}</dd></div>
+      <div class="rounded-xl bg-zinc-950/60 p-3"><dt class="text-xs text-zinc-500">Artists</dt><dd class="mt-1 text-lg font-semibold tabular-nums">{{.Scan.Artists}}</dd></div>
+    </dl>
+    <p class="mt-4 text-xs tabular-nums text-zinc-500">Runtime: {{printf "%.1f" .Data.HeapMB}} MB heap · {{printf "%.1f" .Data.SysMB}} MB from OS · {{.Data.Goroutines}} goroutines · {{.Data.Conns}} sync connection(s)</p>
+  </section>
+
+  <section class="card">
+    <h2 class="card-h">Connect an app</h2>
+    <p class="mt-2 text-sm leading-relaxed text-zinc-400">Any OpenSubsonic or Subsonic client works (Symfonium, Feishin, DSub, Amperfy, Sonixd…). Use this server address and your username. Clients that support API keys can use the key below instead of a password.</p>
+    <dl class="mt-4 space-y-3 text-sm">
+      <div><dt class="text-xs text-zinc-500">Server</dt><dd class="mt-1"><code class="select-all rounded-md bg-zinc-800 px-2 py-1 text-xs text-violet-200">http://{{.Data.Host}}</code></dd></div>
+      <div><dt class="text-xs text-zinc-500">API key</dt><dd class="mt-1 flex items-center gap-2"><span id="apikey"><code class="select-all rounded-md bg-zinc-800 px-2 py-1 text-xs text-violet-200">{{.User.APIKey}}</code></span>
+        <button hx-post="/ui/apikey" hx-target="#apikey" hx-swap="innerHTML" hx-confirm="Generate a new key? The old one stops working." hx-boost="false" class="rounded-md px-2 py-1 text-xs text-zinc-400 hover:bg-white/5 hover:text-zinc-100">Regenerate</button></dd></div>
+    </dl>
+  </section>
+
+
+  {{if .Data.YT}}
+  <section class="card">
+    <h2 class="card-h">YouTube playlists</h2>
+    <p class="mt-2 text-sm leading-relaxed text-zinc-400">Show the public playlists of a YouTube channel on your Home. Leave empty to remove them.</p>
+    <form hx-post="/ui/yt/channel" hx-target="#yt-notice" hx-swap="innerHTML" hx-boost="false" hx-disabled-elt="find button" class="mt-4 grid gap-3">
+      <label class="grid gap-1 text-xs text-zinc-400">Channel<input name="channel" value="{{.Data.YTChannel}}" placeholder="@name or channel address" autocapitalize="off" autocorrect="off" spellcheck="false" class="field"></label>
+      <div class="flex items-center gap-3"><button class="btn-accent">Save</button><div id="yt-notice"></div></div>
+    </form>
+  </section>{{end}}
+
+  <section class="card">
+    <h2 class="card-h">Crossfade</h2>
+    <p class="mt-2 text-sm leading-relaxed text-zinc-400">Fade one song into the next, on all your devices. Not on iPhone or iPad browsers.</p>
+    <div class="mt-4 grid grid-cols-2 gap-3">
+      <label class="grid gap-1 text-xs text-zinc-400">Length<select data-fade="sec" class="field"><option value="0">Off</option><option value="3">3 seconds</option><option value="4">4 seconds</option><option value="5">5 seconds</option><option value="6">6 seconds</option><option value="7">7 seconds</option><option value="8">8 seconds</option><option value="9">9 seconds</option><option value="10">10 seconds</option><option value="11">11 seconds</option><option value="12">12 seconds</option></select></label>
+      <label class="grid gap-1 text-xs text-zinc-400">Curve<select data-fade="mode" class="field"><option value="equal_power">Equal power</option><option value="linear">Linear</option><option value="logarithmic">Logarithmic</option><option value="exponential">Exponential</option><option value="s_curve">S-curve</option></select></label>
+    </div>
+    <label class="mt-4 flex items-center gap-2 text-sm text-zinc-300"><input type="checkbox" data-fade="on" class="size-4 accent-violet-500">Also fade when skipping to the next song</label>
+  </section>
+
+  <section class="card">
+    <h2 class="card-h">Change password</h2>
+    <form hx-post="/ui/password" hx-target="#pw-notice" hx-swap="innerHTML" hx-boost="false" hx-on::after-request="this.reset()" class="mt-4 grid gap-3">
+      <label class="grid gap-1 text-xs text-zinc-400">Current password<input type="password" name="current" required autocomplete="current-password" class="field"></label>
+      <label class="grid gap-1 text-xs text-zinc-400">New password<input type="password" name="new" required minlength="6" autocomplete="new-password" class="field"></label>
+      <div class="flex items-center gap-3"><button class="btn-accent">Update password</button><div id="pw-notice"></div></div>
+    </form>
+  </section>
+
+  {{if .User.Admin}}
+  <section class="card lg:col-span-2">
+    <h2 class="card-h">Users</h2>
+    <ul class="mt-4 divide-y divide-white/5">{{range .Data.Users}}
+      <li class="flex items-center gap-3 py-2.5"><span class="grid size-8 place-items-center rounded-full bg-zinc-800 text-sm font-semibold text-zinc-300">{{initial .Name}}</span>
+        <span class="flex-1 text-sm">{{.Name}}{{if .Admin}} <span class="ml-1 rounded bg-violet-500/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-violet-300">admin</span>{{end}}</span>
+        {{if ne .ID $.User.ID}}<button hx-delete="/ui/users/{{.ID}}" hx-confirm="Delete {{.Name}} and all their playlists?" hx-swap="none" hx-boost="false" class="rounded-md p-2 text-zinc-500 hover:bg-white/5 hover:text-rose-300" aria-label="Delete {{.Name}}">{{icon "trash" "size-4"}}</button>{{end}}</li>{{end}}
+    </ul>
+    <form hx-post="/ui/users" hx-target="#user-notice" hx-swap="innerHTML" hx-boost="false" class="mt-4 flex flex-wrap items-end gap-3 border-t border-white/5 pt-4">
+      <label class="grid gap-1 text-xs text-zinc-400">Username<input name="username" required class="field"></label>
+      <label class="grid gap-1 text-xs text-zinc-400">Password<input type="password" name="password" required minlength="6" autocomplete="new-password" class="field"></label>
+      <label class="flex items-center gap-2 pb-2 text-xs text-zinc-400"><input type="checkbox" name="admin" value="1" class="accent-violet-500">Admin</label>
+      <button class="btn-accent">Add user</button><div id="user-notice"></div>
+    </form>
+  </section>{{end}}
+</div>
+{{end}}

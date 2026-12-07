@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  server:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+      - run: go vet ./...
+      - run: go test ./...
+      - run: go build .
+
+      - name: Install, check and uninstall (Linux, macOS)
+        if: runner.os != 'Windows'
+        run: |
+          mkdir -p "$RUNNER_TEMP/music"
+          chmod 755 "$RUNNER_TEMP" "$RUNNER_TEMP/music"
+          sh ../scripts/install.sh --music "$RUNNER_TEMP/music" --binary ./beesonic
+          curl -fsS -o /dev/null http://127.0.0.1:4533/login
+          sh ../scripts/install.sh --uninstall
+
+      - name: Install, check and uninstall (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory "$env:RUNNER_TEMP\music" | Out-Null
+          ..\scripts\install.ps1 -Music "$env:RUNNER_TEMP\music" -Binary .\beesonic.exe
+          Invoke-WebRequest http://127.0.0.1:4533/login -UseBasicParsing | Out-Null
+          ..\scripts\install.ps1 -Uninstall
+
+  apps:
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [android, tv]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v6
+      - run: ./gradlew assembleDebug testDebugUnitTest
+        working-directory: ${{ matrix.app }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: beesonic-${{ matrix.app }}-debug
+          path: ${{ matrix.app }}/app/build/outputs/apk/debug/app-debug.apk

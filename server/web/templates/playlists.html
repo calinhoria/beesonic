@@ -1,0 +1,11 @@
+{{define "content"}}<title>{{.Title}} · BeeSonic</title>
+<header class="mb-6 flex flex-wrap items-end justify-between gap-4">
+  <h1 class="text-2xl font-semibold tracking-tight md:text-3xl">Playlists</h1>
+  <div class="flex flex-wrap items-center gap-3">
+  <div class="flex gap-1 rounded-lg bg-zinc-900 p-1" role="group" aria-label="Sort">{{range .Data.Sorts}}<a href="/playlists?sort={{.Key}}" class="chip {{if eq .Key $.Data.Sort}}chip-on{{end}}">{{.Label}}</a>{{end}}</div>
+  <form hx-post="/ui/playlist" hx-swap="none" hx-boost="false" class="flex gap-2"><input name="name" required maxlength="80" placeholder="New playlist" class="field" aria-label="New playlist name"><button class="btn-accent">{{icon "plus" "size-4"}}Create</button></form>
+  </div>
+</header>
+{{if .Data.List}}<div id="playlist-grid" class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">{{template "playlistgrid" .Data.List}}</div>
+{{else}}<div class="mx-auto mt-16 max-w-sm text-center text-sm text-zinc-500">{{icon "list" "mx-auto mb-3 size-8 text-zinc-700"}}No playlists yet. Name one above, then add songs with the + button on any track.</div>{{end}}
+{{end}}

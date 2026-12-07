@@ -1,0 +1,15 @@
+{{define "content"}}<title>{{.Title}} · BeeSonic</title>
+<header class="mb-6 flex flex-wrap items-end justify-between gap-4">
+  <h1 class="text-2xl font-semibold tracking-tight md:text-3xl">Albums</h1>
+  <form method="get" action="/albums" class="flex flex-wrap items-center gap-2" hx-trigger="change">
+    <div class="flex flex-wrap gap-1 rounded-lg bg-zinc-900 p-1" role="group" aria-label="Sort">
+      {{range .Data.Sorts}}<a href="/albums?sort={{.Key}}{{if $.Data.Genre}}&genre={{$.Data.Genre}}{{end}}" class="chip {{if eq .Key $.Data.Sort}}chip-on{{end}}">{{.Label}}</a>{{end}}
+    </div>
+    <input type="hidden" name="sort" value="{{.Data.Sort}}">
+    <select name="genre" class="field !py-1.5 text-xs" aria-label="Genre"><option value="">All genres</option>{{range .Data.Genres}}<option value="{{.Name}}" {{if eq .Name $.Data.Genre}}selected{{end}}>{{.Name}} ({{.AlbumCount}})</option>{{end}}</select>
+  </form>
+</header>
+{{if .Data.Albums}}
+<div class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 2xl:grid-cols-8">{{template "albumgrid-more" .Data}}</div>
+{{else}}<p class="py-20 text-center text-sm text-zinc-500">No albums here yet.</p>{{end}}
+{{end}}

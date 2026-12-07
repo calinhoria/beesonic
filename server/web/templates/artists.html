@@ -1,0 +1,5 @@
+{{define "content"}}<title>{{.Title}} · BeeSonic</title>
+<h1 class="mb-6 text-2xl font-semibold tracking-tight md:text-3xl">Artists</h1>
+{{if .Data.Artists}}<div class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 2xl:grid-cols-8">{{template "artistgrid-more" .Data}}</div>
+{{else}}<p class="py-20 text-center text-sm text-zinc-500">No artists yet.</p>{{end}}
+{{end}}

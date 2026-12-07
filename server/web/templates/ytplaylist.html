@@ -1,0 +1,32 @@
+{{define "content"}}<title>{{.Title}} · BeeSonic</title>
+{{with .Data.P}}
+<header class="flex flex-col gap-6 md:flex-row md:items-end">
+  <div class="w-48 shrink-0 md:w-56"><div class="relative aspect-square overflow-hidden rounded-xl bg-gradient-to-br from-zinc-800 to-zinc-900 shadow-2xl shadow-black/60">{{if .Cover}}<img data-cover src="{{.Cover}}" referrerpolicy="no-referrer" alt="" class="absolute inset-0 size-full object-cover">{{end}}</div></div>
+  <div><p class="text-xs font-medium uppercase tracking-wider text-zinc-400">YouTube playlist</p>
+  <h1 class="mt-1 text-3xl font-semibold tracking-tight md:text-5xl">{{.Title}}</h1>
+  <p class="mt-3 text-sm text-zinc-400">{{if .Author}}{{.Author}} · {{end}}{{len .Tracks}} songs</p></div>
+</header>
+<div class="my-6 flex flex-wrap items-center gap-3">
+  <button data-action="play-ref" data-ref="ytpl:{{$.Data.ID}}" class="btn-accent !px-5 !py-2.5">{{icon "play" "size-4"}}Play</button>
+  <button data-action="play-ref" data-ref="ytpl:{{$.Data.ID}}" data-shuffle="1" class="btn-ghost">{{icon "shuffle" "size-4"}}Shuffle</button>
+  {{if $.Data.Admin}}{{if $.Data.Added}}<span class="text-sm text-zinc-400">{{icon "check" "inline size-4 text-violet-300"}} In your library</span>
+  {{else}}<div id="ytadd-btn" class="relative" {{with $.Data.Adding}}{{if and (not .SongsOnly) (or (eq .State "running") (eq .State "paused") (eq .State "done"))}}hidden{{end}}{{end}}>
+    <button type="button" data-action="yt-menu" class="btn-ghost" aria-haspopup="menu" aria-expanded="false">{{icon "download" "size-4"}}Download{{icon "chevd" "size-4"}}</button>
+    <div data-ytmenu role="menu" class="absolute left-0 top-full z-30 mt-2 hidden w-56 rounded-xl border border-white/10 bg-zinc-900 p-1 shadow-2xl shadow-black/50">
+      <button type="button" role="menuitem" hx-post="/ui/yt/add" hx-vals='{"id":"{{$.Data.ID}}","songs":"1"}' hx-target="#ytadd" hx-swap="outerHTML" hx-boost="false" class="block w-full rounded-lg px-3 py-2 text-left text-sm text-zinc-100 hover:bg-white/10">Download all<span class="block text-xs text-zinc-400">The songs only</span></button>
+      <button type="button" role="menuitem" hx-post="/ui/yt/add" hx-vals='{"id":"{{$.Data.ID}}"}' hx-target="#ytadd" hx-swap="outerHTML" hx-boost="false" class="block w-full rounded-lg px-3 py-2 text-left text-sm text-zinc-100 hover:bg-white/10">Add to library<span class="block text-xs text-zinc-400">The songs and the playlist</span></button>
+    </div>
+  </div>{{template "ytaddstate" (dict "ID" $.Data.ID "P" $.Data.Adding)}}{{end}}{{end}}
+</div>
+{{end}}
+<div class="flex flex-col">{{range $i, $t := .Data.Tracks}}
+  <div data-rowplay class="group relative grid cursor-pointer grid-cols-[2rem_3rem_minmax(0,1fr)_auto_auto_auto_auto] items-center gap-x-3 rounded-lg px-2 py-1.5 transition-colors hover:bg-white/5">
+    <span class="text-center text-xs tabular-nums text-zinc-500">{{add $i 1}}</span>
+    <div class="relative size-12 overflow-hidden rounded-md bg-zinc-800">{{if $t.Cover}}<img data-cover src="{{$t.Cover}}" loading="lazy" referrerpolicy="no-referrer" alt="" class="absolute inset-0 size-full object-cover">{{end}}</div>
+    <div class="min-w-0"><div class="truncate text-sm font-medium text-zinc-100">{{$t.Title}}</div><div class="truncate text-xs text-zinc-400">{{$t.Artist}}{{if $t.InLibrary}} · <span class="text-violet-300">In library</span>{{end}}</div></div>
+    <span class="ytst flex w-20 items-center justify-end gap-1.5 text-[11px] tabular-nums text-zinc-400" data-ytid="{{$t.ID}}" data-lib="{{if $t.InLibrary}}1{{end}}" data-st="{{$t.State}}" data-p="{{$t.Pct}}"></span>
+    <span class="text-xs tabular-nums text-zinc-500">{{if $t.Duration}}{{dur $t.Duration}}{{end}}</span>
+    <button type="button" data-action="yt-dl" data-ytid="{{$t.ID}}" data-qs="title={{urlquery $t.Title}}&artist={{urlquery $t.Artist}}&duration={{$t.Duration}}&cover={{urlquery $t.Cover}}" class="ytdl grid size-9 place-items-center rounded-full text-zinc-400 hover:bg-white/10 hover:text-white{{if $t.InLibrary}} invisible{{end}}" aria-label="Download {{$t.Title}}" title="Download">{{icon "download" "size-4"}}</button>
+    <button data-action="play-ref" data-ref="ytpl:{{$.Data.ID}}#{{$i}}" class="grid size-9 place-items-center rounded-full text-zinc-200 hover:bg-violet-500 hover:text-white" aria-label="Play {{$t.Title}}">{{icon "play" "size-4"}}</button>
+  </div>{{end}}</div>
+{{end}}

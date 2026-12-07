@@ -1,0 +1,21 @@
+{{define "content"}}<title>{{.Title}} · BeeSonic</title>
+{{with .Data.Album}}
+<header class="flex flex-col gap-6 md:flex-row md:items-end">
+  <div class="w-48 shrink-0 md:w-56">{{template "cover" (dict "Kind" "al" "ID" .ID "Size" 600 "Class" "rounded-xl shadow-2xl shadow-black/60")}}</div>
+  <div class="min-w-0">
+    <p class="text-xs font-medium uppercase tracking-wider text-zinc-400">Album</p>
+    <h1 class="mt-1 text-3xl font-semibold tracking-tight md:text-5xl">{{.Name}}</h1>
+    <p class="mt-3 text-sm text-zinc-300"><a href="/artist/{{.ArtistID}}" class="font-medium hover:underline">{{.Artist}}</a>
+      {{if .Year}}<span class="text-zinc-500"> · </span>{{.Year}}{{end}}<span class="text-zinc-500"> · </span>{{.SongCount}} songs<span class="text-zinc-500"> · </span>{{long .Duration}}{{if .Genre}}<span class="text-zinc-500"> · </span>{{.Genre}}{{end}}</p>
+  </div>
+</header>
+<div class="my-6 flex items-center gap-3">
+  <button data-action="play-ref" data-ref="album:{{.ID}}" class="btn-accent !px-5 !py-2.5">{{icon "play" "size-4"}}Play</button>
+  <button data-action="play-ref" data-ref="album:{{.ID}}" data-shuffle="1" class="btn-ghost">{{icon "shuffle" "size-4"}}Shuffle</button>
+  {{template "starbtn" (dict "Kind" "album" "ID" .ID "On" (gt .Starred 0) "Big" true)}}
+</div>
+{{end}}
+<div data-tracklist data-from="{{.Data.Album.Name}}" class="flex flex-col">
+  {{range $i, $s := .Data.Songs}}{{template "songrow" (dict "S" $s "N" (add $i 1))}}{{end}}
+</div>
+{{end}}

@@ -1,0 +1,8 @@
+{{define "content"}}<title>{{.Title}} · BeeSonic</title>
+<h1 class="mb-6 text-2xl font-semibold tracking-tight md:text-3xl">Starred</h1>
+{{if or .Data.Songs .Data.Albums .Data.Artists}}
+{{if .Data.Songs}}<section class="mb-10"><div class="mb-3 flex items-center justify-between"><h2 class="sect !mb-0">Songs</h2><button data-action="play-all" class="btn-ghost !py-1.5 text-xs">{{icon "play" "size-3.5"}}Play all</button></div><div data-tracklist class="flex flex-col">{{range $i, $s := .Data.Songs}}{{template "songrow" (dict "S" $s "N" (add $i 1) "Cover" true)}}{{end}}</div></section>{{end}}
+{{if .Data.Albums}}<section class="mb-10"><h2 class="sect">Albums</h2><div class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">{{range .Data.Albums}}{{template "albumcard" .}}{{end}}</div></section>{{end}}
+{{if .Data.Artists}}<section><h2 class="sect">Artists</h2><div class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">{{range .Data.Artists}}{{template "artistcard" .}}{{end}}</div></section>{{end}}
+{{else}}<div class="mx-auto mt-16 max-w-sm text-center text-sm text-zinc-500">{{icon "heart" "mx-auto mb-3 size-8 text-zinc-700"}}Tap the heart on any song, album or artist and it shows up here.</div>{{end}}
+{{end}}

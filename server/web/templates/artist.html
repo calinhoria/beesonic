@@ -1,0 +1,17 @@
+{{define "content"}}<title>{{.Title}} · BeeSonic</title>
+{{with .Data.Artist}}
+<header class="flex flex-col items-start gap-6 md:flex-row md:items-end">
+  <div class="w-40 shrink-0 md:w-52">{{template "cover" (dict "Kind" "ar" "ID" .ID "Size" 600 "Class" "rounded-full shadow-2xl shadow-black/60")}}</div>
+  <div><p class="text-xs font-medium uppercase tracking-wider text-zinc-400">Artist</p>
+  <h1 class="mt-1 text-3xl font-semibold tracking-tight md:text-5xl">{{.Name}}</h1>
+  <p class="mt-3 text-sm text-zinc-400">{{.AlbumCount}} album{{if ne .AlbumCount 1}}s{{end}}</p></div>
+</header>
+<div class="my-6 flex items-center gap-3">
+  <button data-action="play-ref" data-ref="artist:{{.ID}}" class="btn-accent !px-5 !py-2.5">{{icon "play" "size-4"}}Play</button>
+  <button data-action="play-ref" data-ref="artist:{{.ID}}" data-shuffle="1" class="btn-ghost">{{icon "shuffle" "size-4"}}Shuffle</button>
+  {{template "starbtn" (dict "Kind" "artist" "ID" .ID "On" (gt .Starred 0) "Big" true)}}
+</div>
+{{end}}
+{{if .Data.Top}}<section class="mb-10"><h2 class="sect">Popular</h2><div data-tracklist data-from="{{.Data.Artist.Name}}" class="flex flex-col">{{range $i, $s := .Data.Top}}{{template "songrow" (dict "S" $s "N" (add $i 1) "Cover" true)}}{{end}}</div></section>{{end}}
+<section><h2 class="sect">Albums</h2><div class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">{{range .Data.Albums}}{{template "albumcard" .}}{{end}}</div></section>
+{{end}}

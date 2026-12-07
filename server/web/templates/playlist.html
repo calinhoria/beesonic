@@ -1,0 +1,19 @@
+{{define "content"}}<title>{{.Title}} · BeeSonic</title>
+{{with .Data.P}}
+<header class="flex flex-col gap-6 md:flex-row md:items-end">
+  <div class="w-48 shrink-0 md:w-56">{{template "cover" (dict "Kind" "pl" "ID" .ID "Size" 600 "Class" "rounded-xl shadow-2xl shadow-black/60")}}</div>
+  <div><p class="text-xs font-medium uppercase tracking-wider text-zinc-400">Playlist</p>
+  <h1 class="mt-1 text-3xl font-semibold tracking-tight md:text-5xl">{{.Name}}</h1>
+  <p class="mt-3 text-sm text-zinc-400">{{.Owner}} · {{.SongCount}} songs · {{long .Duration}}</p></div>
+</header>
+<div class="my-6 flex items-center gap-3">
+  <button data-action="play-ref" data-ref="playlist:{{.ID}}" class="btn-accent !px-5 !py-2.5">{{icon "play" "size-4"}}Play</button>
+  <button data-action="play-ref" data-ref="playlist:{{.ID}}" data-shuffle="1" class="btn-ghost">{{icon "shuffle" "size-4"}}Shuffle</button>
+  {{if $.Data.Mine}}<button hx-delete="/ui/playlist/{{.ID}}" hx-confirm="Delete this playlist?" hx-swap="none" hx-boost="false" class="btn-ghost text-zinc-400 hover:!text-rose-300">{{icon "trash" "size-4"}}Delete</button>{{end}}
+</div>
+{{end}}
+{{if .Data.Songs}}<div data-tracklist data-from="{{.Data.P.Name}}" class="flex flex-col">{{range $i, $s := .Data.Songs}}
+  <div class="group/pl relative"{{if $.Data.Mine}} data-plremove="/ui/playlist/{{$.Data.P.ID}}/remove" data-plpos="{{$i}}"{{end}}>{{template "songrow" (dict "S" $s "N" (add $i 1) "Cover" true)}}</div>
+{{end}}</div>
+{{else}}<p class="py-16 text-center text-sm text-zinc-500">This playlist is empty. Use the + button on any song.</p>{{end}}
+{{end}}

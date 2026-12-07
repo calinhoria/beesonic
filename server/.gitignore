@@ -1,0 +1,5 @@
+beesonic
+data/
+music/
+web/node_modules/
+*.db*

@@ -1,0 +1,281 @@
+{{define "layout"}}<!doctype html>
+<html lang="en" class="h-full bg-zinc-950">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="{{asset "favicon.svg"}}" type="image/svg+xml"><link rel="apple-touch-icon" href="{{asset "apple-touch-icon.png"}}">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#09090b">
+<title>{{.Title}} · BeeSonic</title>
+<link rel="stylesheet" href="{{asset "app.css"}}">
+<script src="{{asset "htmx.min.js"}}" defer></script>
+<script src="{{asset "app.js"}}" defer></script>
+</head>
+<body data-admin="{{if .User.Admin}}1{{end}}" class="h-dvh overflow-hidden bg-zinc-950 text-zinc-100 antialiased" hx-boost="true" hx-target="#main" hx-swap="innerHTML scroll:#main:top">
+{{template "sprite"}}
+<div class="flex h-full flex-col">
+  <div class="flex min-h-0 flex-1">
+    <!-- Sidebar -->
+    <aside class="hidden w-60 shrink-0 flex-col gap-6 border-r border-white/5 bg-zinc-950 p-4 md:flex" aria-label="Primary">
+      <a href="/" class="flex items-center gap-2.5 px-2 pt-1 text-lg font-semibold tracking-tight">
+        <img src="{{asset "logo.svg"}}" alt="" width="32" height="32" class="size-8 rounded-lg shadow-lg shadow-violet-500/30">
+        BeeSonic
+      </a>
+      <button type="button" data-action="quick-open" class="flex items-center gap-2 rounded-lg border border-white/10 bg-zinc-900/60 px-3 py-2 text-sm text-zinc-400 transition-colors hover:border-white/20 hover:text-zinc-200">{{icon "search" "size-4"}}<span class="flex-1 text-left">Quick search</span><kbd class="rounded border border-white/10 px-1.5 text-[10px] text-zinc-500">&#8984;K</kbd></button>
+      <nav class="flex flex-col gap-0.5" aria-label="Library">
+        {{template "navlinks"}}
+      </nav>
+      <div class="mt-auto flex flex-col gap-3">
+        <div class="rounded-xl border border-white/5 bg-zinc-900/50 p-3">{{template "scanwidget" .Scan}}</div>
+        <div class="flex items-center gap-2 px-1">
+          <span class="grid size-8 place-items-center rounded-full bg-zinc-800 text-sm font-semibold text-zinc-300">{{initial .User.Name}}</span>
+          <span class="min-w-0 flex-1 truncate text-sm text-zinc-300">{{.User.Name}}</span>
+          <button hx-post="/ui/logout" hx-boost="false" hx-swap="none" class="rounded-md p-2 text-zinc-500 transition-colors hover:bg-white/5 hover:text-zinc-200" aria-label="Sign out" title="Sign out">{{icon "logout" "size-4"}}</button>
+        </div>
+      </div>
+    </aside>
+
+    <main id="main" hx-history-elt tabindex="-1" class="min-w-0 flex-1 overflow-y-auto overscroll-contain bg-gradient-to-b from-zinc-900/60 to-zinc-950 px-4 pb-8 pt-6 md:px-8">
+      {{template "content" .}}
+    </main>
+  </div>
+
+  <!-- Player -->
+  <footer id="player" class="relative shrink-0 border-t border-white/5 bg-zinc-950/95 backdrop-blur" aria-label="Player">
+  <div id="pl-ytprog" class="pointer-events-none absolute inset-x-0 top-0 hidden h-0.5 bg-white/10"><div class="h-full bg-violet-400 transition-[width] duration-300" style="width:0"></div></div>
+    <div class="grid grid-cols-[1fr_auto] items-center gap-x-4 px-3 py-2 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_minmax(0,1fr)] md:px-5 md:py-3">
+      <div class="flex min-w-0 items-center gap-3">
+        <a id="pl-cover-link" href="#" class="relative size-12 shrink-0 overflow-hidden rounded-md bg-zinc-800 md:size-14">
+          <img id="pl-cover" alt="" class="absolute inset-0 hidden size-full object-cover">
+        </a>
+        <div class="min-w-0">
+          <div id="pl-title" class="truncate text-sm font-medium text-zinc-100">Nothing playing</div>
+          <div id="pl-artist" class="truncate text-xs text-zinc-400">Pick something to play</div>
+          <div id="pl-ytlbl" class="hidden truncate text-[11px] text-violet-300"></div>
+        </div>
+        <button id="pl-radio" type="button" class="ctl hidden shrink-0" aria-label="Add radio" title="Add radio">{{icon "radio" "size-4"}}</button>
+      </div>
+
+      <div class="flex flex-col items-center gap-1.5 md:min-w-0">
+        <div class="flex items-center gap-1 md:gap-3">
+          <button id="pl-shuffle" class="ctl hidden md:grid" aria-label="Shuffle" aria-pressed="false">{{icon "shuffle" "size-4"}}</button>
+          <button id="pl-prev" class="ctl" aria-label="Previous">{{icon "prev" "size-5"}}</button>
+          <button id="pl-play" class="grid size-10 place-items-center rounded-full bg-white text-zinc-950 transition-transform hover:scale-105 active:scale-95" aria-label="Play">
+            <span data-i="play">{{icon "play" "size-5"}}</span><span data-i="pause" class="hidden">{{icon "pause" "size-5"}}</span>
+          </button>
+          <button id="pl-next" class="ctl" aria-label="Next">{{icon "next" "size-5"}}</button>
+          <button id="pl-repeat" class="ctl relative hidden md:grid" aria-label="Repeat" aria-pressed="false">{{icon "repeat" "size-4"}}<span id="pl-repeat-one" class="absolute -right-0.5 -top-0.5 hidden rounded-full bg-violet-500 px-1 text-[9px] font-bold leading-3 text-white">1</span></button>
+          <button id="pl-endless" class="ctl hidden md:grid" aria-label="Radio mode" title="Radio mode: never stop, keep adding songs like these" aria-pressed="false">{{icon "infinity" "size-4"}}</button>
+        </div>
+        <div class="hidden w-full max-w-xl items-center gap-2 md:flex">
+          <span id="pl-cur" class="w-10 text-right text-xs tabular-nums text-zinc-500">0:00</span>
+          <input id="pl-seek" type="range" min="0" max="1000" value="0" class="range flex-1" aria-label="Seek">
+          <span id="pl-dur" class="w-10 text-xs tabular-nums text-zinc-500">0:00</span>
+        </div>
+      </div>
+
+      <div class="hidden items-center justify-end gap-1 md:flex">
+        <span id="pl-status" class="mr-2 hidden max-w-40 truncate text-xs text-violet-300 lg:block"></span>
+        <div class="relative">
+          <button id="pl-devices-btn" class="ctl" aria-label="Devices" aria-expanded="false" aria-controls="pl-devices">{{icon "devices" "size-4"}}</button>
+          <div id="pl-devices" class="absolute bottom-12 right-0 hidden w-72 rounded-xl border border-white/10 bg-zinc-900 p-2 shadow-2xl shadow-black/50" role="menu" aria-label="Playback devices"></div>
+        </div>
+        <button id="pl-queue-btn" class="ctl" aria-label="Queue" aria-expanded="false" aria-controls="queue-panel">{{icon "queue" "size-4"}}</button>
+        <button id="pl-mute" class="ctl" aria-label="Mute">{{icon "volume" "size-4"}}</button>
+        <input id="pl-vol" type="range" min="0" max="100" value="80" class="range w-24" aria-label="Volume">
+      </div>
+
+      <!-- mobile extras -->
+      <div class="col-span-2 mt-1 flex items-center gap-2 md:hidden">
+        <input id="pl-seek-m" type="range" min="0" max="1000" value="0" class="range flex-1" aria-label="Seek">
+        <button id="pl-queue-btn-m" class="ctl" aria-label="Queue">{{icon "queue" "size-4"}}</button>
+        <button id="pl-devices-btn-m" class="ctl" aria-label="Devices">{{icon "devices" "size-4"}}</button>
+      </div>
+    </div>
+    <audio id="audio" preload="auto"></audio>
+  </footer>
+
+  <nav class="grid shrink-0 grid-cols-4 border-t border-white/5 bg-zinc-950 pb-[env(safe-area-inset-bottom)] md:hidden" aria-label="Mobile">
+    {{template "mobilenav"}}
+  </nav>
+</div>
+
+<!-- Queue drawer -->
+<aside id="queue-panel" class="fixed bottom-24 right-0 top-0 z-30 hidden w-full max-w-sm translate-x-0 flex-col border-l border-white/10 bg-zinc-950/98 shadow-2xl shadow-black/60 backdrop-blur md:bottom-[5.25rem]" aria-label="Queue">
+  <div class="flex items-center justify-between border-b border-white/5 px-4 py-3">
+    <h2 class="text-base font-semibold tracking-tight">Queue</h2>
+    <div class="flex items-center gap-1">
+      <button data-action="queue-clear" class="rounded-md px-2 py-1 text-xs text-zinc-400 transition-colors hover:bg-white/5 hover:text-zinc-100">Clear</button>
+      <button data-action="queue-close" class="ctl" aria-label="Close queue">{{icon "x" "size-4"}}</button>
+    </div>
+  </div>
+  <div id="queue-body" class="min-h-0 flex-1 overflow-y-auto p-2" hx-get="/ui/queue" hx-trigger="queue-refresh from:body" hx-target="this" hx-swap="innerHTML" hx-boost="false"></div>
+</aside>
+
+<!-- Maximised player -->
+<section id="fullplayer" class="fixed inset-0 z-40 hidden flex-col overflow-hidden bg-zinc-950 text-zinc-100" role="dialog" aria-modal="true" aria-label="Now playing" data-q="0">
+  <img id="fp-bg" alt="" class="pointer-events-none absolute inset-0 size-full scale-150 object-cover opacity-0 blur-3xl saturate-150 transition-opacity duration-1000 ease-in-out">
+  <img id="fp-bg2" alt="" class="pointer-events-none absolute inset-0 size-full scale-150 object-cover opacity-0 blur-3xl saturate-150 transition-opacity duration-1000 ease-in-out">
+  <div class="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/10 via-black/40 to-black/85"></div>
+  <div class="relative z-10 mx-auto flex h-full w-full max-w-6xl flex-col px-5 pb-6 pt-[max(1rem,env(safe-area-inset-top))] md:px-8">
+    <header class="grid grid-cols-[2.5rem_1fr_2.5rem] items-center gap-3">
+      <button id="fp-close" class="grid size-10 place-items-center rounded-full bg-black/30 text-zinc-100 ring-1 ring-white/10 transition hover:bg-black/50" aria-label="Close player">{{icon "chevd" "size-5"}}</button>
+      <div class="min-w-0 text-center leading-tight">
+        <div class="text-xs text-zinc-300">Playing from</div>
+        <div id="fp-from" class="truncate text-sm font-semibold">BeeSonic</div>
+      </div>
+      <button id="fp-queue-toggle" class="grid size-10 place-items-center rounded-full text-zinc-200 transition hover:bg-white/10 lg:hidden" aria-label="Show queue" aria-pressed="false">{{icon "queue" "size-5"}}</button>
+    </header>
+
+    <div class="mt-4 grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:items-stretch">
+      <div class="fp-now flex min-h-0 flex-col justify-center gap-5">
+        <div class="mx-auto flex min-h-0 w-full flex-1 items-center justify-center">
+          <div class="relative aspect-square w-full max-w-[min(100%,max(10rem,calc(100dvh-22rem)))] overflow-hidden rounded-xl bg-zinc-800 shadow-2xl shadow-black/60">
+            <img id="fp-cover" alt="" class="absolute inset-0 size-full object-cover">
+          </div>
+        </div>
+        <div class="mx-auto w-full max-w-[min(100%,max(10rem,calc(100dvh-22rem)))] lg:max-w-none">
+          <div class="flex items-end gap-3">
+            <div class="min-w-0 flex-1">
+              <a id="fp-title" href="#" class="block truncate text-2xl font-bold tracking-tight hover:underline md:text-3xl">Nothing playing</a>
+              <div id="fp-artist" class="mt-1 truncate text-base font-semibold text-zinc-300/90"></div>
+            </div>
+            <button id="fp-heart" class="ctl !size-10" aria-label="Like" aria-pressed="false"><svg class="i size-6" aria-hidden="true"><use href="#i-heart"/></svg></button>
+          </div>
+          <div class="mt-5">
+            <input id="fp-seek" type="range" min="0" max="1000" value="0" class="range w-full" aria-label="Seek">
+            <div class="mt-1 flex justify-between text-xs tabular-nums text-zinc-300"><span id="fp-cur">0:00</span><span id="fp-dur">0:00</span></div>
+          </div>
+          <div class="mt-3 flex items-center justify-between sm:justify-center sm:gap-10">
+            <button id="fp-shuffle" class="ctl !size-11" aria-label="Shuffle" aria-pressed="false">{{icon "shuffle" "size-5"}}</button>
+            <button id="fp-prev" class="ctl !size-11 !text-zinc-100" aria-label="Previous">{{icon "prev" "size-6"}}</button>
+            <button id="fp-play" class="grid size-16 place-items-center rounded-full bg-white text-zinc-950 shadow-xl shadow-black/40 transition-transform hover:scale-105 active:scale-95" aria-label="Play">
+              <span data-i="play">{{icon "play" "size-7"}}</span><span data-i="pause" class="hidden">{{icon "pause" "size-7"}}</span>
+            </button>
+            <button id="fp-next" class="ctl !size-11 !text-zinc-100" aria-label="Next">{{icon "next" "size-6"}}</button>
+            <button id="fp-repeat" class="ctl relative !size-11" aria-label="Repeat" aria-pressed="false">{{icon "repeat" "size-5"}}<span id="fp-repeat-one" class="absolute right-1 top-1 hidden rounded-full bg-violet-500 px-1 text-[9px] font-bold leading-3 text-white">1</span></button>
+            <button id="fp-endless" class="ctl !size-11" aria-label="Radio mode" title="Radio mode: never stop, keep adding songs like these" aria-pressed="false">{{icon "infinity" "size-5"}}</button>
+          </div>
+        </div>
+      </div>
+
+      <aside class="fp-queue min-h-0 flex-col overflow-hidden rounded-xl border border-white/10 bg-black/45 backdrop-blur-md" aria-label="Queue">
+        <div class="flex items-center justify-between px-5 pb-2 pt-4">
+          <h2 class="text-lg font-bold tracking-tight">Queue</h2>
+          <button data-action="queue-clear" class="grid size-9 place-items-center rounded-full text-zinc-300 transition hover:bg-white/10 hover:text-white" aria-label="Clear queue" title="Clear queue">{{icon "trash" "size-4"}}</button>
+        </div>
+        <div id="fp-queue-body" class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-3" hx-get="/ui/queue" hx-trigger="queue-refresh from:body" hx-target="this" hx-swap="innerHTML" hx-boost="false"></div>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<dialog id="quick" class="m-auto mt-[12vh] w-[min(92vw,36rem)] overflow-hidden rounded-2xl border border-white/10 bg-zinc-900 p-0 text-zinc-100 shadow-2xl backdrop:bg-black/60 backdrop:backdrop-blur-sm" aria-label="Quick search">
+  <div class="flex items-center gap-3 border-b border-white/5 px-4">
+    <span class="text-zinc-500">{{icon "search" "size-5"}}</span>
+    <input id="quick-input" type="search" name="q" autocomplete="off" spellcheck="false" placeholder="Search songs, albums, artists…" aria-label="Search" class="min-w-0 flex-1 bg-transparent py-4 text-base outline-none placeholder:text-zinc-500"
+      hx-get="/ui/quick" hx-include="#quick-src" hx-trigger="input changed delay:120ms, search" hx-target="#quick-results" hx-swap="innerHTML" hx-push-url="false" hx-sync="this:replace" hx-boost="false">
+    <kbd class="hidden rounded border border-white/10 px-1.5 py-0.5 text-[10px] text-zinc-500 sm:block">Esc</kbd>
+  </div>
+  <div class="flex gap-2 border-b border-white/5 px-4 py-2" role="group" aria-label="Search in"><input type="hidden" id="quick-src" name="src" value="lib">
+    <button type="button" data-qsrc="lib" aria-pressed="true" class="chip">{{icon "music" "size-4"}}Library</button>
+    <button type="button" data-qsrc="yt" aria-pressed="false" class="chip">{{icon "yt" "size-4"}}YouTube</button>
+    <button type="button" data-qsrc="radio" aria-pressed="false" class="chip">{{icon "radio" "size-4"}}Radios</button></div>
+  <div id="quick-results" class="max-h-[60vh] overflow-y-auto overscroll-contain p-2"><p class="px-4 py-8 text-center text-sm text-zinc-500">Type to search songs, albums, artists and playlists.</p></div>
+</dialog>
+<div id="songmenu" class="fixed z-[70] hidden min-w-52 overflow-hidden rounded-xl border border-white/10 bg-zinc-900 py-1 text-sm shadow-2xl shadow-black/60" role="menu">
+  <button data-sm="next" role="menuitem" class="flex w-full items-center gap-3 px-3.5 py-2 text-left hover:bg-white/10">{{icon "next" "size-4 text-zinc-400"}}Play next</button>
+  <button data-sm="queue" role="menuitem" class="flex w-full items-center gap-3 px-3.5 py-2 text-left hover:bg-white/10">{{icon "queue" "size-4 text-zinc-400"}}Add to queue</button>
+  <button data-sm="playlist" role="menuitem" class="flex w-full items-center gap-3 px-3.5 py-2 text-left hover:bg-white/10">{{icon "plus" "size-4 text-zinc-400"}}Add to playlist</button>
+  <button data-sm="download" role="menuitem" class="flex w-full items-center gap-3 px-3.5 py-2 text-left hover:bg-white/10">{{icon "download" "size-4 text-zinc-400"}}Download</button>
+  <button data-sm="plremove" role="menuitem" class="hidden w-full items-center gap-3 px-3.5 py-2 text-left hover:bg-white/10">{{icon "x" "size-4 text-zinc-400"}}Remove from this playlist</button>
+</div>
+<dialog id="confirmdlg" class="m-auto w-full max-w-sm rounded-2xl border border-white/10 bg-zinc-900 p-0 text-zinc-100 shadow-2xl" aria-labelledby="cd-title">
+  <form method="dialog" class="p-5">
+    <h2 id="cd-title" class="text-base font-semibold tracking-tight">Are you sure?</h2>
+    <p id="cd-text" class="mt-2 text-sm leading-relaxed text-zinc-400"></p>
+    <div class="mt-5 flex justify-end gap-2">
+      <button value="cancel" class="btn-ghost" autofocus>Cancel</button>
+      <button id="cd-ok" value="ok" class="rounded-lg bg-rose-500 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-rose-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-300">Delete</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="radiodlg" class="m-auto w-full max-w-md rounded-2xl border border-white/10 bg-zinc-900 p-0 text-zinc-100 shadow-2xl backdrop:bg-black/60 backdrop:backdrop-blur-sm">
+  <form method="dialog" class="grid gap-3 p-5">
+    <h2 class="text-lg font-semibold">Radio station</h2>
+    <div class="flex items-center gap-3">
+      <div class="relative grid size-20 shrink-0 place-items-center overflow-hidden rounded-lg bg-zinc-800 text-zinc-500">{{icon "radio" "size-6"}}<img id="rd-preview" alt="" class="absolute inset-0 hidden size-full bg-zinc-800 object-contain p-1"></div>
+      <label class="btn-ghost cursor-pointer text-sm">Upload logo<input id="rd-file" type="file" accept="image/*" class="hidden"></label>
+    </div>
+    <label class="grid gap-1 text-sm text-zinc-400">Name<input id="rd-name" class="field" required></label>
+    <label class="grid gap-1 text-sm text-zinc-400">Stream URL<input id="rd-url" class="field" type="url" required></label>
+    <label class="grid gap-1 text-sm text-zinc-400">Logo URL<input id="rd-cover" class="field" type="url" placeholder="https://… (or upload above)"></label>
+    <label class="grid gap-1 text-sm text-zinc-400">Website (optional)<input id="rd-home" class="field" type="url"></label>
+    <p id="rd-err" class="hidden text-sm text-rose-300"></p>
+    <div class="mt-2 flex items-center gap-2">
+      <button type="button" id="rd-delete" class="btn-ghost text-rose-300">Delete</button>
+      <span class="flex-1"></span>
+      <button type="button" id="rd-cancel" class="btn-ghost">Cancel</button>
+      <button type="button" id="rd-save" class="btn-accent">Save</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="plmenu" class="m-auto w-full max-w-sm rounded-2xl border border-white/10 bg-zinc-900 p-0 text-zinc-100 shadow-2xl backdrop:bg-black/60 backdrop:backdrop-blur-sm"></dialog>
+<div id="toasts" class="pointer-events-none fixed inset-x-0 bottom-32 z-50 flex flex-col items-center gap-2 md:bottom-28" role="status" aria-live="polite"></div>
+</body>
+</html>{{end}}
+
+{{define "navlinks"}}
+<a href="/" data-nav="home" class="nav">{{icon "home" "size-5"}}Home</a>
+<a href="/albums" data-nav="albums" class="nav">{{icon "disc" "size-5"}}Albums</a>
+<a href="/artists" data-nav="artists" class="nav">{{icon "mic" "size-5"}}Artists</a>
+<a href="/songs" data-nav="songs" class="nav">{{icon "music" "size-5"}}Songs</a>
+<a href="/playlists" data-nav="playlists" class="nav">{{icon "list" "size-5"}}Playlists</a>
+<a href="/starred" data-nav="starred" class="nav">{{icon "heart" "size-5"}}Starred</a>
+<a href="/downloads" data-nav="downloads" class="nav">{{icon "download" "size-5"}}Downloads</a>
+<a href="/settings" data-nav="settings" class="nav">{{icon "settings" "size-5"}}Settings</a>
+{{end}}
+
+{{define "mobilenav"}}
+<a href="/" data-nav="home" class="mnav">{{icon "home" "size-5"}}<span>Home</span></a>
+<a href="/albums" data-nav="albums" class="mnav">{{icon "disc" "size-5"}}<span>Library</span></a>
+<a href="/playlists" data-nav="playlists" class="mnav">{{icon "list" "size-5"}}<span>Lists</span></a>
+<a href="/settings" data-nav="settings" class="mnav">{{icon "settings" "size-5"}}<span>Settings</span></a>
+{{end}}
+
+{{define "sprite"}}
+<svg width="0" height="0" class="absolute" aria-hidden="true" focusable="false"><defs>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></symbol>
+<symbol id="i-disc" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-mic" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/></symbol>
+<symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></symbol>
+<symbol id="i-heart" viewBox="0 0 24 24"><path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7Z"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
+<symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M7 3.9v16.2a1 1 0 0 0 1.5.9l13-8.1a1 1 0 0 0 0-1.7L8.5 3a1 1 0 0 0-1.5.9Z"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" rx="1" fill="currentColor" stroke="none"/><rect x="14" y="4" width="4" height="16" rx="1" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-prev" viewBox="0 0 24 24"><path fill="currentColor" d="M19 20 9 12l10-8z"/><path d="M5 19V5"/></symbol>
+<symbol id="i-next" viewBox="0 0 24 24"><path fill="currentColor" d="m5 4 10 8-10 8z"/><path d="M19 5v14"/></symbol>
+<symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22"/><path d="m18 2 4 4-4 4M2 6h1.9c1.5 0 2.9.9 3.6 2.2M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8M18 14l4 4-4 4"/></symbol>
+<symbol id="i-repeat" viewBox="0 0 24 24"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></symbol>
+<symbol id="i-infinity" viewBox="0 0 24 24"><path d="M12 12c-2-2.7-4-4-6-4a4 4 0 1 0 0 8c2 0 4-1.3 6-4Zm0 0c2 2.7 4 4 6 4a4 4 0 0 0 0-8c-2 0-4 1.3-6 4Z"/></symbol>
+<symbol id="i-volume" viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></symbol>
+<symbol id="i-mute" viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="m22 9-6 6M16 9l6 6"/></symbol>
+<symbol id="i-queue" viewBox="0 0 24 24"><path d="M21 15V6M18.5 18a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5ZM12 12H3M16 6H3M12 18H3"/></symbol>
+<symbol id="i-devices" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></symbol>
+<symbol id="i-phone" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-grip" viewBox="0 0 24 24"><circle cx="9" cy="6" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="18" r="1"/></symbol>
+<symbol id="i-chevd" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+<symbol id="i-yt" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="4"/><path d="m10 9 5 3-5 3z" fill="currentColor"/></symbol>
+<symbol id="i-radio" viewBox="0 0 24 24"><path d="M4.9 19.1a10 10 0 0 1 0-14.2M19.1 4.9a10 10 0 0 1 0 14.2M7.8 16.2a6 6 0 0 1 0-8.4M16.2 7.8a6 6 0 0 1 0 8.4"/><circle cx="12" cy="12" r="2"/></symbol>
+<symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></symbol>
+<symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></symbol>
+<symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></symbol>
+<symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+<symbol id="i-eq" viewBox="0 0 24 24"><path d="M6 20V10M12 20V4M18 20v-7"/></symbol>
+</defs></svg>
+{{end}}

@@ -1,0 +1,204 @@
+{{define "cover"}}<div class="relative aspect-square overflow-hidden bg-gradient-to-br from-zinc-800 to-zinc-900 {{.Class}}">
+  <span class="absolute inset-0 grid place-items-center text-zinc-600">{{icon "music" "size-1/3 min-w-5"}}</span>
+  <img data-cover src="{{cover .Kind .ID .Size}}" loading="lazy" decoding="async" alt="" class="absolute inset-0 size-full object-cover">
+</div>{{end}}
+
+{{define "starbtn"}}<button hx-post="/ui/star" hx-vals='{"kind":"{{.Kind}}","id":"{{.ID}}","on":"{{if .On}}0{{else}}1{{end}}"{{if .Big}},"big":"1"{{end}}}' hx-target="this" hx-swap="outerHTML" hx-boost="false"
+  class="star {{if .On}}text-violet-400{{else}}text-zinc-500 hover:text-zinc-200{{end}} {{if .Big}}rounded-full p-3 ring-1 ring-white/10 hover:bg-white/5{{else}}rounded-md p-1.5{{end}} transition-colors" aria-pressed="{{if .On}}true{{else}}false{{end}}" aria-label="{{if .On}}Remove from starred{{else}}Star{{end}}" data-star-kind="{{.Kind}}" data-star-id="{{.ID}}">
+  <svg class="i {{if .Big}}size-5{{else}}size-4{{end}} {{if .On}}fill-current{{end}}" aria-hidden="true"><use href="#i-heart"/></svg></button>{{end}}
+
+{{define "albumcard"}}<div class="group relative min-w-0 [container-type:inline-size]">
+  <a href="/album/{{.ID}}" class="block rounded-xl p-2 transition-colors hover:bg-white/5 focus-visible:bg-white/5">
+    {{template "cover" (dict "Kind" "al" "ID" .ID "Size" 300 "Class" "rounded-lg shadow-lg shadow-black/40")}}
+    <div class="mt-3 truncate text-sm font-medium text-zinc-100">{{.Name}}</div>
+    <div class="truncate text-xs text-zinc-400">{{if .Year}}{{.Year}} · {{end}}{{.Artist}}</div>
+  </a>
+  <button data-action="play-ref" data-ref="album:{{.ID}}" class="playfab" aria-label="Play {{.Name}}">{{icon "play" "size-5"}}</button>
+</div>{{end}}
+
+{{define "homealbum"}}<div class="group relative min-w-0 [container-type:inline-size]">
+  <a href="/album/{{.ID}}" class="block rounded-xl p-2 transition-colors hover:bg-white/5 focus-visible:bg-white/5">
+    {{template "cover" (dict "Kind" "al" "ID" .ID "Size" 300 "Class" "rounded-lg shadow-lg shadow-black/40")}}
+    <div class="mt-3 truncate text-sm font-medium text-zinc-100">{{.Title}}</div>
+    <div class="truncate text-xs text-zinc-400">{{.Subtitle}}</div>
+  </a>
+  <button data-action="play-ref" data-ref="album:{{.ID}}" class="playfab" aria-label="Play {{.Title}}">{{icon "play" "size-5"}}</button>
+</div>{{end}}
+
+{{define "ytcard"}}<div class="group relative min-w-0 [container-type:inline-size]">
+  <a href="/yt/playlist/{{.ID}}" class="block rounded-xl p-2 transition-colors hover:bg-white/5 focus-visible:bg-white/5">
+    <div class="relative aspect-square overflow-hidden rounded-lg bg-gradient-to-br from-zinc-800 to-zinc-900 shadow-lg shadow-black/40">
+      <span class="absolute inset-0 grid place-items-center text-zinc-600">{{icon "music" "size-1/3 min-w-5"}}</span>
+      {{if .Cover}}<img data-cover src="{{.Cover}}" loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="" class="absolute inset-0 size-full object-cover">{{end}}
+    </div>
+    <div class="mt-3 truncate text-sm font-medium text-zinc-100">{{.Title}}</div>
+    <div class="truncate text-xs text-zinc-400">{{.Subtitle}}</div>
+  </a>
+  <button data-action="play-ref" data-ref="ytpl:{{.ID}}" class="playfab" aria-label="Play {{.Title}}">{{icon "play" "size-5"}}</button>
+</div>{{end}}
+
+{{define "ytsection"}}<section data-ytsection data-hsec="yt" class="mb-10">
+  <div class="mb-3 flex items-center gap-2"><h2 class="sect !mb-0">{{.Title}}</h2>
+    <button type="button" hx-post="/ui/yt/refresh" hx-vals='{"section":"{{.Key}}"}' hx-target="closest [data-ytsection]" hx-swap="outerHTML" hx-boost="false" hx-disabled-elt="this" title="Refresh {{.Title}}" aria-label="Refresh {{.Title}}"
+      class="grid size-8 place-items-center rounded-full text-zinc-400 transition hover:bg-white/10 hover:text-zinc-100 [&.htmx-request_svg]:animate-spin">{{icon "refresh" "size-4"}}</button></div>{{if eq .Key "singles"}}
+  <div class="grid gap-x-8 sm:grid-cols-2 lg:grid-cols-3">{{range .Items}}
+    <div data-rowplay class="group relative flex min-w-0 cursor-pointer items-center gap-3 rounded-lg px-2 py-1.5 transition-colors hover:bg-white/5">
+      <div class="relative size-12 shrink-0 overflow-hidden rounded-md bg-zinc-800">{{if .Cover}}<img data-cover src="{{.Cover}}" loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="" class="absolute inset-0 size-full object-cover">{{end}}</div>
+      <div class="min-w-0 flex-1"><div class="truncate text-sm font-medium text-zinc-100">{{.Title}}</div><div class="truncate text-xs text-zinc-400">{{.Subtitle}}</div></div>
+      <button data-action="play-ref" data-ref="ytpl:{{.ID}}" class="grid size-9 place-items-center rounded-full text-zinc-200 opacity-0 transition hover:bg-violet-500 hover:text-white group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100" aria-label="Play {{.Title}}">{{icon "play" "size-4"}}</button>
+    </div>{{end}}</div>{{else}}
+  <div class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">{{range .Items}}{{template "ytcard" .}}{{end}}</div>{{end}}
+</section>{{end}}
+
+{{define "radiocard"}}<div class="group relative min-w-0 [container-type:inline-size]">
+  <button type="button" data-action="play-ref" data-ref="radio:{{.ID}}" class="block w-full rounded-xl p-2 text-left transition-colors hover:bg-white/5 focus-visible:bg-white/5">
+    <div class="relative grid aspect-square place-items-center overflow-hidden rounded-lg bg-gradient-to-br from-zinc-800 to-zinc-900 text-zinc-600 shadow-lg shadow-black/40">{{icon "radio" "size-1/3 min-w-5"}}
+      {{if .Cover}}<img data-cover src="{{.Cover}}" loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="" class="absolute inset-0 size-full object-contain p-4">{{end}}</div>
+    <div class="mt-3 truncate text-sm font-medium text-zinc-100">{{.Title}}</div>
+    <div class="truncate text-xs text-zinc-400">{{.Subtitle}}</div>
+  </button>
+  <span class="playfab pointer-events-none" aria-hidden="true">{{icon "play" "size-5"}}</span>
+  <button type="button" data-action="radio-edit" data-rid="{{.ID}}" class="absolute right-3 top-3 grid size-8 place-items-center rounded-full bg-black/60 text-zinc-200 opacity-0 transition-opacity hover:bg-black/80 focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100" aria-label="Edit station" title="Edit station">{{icon "settings" "size-4"}}</button>
+</div>{{end}}
+
+{{define "ytaddstate"}}<span id="ytadd" data-pid="{{.ID}}" {{if and .P (eq .P.State "running")}}data-running="1" {{end}}{{if and .P (eq .P.State "running")}}hx-get="/ui/yt/add?id={{.ID}}" hx-trigger="load delay:2s" hx-target="this" hx-swap="outerHTML" hx-boost="false"{{end}} class="text-sm text-zinc-400">
+{{if not .P}}{{else if eq .P.State "running"}}{{if .P.SongsOnly}}Downloading{{else}}Adding to library{{end}}… {{.P.DoneTracks}} / {{.P.TotalTracks}}{{else if eq .P.State "paused"}}Download paused · {{.P.DoneTracks}} / {{.P.TotalTracks}}{{else if eq .P.State "error"}}<span class="text-rose-300">Failed: {{.P.Error}}</span>{{else}}{{icon "check" "inline size-4 text-violet-300"}} {{if .P.SongsOnly}}Downloaded{{else}}Added to library{{end}} ({{.P.DoneTracks}} songs){{end}}</span>{{end}}
+
+{{define "artistcard"}}<div class="group relative min-w-0">
+  <a href="/artist/{{.ID}}" class="block rounded-xl p-2 text-center transition-colors hover:bg-white/5 focus-visible:bg-white/5">
+    {{template "cover" (dict "Kind" "ar" "ID" .ID "Size" 300 "Class" "rounded-full shadow-lg shadow-black/40")}}
+    <div class="mt-3 truncate text-sm font-medium text-zinc-100">{{.Name}}</div>
+    <div class="text-xs text-zinc-400">{{.AlbumCount}} album{{if ne .AlbumCount 1}}s{{end}}</div>
+  </a>
+</div>{{end}}
+
+{{define "albumgrid-more"}}{{range .Albums}}{{template "albumcard" .}}{{end}}{{if .Next}}<div class="col-span-full h-px" hx-get="{{.Next}}" hx-trigger="intersect once" hx-target="this" hx-swap="outerHTML" hx-boost="false"></div>{{end}}{{end}}
+{{define "artistgrid-more"}}{{range .Artists}}{{template "artistcard" .}}{{end}}{{if .Next}}<div class="col-span-full h-px" hx-get="{{.Next}}" hx-trigger="intersect once" hx-target="this" hx-swap="outerHTML" hx-boost="false"></div>{{end}}{{end}}
+
+{{define "songrow"}}{{$s := .S}}<div class="group relative grid grid-cols-[2rem_minmax(0,1fr)_auto_3rem] items-center gap-x-3 rounded-lg px-2 py-1.5 transition-colors hover:bg-white/5 focus-within:bg-white/5" data-song-id="{{$s.ID}}">
+  <button data-action="play-row" class="relative grid size-8 place-items-center rounded-md text-sm tabular-nums text-zinc-500" aria-label="Play {{$s.Title}}">
+    <span class="idx group-hover:hidden group-focus-within:hidden">{{if .Cover}}<span class="block size-8 overflow-hidden rounded">{{template "cover" (dict "Kind" "tr" "ID" $s.ID "Size" 64 "Class" "size-8")}}</span>{{else}}{{.N}}{{end}}</span>
+    <span class="hidden text-white group-hover:block group-focus-within:block">{{icon "play" "size-4"}}</span>
+    <span class="eqmark hidden text-violet-400"><span class="eqmini" aria-hidden="true"><i></i><i></i><i></i></span></span>
+  </button>
+  <div class="min-w-0">
+    <div class="song-title truncate text-sm font-medium text-zinc-100">{{$s.Title}}</div>
+    <div class="truncate text-xs text-zinc-400"><a href="/artist/{{$s.ArtistID}}" class="hover:text-zinc-200 hover:underline">{{$s.Artist}}</a></div>
+  </div>
+  <div class="flex items-center justify-end gap-0.5 opacity-100 transition-opacity md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 pointer-coarse:opacity-100">
+    {{template "starbtn" (dict "Kind" "song" "ID" $s.ID "On" (gt $s.Starred 0))}}
+    <button data-action="song-menu" data-id="{{$s.ID}}" class="rounded-md p-1.5 text-zinc-500 transition-colors hover:text-zinc-200" aria-label="More options" title="More">{{icon "more" "size-4"}}</button>
+  </div>
+  <div class="w-12 text-right text-xs tabular-nums text-zinc-500">{{dur $s.Duration}}</div>
+</div>{{end}}
+
+{{define "songrows-more"}}{{$off := .Offset}}{{range $i, $s := .Songs}}{{template "songrow" (dict "S" $s "N" (add (add $off $i) 1) "Cover" true)}}{{end}}{{if .Next}}<div class="h-px" hx-get="{{.Next}}" hx-trigger="intersect once" hx-target="this" hx-swap="outerHTML" hx-boost="false"></div>{{end}}{{end}}
+
+{{define "playlistmenu"}}<div class="flex items-center justify-between border-b border-white/5 px-4 py-3">
+  <h2 class="text-base font-semibold tracking-tight">Add to playlist</h2>
+  <button onclick="this.closest('dialog').close()" class="ctl" aria-label="Close">{{icon "x" "size-4"}}</button>
+</div>
+<div class="max-h-72 overflow-y-auto p-2">
+  {{range .Playlists}}<button hx-post="/ui/playlist/{{.ID}}/add" hx-vals='{"songs":"{{$.Songs}}"}' hx-swap="none" hx-boost="false" onclick="this.closest('dialog').close()" class="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm text-zinc-200 transition-colors hover:bg-white/5"><span class="truncate">{{.Name}}</span><span class="text-xs tabular-nums text-zinc-500">{{.SongCount}}</span></button>
+  {{else}}<p class="px-3 py-4 text-sm text-zinc-400">No playlists yet. Create one below.</p>{{end}}
+</div>
+<form hx-post="/ui/playlist" hx-swap="none" hx-boost="false" hx-on::after-request="if(event.detail.successful)this.closest('dialog').close()" class="flex gap-2 border-t border-white/5 p-3">
+  <input type="hidden" name="songs" value="{{.Songs}}">
+  <input name="name" required maxlength="80" placeholder="New playlist name" class="field flex-1" aria-label="New playlist name">
+  <button class="btn-accent">Create</button>
+</form>{{end}}
+
+{{define "playlistgrid"}}{{range .}}<div class="group relative min-w-0 [container-type:inline-size]">
+  <a href="/playlist/{{.ID}}" class="block rounded-xl p-2 transition-colors hover:bg-white/5 focus-visible:bg-white/5">
+    {{template "cover" (dict "Kind" "pl" "ID" .ID "Size" 300 "Class" "rounded-lg shadow-lg shadow-black/40")}}
+    <div class="mt-3 truncate text-sm font-medium text-zinc-100">{{.Name}}</div>
+    <div class="truncate text-xs text-zinc-400">{{.SongCount}} song{{if ne .SongCount 1}}s{{end}} · {{.Owner}}</div>
+  </a>
+  {{if .SongCount}}<button data-action="play-ref" data-ref="playlist:{{.ID}}" class="playfab" aria-label="Play {{.Name}}">{{icon "play" "size-5"}}</button>{{end}}
+</div>{{end}}{{end}}
+
+{{define "queue"}}{{if not .Rows}}<div class="grid h-full place-items-center px-6 py-16 text-center text-sm text-zinc-500"><div>{{icon "queue" "mx-auto mb-3 size-8 text-zinc-700"}}The queue is empty.<br>Play an album or add songs to start.</div></div>
+{{else}}<ol class="flex flex-col gap-0.5" data-queue>
+{{range .Rows}}<li data-qidx="{{.Idx}}" data-song-id="{{.Song.ID}}" data-rowplay class="qrow group flex cursor-pointer items-center gap-3 rounded-lg px-2 py-1.5 transition-colors hover:bg-white/5 {{if .Current}}sticky top-0 z-10 bg-zinc-900 shadow-[inset_0_0_0_100px_rgb(139_92_246/0.12),0_6px_12px_-6px_rgb(0_0_0/0.6)]{{end}}">
+  <button data-action="queue-play" data-idx="{{.Idx}}" class="relative size-10 shrink-0 overflow-hidden rounded-md" aria-label="Play {{.Song.Title}}">{{template "cover" (dict "Kind" "tr" "ID" .Song.ID "Size" 64 "Class" "size-10")}}{{if .Current}}<span class="eqbars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>{{end}}</button>
+  <div class="min-w-0 flex-1">
+    <div class="truncate text-sm font-medium {{if .Current}}text-violet-300{{else}}text-zinc-100{{end}}">{{.Song.Title}}</div>
+    <div class="truncate text-xs text-zinc-400">{{.Song.Artist}}</div>
+  </div>
+  <span class="text-xs tabular-nums text-zinc-500">{{dur .Song.Duration}}</span>
+  <button type="button" data-qdrag class="grid size-8 shrink-0 cursor-grab touch-none place-items-center rounded text-zinc-500 hover:bg-white/10 hover:text-zinc-200 active:cursor-grabbing" aria-label="Drag to reorder {{.Song.Title}}" title="Drag to reorder">{{icon "grip" "size-4"}}</button>
+</li>{{if .Current}}<li class="px-2 pb-1 pt-3 text-xs font-semibold uppercase tracking-wider text-zinc-400" aria-hidden="true">Up next</li>{{end}}{{end}}</ol>{{end}}{{end}}
+
+{{define "scanwidget"}}<div data-scan class="text-xs" aria-live="polite">
+  <div class="flex items-center justify-between gap-2">
+    <span data-role="phase" class="font-medium text-zinc-300">{{if .Scanning}}{{if eq .Phase "discovering"}}Discovering files…{{else if eq .Phase "finalizing"}}Finishing up…{{else}}Indexing library…{{end}}{{else}}Library{{end}}</span>
+    <span data-role="pct" class="tabular-nums text-violet-300 {{if not .Scanning}}hidden{{end}}">{{if .Total}}{{pct .Done .Total}}%{{end}}</span>
+  </div>
+  <div data-role="track" class="mt-2 h-1.5 overflow-hidden rounded-full bg-zinc-800 {{if not .Scanning}}hidden{{end}}" role="progressbar" aria-label="Library scan progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{pct .Done .Total}}">
+    <div data-role="bar" class="h-full rounded-full bg-violet-500 transition-[width] duration-300 ease-out" style="width:{{pct .Done .Total}}%"></div>
+  </div>
+  <div data-role="detail" class="mt-1.5 truncate tabular-nums text-zinc-500">{{if .Scanning}}{{.Done}} / {{.Total}} files{{else}}{{.Songs}} songs · {{.Albums}} albums{{end}}</div>
+</div>{{end}}
+
+{{define "notice"}}<p class="text-sm text-zinc-300" role="status">{{.}}</p>{{end}}
+{{define "apikey"}}<code class="select-all rounded-md bg-zinc-800 px-2 py-1 text-xs text-violet-200">{{.}}</code>{{end}}
+
+{{define "quickresults"}}{{if not .Q}}<p class="px-4 py-8 text-center text-sm text-zinc-500">Type to search songs, albums, artists and playlists.</p>
+{{else if or .Songs .Albums .Artists .Playlists}}
+{{if .Songs}}<div class="qh">Songs</div>{{range .Songs}}<button type="button" data-q data-q-close data-action="play-ref" data-ref="song:{{.ID}}" class="qrow">
+  <span class="relative size-9 shrink-0 overflow-hidden rounded">{{template "cover" (dict "Kind" "tr" "ID" .ID "Size" 64 "Class" "size-9")}}</span>
+  <span class="min-w-0 flex-1 text-left"><span class="block truncate text-sm text-zinc-100">{{.Title}}</span><span class="block truncate text-xs text-zinc-400">{{.Artist}} · {{.Album}}</span></span>
+  <span class="qact">{{icon "play" "size-4"}}</span></button>{{end}}{{end}}
+{{if .Playlists}}<div class="qh">Playlists</div>{{range .Playlists}}<div class="qgroup group/q relative flex items-center rounded-lg transition-colors hover:bg-white/[.07] focus-within:bg-white/[.07]">
+  <a href="/playlist/{{.ID}}" data-q data-q-close class="qrow min-w-0 flex-1 !bg-transparent">
+    <span class="relative size-9 shrink-0 overflow-hidden rounded">{{template "cover" (dict "Kind" "pl" "ID" .ID "Size" 64 "Class" "size-9")}}</span>
+    <span class="min-w-0 flex-1"><span class="block truncate text-sm text-zinc-100">{{.Name}}</span><span class="block truncate text-xs text-zinc-400">{{.SongCount}} songs</span></span></a>
+  {{if .SongCount}}<span class="qtools mr-2 flex shrink-0 items-center gap-1">
+    <button type="button" data-q data-q-close data-action="play-ref" data-ref="playlist:{{.ID}}" class="qbtn" aria-label="Play {{.Name}}" title="Play">{{icon "play" "size-4"}}</button>
+    <button type="button" data-q data-q-close data-action="play-ref" data-ref="playlist:{{.ID}}" data-shuffle="1" class="qbtn" aria-label="Shuffle {{.Name}}" title="Shuffle play">{{icon "shuffle" "size-4"}}</button>
+  </span>{{end}}
+</div>{{end}}{{end}}
+{{if .Albums}}<div class="qh">Albums</div>{{range .Albums}}<div class="qgroup group/q relative flex items-center rounded-lg transition-colors hover:bg-white/[.07] focus-within:bg-white/[.07]">
+  <a href="/album/{{.ID}}" data-q data-q-close class="qrow min-w-0 flex-1 !bg-transparent">
+    <span class="relative size-9 shrink-0 overflow-hidden rounded">{{template "cover" (dict "Kind" "al" "ID" .ID "Size" 64 "Class" "size-9")}}</span>
+    <span class="min-w-0 flex-1"><span class="block truncate text-sm text-zinc-100">{{.Name}}</span><span class="block truncate text-xs text-zinc-400">{{.Artist}}{{if .Year}} · {{.Year}}{{end}}</span></span></a>
+  <span class="qtools mr-2 flex shrink-0 items-center gap-1">
+    <button type="button" data-q data-q-close data-action="play-ref" data-ref="album:{{.ID}}" class="qbtn" aria-label="Play {{.Name}}" title="Play">{{icon "play" "size-4"}}</button>
+    <button type="button" data-q data-q-close data-action="play-ref" data-ref="album:{{.ID}}" data-shuffle="1" class="qbtn" aria-label="Shuffle {{.Name}}" title="Shuffle play">{{icon "shuffle" "size-4"}}</button>
+  </span>
+</div>{{end}}{{end}}
+{{if .Artists}}<div class="qh">Artists</div>{{range .Artists}}<a href="/artist/{{.ID}}" data-q data-q-close class="qrow">
+  <span class="relative size-9 shrink-0 overflow-hidden rounded-full">{{template "cover" (dict "Kind" "ar" "ID" .ID "Size" 64 "Class" "size-9")}}</span>
+  <span class="min-w-0 flex-1"><span class="block truncate text-sm text-zinc-100">{{.Name}}</span><span class="block truncate text-xs text-zinc-400">{{.AlbumCount}} album{{if ne .AlbumCount 1}}s{{end}}</span></span></a>{{end}}{{end}}
+{{else}}<div class="px-4 py-8 text-center text-sm text-zinc-500">Nothing matches “{{.Q}}”.{{if .YTOK}}<div class="mt-4"><button type="button" data-qsrc="yt" class="chip">{{icon "yt" "size-4"}}Search YouTube</button></div>{{end}}</div>{{end}}{{end}}
+
+{{define "quickyt"}}{{if not .Q}}<p class="px-4 py-8 text-center text-sm text-zinc-500">Type to search YouTube songs and playlists.</p>
+{{else if .Err}}<p class="px-4 py-8 text-center text-sm text-rose-300">YouTube search failed.</p>
+{{else if or .YSongs .YPlaylists}}
+{{if .YSongs}}<div class="qh">Songs on YouTube</div>{{range .YSongs}}<div class="qgroup group/q relative flex items-center rounded-lg transition-colors hover:bg-white/[.06]">
+  <button type="button" data-q data-q-close data-action="play-ref" data-ref="yts:{{.ID}}" data-qs="title={{urlquery .Title}}&artist={{urlquery .Artist}}&duration={{.Duration}}&cover={{urlquery .Cover}}" class="qrow min-w-0 flex-1 !bg-transparent">
+  <span class="relative size-9 shrink-0 overflow-hidden rounded bg-zinc-800">{{if .Cover}}<img data-cover src="{{.Cover}}" loading="lazy" referrerpolicy="no-referrer" alt="" class="absolute inset-0 size-full object-cover">{{end}}</span>
+  <span class="min-w-0 flex-1 text-left"><span class="block truncate text-sm text-zinc-100">{{.Title}}</span><span class="block truncate text-xs text-zinc-400">{{.Artist}}{{if .InLibrary}} · In library{{end}}</span></span></button>
+  <button type="button" data-action="yt-dl" data-next="1" data-ytid="{{.ID}}" data-qs="title={{urlquery .Title}}&artist={{urlquery .Artist}}&duration={{.Duration}}&cover={{urlquery .Cover}}" class="qbtn" aria-label="Download and play {{.Title}} next" title="Download and play next">{{icon "next" "size-4"}}</button>
+  <button type="button" data-action="yt-dl" data-ytid="{{.ID}}" data-qs="title={{urlquery .Title}}&artist={{urlquery .Artist}}&duration={{.Duration}}&cover={{urlquery .Cover}}" class="qbtn mr-2" aria-label="Download {{.Title}}" title="Download">{{icon "download" "size-4"}}</button>
+</div>{{end}}{{end}}
+{{if .YPlaylists}}<div class="qh">Playlists on YouTube</div>{{range .YPlaylists}}<div class="qgroup group/q relative flex items-center rounded-lg transition-colors hover:bg-white/[.06]">
+  <a href="/yt/playlist/{{.ID}}" data-q data-q-close class="qrow min-w-0 flex-1 !bg-transparent">
+    <span class="relative size-9 shrink-0 overflow-hidden rounded bg-zinc-800">{{if .Cover}}<img data-cover src="{{.Cover}}" loading="lazy" referrerpolicy="no-referrer" alt="" class="absolute inset-0 size-full object-cover">{{end}}</span>
+    <span class="min-w-0 flex-1"><span class="block truncate text-sm text-zinc-100">{{.Title}}</span><span class="block truncate text-xs text-zinc-400">{{.Subtitle}}</span></span></a>
+  <button type="button" data-q data-q-close data-action="play-ref" data-ref="ytpl:{{.ID}}" class="qbtn" aria-label="Play {{.Title}}" title="Play">{{icon "play" "size-4"}}</button>
+  <button type="button" data-action="yt-dl-pl" data-ytid="{{.ID}}" class="qbtn mr-2" aria-label="Download playlist {{.Title}}" title="Download playlist to library">{{icon "download" "size-4"}}</button>
+</div>{{end}}{{end}}
+{{else}}<p class="px-4 py-8 text-center text-sm text-zinc-500">YouTube has nothing for “{{.Q}}”.</p>{{end}}{{end}}
+
+{{define "quickradio"}}{{if and (not .Q) (not .Radios)}}<p class="px-4 py-8 text-center text-sm text-zinc-500">Type to search Romanian radio stations.</p>
+{{else if .Radios}}<div class="qh">{{if .Q}}Radio stations{{else}}Popular in Romania{{end}}</div>{{range .Radios}}<div class="qrow group/r !p-0 pr-2">
+  <button type="button" data-q data-q-close data-action="play-ref" data-ref="radio:{{.ID}}" class="flex min-w-0 flex-1 items-center gap-3 rounded-lg px-3 py-1.5 outline-none focus-visible:bg-white/10">
+  <span class="relative grid size-9 shrink-0 place-items-center overflow-hidden rounded bg-zinc-800 text-zinc-500">{{icon "radio" "size-4"}}{{if .Cover}}<img data-cover src="{{.Cover}}" loading="lazy" referrerpolicy="no-referrer" alt="" class="absolute inset-0 size-full object-contain">{{end}}</span>
+  <span class="min-w-0 flex-1 text-left"><span class="block truncate text-sm text-zinc-100">{{.Name}}</span><span class="block truncate text-xs text-zinc-400">{{.Subtitle}}</span></span>
+  <span class="text-zinc-500 opacity-0 group-hover/r:opacity-100 group-hover/r:text-violet-300">{{icon "play" "size-4"}}</span></button>
+  {{if .Saved}}<span class="grid size-8 shrink-0 place-items-center rounded-full text-emerald-400" title="Saved">{{icon "check" "size-4"}}</span>
+  {{else}}<button type="button" data-action="radio-add" data-sid="{{.ID}}" data-name="{{.Name}}" title="Add to my radios" aria-label="Add {{.Name}} to my radios" class="grid size-8 shrink-0 place-items-center rounded-full text-zinc-400 hover:bg-white/10 hover:text-white">{{icon "plus" "size-4"}}</button>{{end}}
+</div>{{end}}
+{{else if .Err}}<p class="px-4 py-8 text-center text-sm text-rose-300">Radio search failed.</p>
+{{else}}<p class="px-4 py-8 text-center text-sm text-zinc-500">No stations match “{{.Q}}”.</p>{{end}}{{end}}

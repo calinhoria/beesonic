@@ -1,0 +1,8 @@
+{{define "content"}}<title>{{.Title}} · BeeSonic</title>
+<header class="mb-6 flex flex-wrap items-end justify-between gap-4">
+  <h1 class="text-2xl font-semibold tracking-tight md:text-3xl">Songs</h1>
+  <div class="flex gap-1 rounded-lg bg-zinc-900 p-1" role="group" aria-label="Sort">{{range .Data.Sorts}}<a href="/songs?sort={{.Key}}" class="chip {{if eq .Key $.Data.Sort}}chip-on{{end}}">{{.Label}}</a>{{end}}</div>
+</header>
+{{if .Data.Songs}}<div data-tracklist data-from="Songs" class="flex flex-col">{{template "songrows-more" .Data}}</div>
+{{else}}<p class="py-20 text-center text-sm text-zinc-500">No songs found.</p>{{end}}
+{{end}}
