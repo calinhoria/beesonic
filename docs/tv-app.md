@@ -16,7 +16,7 @@ adb connect <tv-address>
 ```
 
 ```bash
-adb install beesonic-tv-v1.0.0-beta.1.apk
+adb install beesonic-tv-v1.0.1-beta.apk
 ```
 
 ## Set up

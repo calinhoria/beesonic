@@ -16,7 +16,7 @@ program and keeps your data.
 Needs systemd (Raspberry Pi OS, Debian, Ubuntu, Fedora…).
 
 ```bash
-curl -fsSLO https://github.com/calinhoria/beesonic/releases/download/v1.0.0-beta.1/install.sh
+curl -fsSLO https://github.com/calinhoria/beesonic/releases/download/v1.0.1-beta/install.sh
 ```
 
 ```bash
@@ -33,7 +33,7 @@ It asks for your `sudo` password, creates a `beesonic` user and service, and pri
 ## macOS
 
 ```bash
-curl -fsSLO https://github.com/calinhoria/beesonic/releases/download/v1.0.0-beta.1/install.sh
+curl -fsSLO https://github.com/calinhoria/beesonic/releases/download/v1.0.1-beta/install.sh
 ```
 
 ```bash
@@ -52,7 +52,7 @@ No `sudo`: it runs as you, from the time you sign in.
 In PowerShell (as Administrator if you want the firewall opened for you):
 
 ```powershell
-iwr https://github.com/calinhoria/beesonic/releases/download/v1.0.0-beta.1/install.ps1 -OutFile install.ps1
+iwr https://github.com/calinhoria/beesonic/releases/download/v1.0.1-beta/install.ps1 -OutFile install.ps1
 ```
 
 ```powershell

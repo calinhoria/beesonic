@@ -34,12 +34,13 @@ installing the released one.
 3. Tag and push:
 
 ```bash
-git tag v1.0.0-beta.1
+git tag v1.0.1-beta
 ```
 
 ```bash
-git push origin v1.0.0-beta.1
+git push origin v1.0.1-beta
 ```
 
-A tag with a `-` in it is published as a pre-release, with the server for every platform, both APKs, the installers
+A tag with `-alpha` or `-rc` in it is published as a pre-release; any other, betas included, becomes the latest release.
+It comes with the server for every platform, both APKs, the installers
 and `SHA256SUMS`.

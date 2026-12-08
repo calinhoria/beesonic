@@ -5,7 +5,7 @@
 Your own music server, with a web player, an Android phone app and an Android TV app that stay in step with each
 other: start a song on one and carry on, or steer it, from another.
 
-**Version 1.0.0-beta.1.** A beta: expect rough edges, and keep a backup of anything you care about.
+**Version 1.0.1-beta.** A beta: expect rough edges, and keep a backup of anything you care about.
 
 ![Home in the web player](docs/screenshots/web-home.png)
 

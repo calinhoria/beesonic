@@ -9,7 +9,7 @@
 set -eu
 
 REPO="${BEESONIC_REPO:-calinhoria/beesonic}"
-VERSION="${BEESONIC_VERSION:-v1.0.0-beta.1}"
+VERSION="${BEESONIC_VERSION:-v1.0.1-beta}"
 MUSIC="" PORT=4533 YOUTUBE=0 HOME_HOST="" BINARY="" UNINSTALL=0
 
 die() { echo "error: $*" >&2; exit 1; }

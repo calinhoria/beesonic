@@ -54,7 +54,7 @@ type Server struct {
 }
 
 // ServerVersion is set by release builds (-ldflags "-X beesonic/internal/api.ServerVersion=…").
-var ServerVersion = "1.0.0-beta.1"
+var ServerVersion = "1.0.1-beta"
 
 type handler func(c *Ctx, r *Response) error
 

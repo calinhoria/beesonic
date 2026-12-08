@@ -12,7 +12,7 @@ param(
 	[switch]$YouTube,
 	[string]$HomeHost = "",
 	[string]$Binary = "",
-	[string]$Version = "v1.0.0-beta.1",
+	[string]$Version = "v1.0.1-beta",
 	[string]$Repo = "calinhoria/beesonic",
 	[switch]$Uninstall
 )

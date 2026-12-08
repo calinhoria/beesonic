@@ -1,8 +1,8 @@
 # Changelog
 
-## 1.0.0-beta.1
+## 1.0.1-beta
 
-First public beta.
+First public release.
 
 - Server for Linux (x86-64, arm64, armv7), macOS and Windows, with installers.
 - Web player, Android phone app and Android TV app.
