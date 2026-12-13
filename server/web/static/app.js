@@ -23,6 +23,8 @@
   // ---------- toasts ----------
   function toast(msg) {
     const box = $('#toasts'); if (!box) return;
+    // A popover shown last sits above an open dialog (quick search, playlist picker), so the toast is seen there too.
+    if (box.showPopover) { try { if (box.matches(':popover-open')) box.hidePopover(); box.showPopover(); } catch { /* no popover support */ } }
     const el = document.createElement('div');
     el.className = 'pointer-events-auto rounded-full border border-white/10 bg-zinc-800/95 px-4 py-2 text-sm text-zinc-100 shadow-xl shadow-black/40 backdrop-blur transition-all duration-200 ease-out';
     el.style.opacity = '0'; el.style.transform = 'translateY(8px)';
@@ -66,6 +68,7 @@
       case 'yt': ytEvent(m); break;
       case 'dl': dlChanged(); break;
       case 'ytadd': ytAddEvent(m); break;
+      case 'searches': searchesChanged(); break;
     }
   }
 
@@ -269,6 +272,17 @@
     cmd('fade', { [k]: k === 'on' ? el.checked : k === 'sec' ? +el.value : el.value });
   });
   document.addEventListener('htmx:afterSettle', renderFade);
+  // ---------- the account's YouTube settings ----------
+  function renderPrefs() {
+    if (!st) return;
+    document.documentElement.classList.toggle('no-yt', !!st.noYoutube);
+    const src = $('#quick-src'); if (st.noYoutube && src && src.value === 'yt') setQSrc('lib');
+    for (const el of $$('[data-pref]')) el.checked = el.dataset.pref === 'youtube' ? !st.noYoutube : !st.noAutoDownload;
+  }
+  document.addEventListener('change', (e) => {
+    const el = e.target.closest('[data-pref]'); if (el) cmd(el.dataset.pref, { on: el.checked });
+  });
+  document.addEventListener('htmx:afterSettle', renderPrefs);
 
   // Both elements report; only the one being heard counts.
   const heard = (type, fn) => [audio, spare].forEach((el) => el.addEventListener(type, () => { if (el === audio) fn(); }));
@@ -311,7 +325,7 @@
     $('#pl-dur').textContent = fmt(dur());
     const vol = $('#pl-vol'); if (document.activeElement !== vol) { vol.value = st.volume; setFill(vol); }
     document.title = t && st.playing ? `▶ ${t.title} · ${t.artist}` : (document.title.replace(/^▶ .* · .*$/, 'BeeSonic') || 'BeeSonic');
-    markPlaying(); renderStatus(); updateMediaSession(); renderFull(); renderFade(); tick();
+    markPlaying(); renderStatus(); updateMediaSession(); renderFull(); renderFade(); renderPrefs(); tick();
   }
 
   function setFill(el) { const p = (el.value - el.min) / (el.max - el.min) * 100; el.style.setProperty('--p', p + '%'); }
@@ -524,20 +538,28 @@
   const sampleWindow = (ids, idx) => { if (ids.length <= 500) return [ids, idx]; const s = Math.max(0, Math.min(idx - 100, ids.length - 500)); return [ids.slice(s, s + 500), idx - s]; };
   // "Download" / "Download and play next" on a YouTube search result: the server starts the job and returns the
   // song id, which can be queued at once (it streams while it downloads).
-  async function ytDownload(id, qs, next) {
+  // next: download and play next; queue: download and add to the end of the queue; neither: only download.
+  async function ytDownload(id, qs, next, queue) {
     try {
       const j = await rest('ytDownload', Object.assign(Object.fromEntries(new URLSearchParams(qs || '')), { id }));
       if (next) { cmd('add_queue', { ids: [j.song], next: true }); toast(j.inLibrary ? 'Already in library · playing next' : 'Downloading · playing next'); }
+      else if (queue) { cmd('add_queue', { ids: [j.song], next: false }); toast(j.inLibrary ? 'Added to queue' : 'Downloading · added to queue'); }
       else toast(j.inLibrary ? 'Already in your library' : 'Downloading…');
     } catch (e) { toast(e.message || 'Download failed'); }
   }
-  async function playRef(ref, shuffle, qs) {
+  // mode: '' plays now; 'next' puts the songs after the current one; 'queue' adds them at the end.
+  async function playRef(ref, shuffle, qs, mode) {
     try {
       const r = await fetch(B + '/ui/ids?ref=' + encodeURIComponent(ref) + (qs ? '&' + qs : ''), { credentials: 'same-origin' }); const j = await r.json();
       if (!j.ids || !j.ids.length) { toast('Nothing to play'); return; }
+      if (mode === 'next' || mode === 'queue') {
+        const n = j.ids.length, what = n === 1 ? '' : ` ${n} songs`;
+        cmd('add_queue', { ids: j.ids, next: mode === 'next' });
+        toast(mode === 'next' ? `Playing next${what ? ':' + what : ''}` : `Added${what} to queue`); return;
+      }
       let idx = 0;
       if (shuffle) { if (!st || !st.shuffle) cmd('shuffle', { on: true }); idx = Math.floor(Math.random() * j.ids.length); }
-      if (j.index) idx = j.index; const [ids, i] = sampleWindow(j.ids, idx); cmd('set_queue', { ids, index: i, play: true, src: j.name || '' });
+      if (j.index) idx = j.index; const [ids, i] = sampleWindow(j.ids, idx); cmd('set_queue', { ids, index: i, play: true, src: j.name || '', ref: /^playlist:/.test(ref) ? ref : '' });
     } catch { toast('Could not load tracks'); }
   }
   document.addEventListener('click', (e) => {
@@ -552,8 +574,10 @@
       }
       case 'play-all': { const list = $('[data-tracklist]'); const ids = $$('[data-song-id]', list).map((r) => +r.dataset.songId); if (ids.length) cmd('set_queue', { ids, index: 0, play: true, src: list.dataset.from || '' }); break; }
       case 'quick-open': openQuick(); break;
-      case 'play-ref': playRef(b.dataset.ref, !!b.dataset.shuffle, b.dataset.qs); break;
-      case 'yt-dl': ytDownload(b.dataset.ytid, b.dataset.qs, !!b.dataset.next); break;
+      case 'play-ref': playRef(b.dataset.ref, !!b.dataset.shuffle, b.dataset.qs, b.dataset.mode); break;
+      case 'yt-dl': ytDownload(b.dataset.ytid, b.dataset.qs, !!b.dataset.next, !!b.dataset.queue); break;
+      case 'pl-add': htmx.ajax('GET', `/ui/playlist-menu?songs=${b.dataset.id}`, { target: '#plmenu', swap: 'innerHTML' }); break;
+      case 'song-dl': { const a = document.createElement('a'); a.href = `${B}/rest/download?id=${b.dataset.id}`; a.download = ''; document.body.appendChild(a); a.click(); a.remove(); break; }
       case 'dl-ctl': rest('ytDownloadCtl', b.dataset.all ? { action: b.dataset.act, all: '1' } : { action: b.dataset.act, id: b.dataset.id }).catch((e) => toast(e.message)); break;
       case 'yt-dl-pl': rest('ytAddPlaylist', { id: b.dataset.ytid }).then((p) => toast(p.state === 'done' ? 'Playlist already added' : `Downloading playlist · ${p.total} songs`), (e) => toast(e.message)); break;
       case 'radio-add': {
@@ -569,14 +593,54 @@
       case 'radio-edit': e.preventDefault(); e.stopPropagation(); radioEdit(+b.dataset.rid.replace('saved-', '')); break;
       case 'queue-add': cmd('add_queue', { ids: b.dataset.ids.split(',').map(Number), next: e.shiftKey }); toast(e.shiftKey ? 'Playing next' : 'Added to queue'); break;
       case 'queue-play': cmd('play_index', { index: +b.dataset.idx }); break;
-      case 'queue-remove': cmd('remove', { index: +b.dataset.idx }); break;
+      case 'queue-remove': cmd('remove', { index: +b.dataset.idx }); toast('Removed from queue'); break;
+      case 'queue-next': queueNext(+b.dataset.idx); break;
       case 'queue-clear': cmd('clear'); break;
       case 'queue-close': toggleQueue(false); break;
+      case 'qrecent': qin.value = b.dataset.text; send({ t: 'cmd', c: 'search', q: b.dataset.text }); qin.focus(); if (window.htmx) htmx.trigger(qin, 'search'); break;
+      case 'qrecent-del': { e.stopPropagation(); send({ t: 'cmd', c: 'searchDel', q: b.dataset.text }); const row = b.closest('.qgroup'); if (row) row.remove(); qin.focus(); break; }
+      case 'qrecent-clear': send({ t: 'cmd', c: 'searchClear' }); qin.focus(); break;
     }
   });
   // ---------- quick search (Ctrl/Cmd+K or "/") ----------
   const quick = $('#quick'), qin = $('#quick-input');
-  function openQuick() { if (!quick) return; if (!quick.open) quick.showModal(); qin.focus(); qin.select(); }
+  function openQuick() {
+    if (!quick) return; if (!quick.open) quick.showModal(); qin.focus(); qin.select();
+    // Nothing typed: the recent searches.
+    if (!qin.value.trim() && window.htmx) htmx.trigger(qin, 'search');
+  }
+  // The account's recent searches changed (here or on another device): refresh them if they are on screen.
+  function searchesChanged() { if (quick && quick.open && !qin.value.trim() && window.htmx) htmx.trigger(qin, 'search'); }
+  // Using a result keeps what was typed in the recent searches, for every device of the account.
+  if (quick) quick.addEventListener('click', (e) => {
+    const t = e.target.closest('#quick-results a, #quick-results button'); if (!t || /^qrecent/.test(t.dataset.action || '') || t.dataset.qsrc) return;
+    const q = qin.value.trim(); if (q.length >= 2) send({ t: 'cmd', c: 'search', q });
+  }, true);
+  // What kind of result to show: everything, or one kind only (YouTube has songs and playlists, radio no kinds).
+  function setQKind(v, quiet) {
+    const h = $('#quick-kind'); if (!h) return; h.value = v;
+    $$('[data-qkind]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.qkind === v ? 'true' : 'false'));
+    if (!quiet) { qin.focus(); if (window.htmx) htmx.trigger(qin, 'search'); }
+  }
+  document.addEventListener('click', (e) => { const b = e.target.closest('[data-qkind]'); if (b) setQKind(b.dataset.qkind); });
+  // Home playlists: favorites, newest added or last played.
+  function showPlaylists(sec, k) {
+    $$('[data-plsort]', sec).forEach((x) => x.setAttribute('aria-pressed', x.dataset.plsort === k ? 'true' : 'false'));
+    $$('[data-pllist]', sec).forEach((l) => { l.hidden = l.dataset.pllist !== k; });
+  }
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-plsort]'), sec = b && b.closest('[data-plsec]');
+    if (sec) showPlaylists(sec, b.dataset.plsort);
+  });
+  // A playlist starred or unstarred on Home: Home again, so Favorites has it, still showing the same list.
+  document.addEventListener('htmx:afterRequest', (e) => {
+    const b = e.detail.elt, sec = b && b.dataset && b.dataset.starKind === 'playlist' && b.closest('[data-plsec]');
+    if (!sec || !e.detail.successful) return;
+    const on = $('[data-plsort][aria-pressed=true]', sec), k = on ? on.dataset.plsort : '';
+    htmx.ajax('GET', location.pathname + location.search, { target: '#main', swap: 'innerHTML' }).then(() => {
+      const again = $('#main [data-plsec]'); if (again && k) showPlaylists(again, k);
+    });
+  });
   // Home filter pills: show only the chosen source (click again to show everything)
   document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-hsrc]'); if (!b) return;
@@ -587,6 +651,9 @@
   });
   function setQSrc(v) {
     const h = $('#quick-src'); if (!h) return; h.value = v;
+    const kinds = $('#quick-kinds'); if (kinds) kinds.hidden = v === 'radio';
+    $$('[data-qkind-lib]').forEach((b) => { b.hidden = v === 'yt'; });
+    const k = $('#quick-kind'); if (k && v === 'yt' && (k.value === 'albums' || k.value === 'artists')) setQKind('all', true);
     $$('[data-qsrc]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.qsrc === v ? 'true' : 'false'));
     qin.placeholder = v === 'yt' ? 'Search YouTube songs and playlists…' : v === 'radio' ? 'Search internet radio stations…' : 'Search songs, albums, artists…';
     qin.focus(); if (window.htmx) htmx.trigger(qin, 'search');
@@ -691,12 +758,25 @@
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeYtMenu(); });
 
   // ---------- song menu ----------
-  const smenu = $('#songmenu'); let smId = 0, smRow = null;
+  const smenu = $('#songmenu'); let smId = 0, smRow = null, smBtn = null;
+  // A queue entry to play next is moved right after the playing song, not copied (as on the phone).
+  function queueNext(from) {
+    const cur = st ? st.index : -1, to = from > cur ? cur + 1 : cur;
+    if (from !== cur && from !== to) cmd('move', { from, to });
+    toast('Playing next');
+  }
   function closeSongMenu() { if (smenu) smenu.classList.add('hidden'); }
+  const smShow = (k, on) => { const el = $(`[data-sm=${k}]`, smenu); if (el) { el.classList.toggle('hidden', !on); el.classList.toggle('flex', on); } };
   function openSongMenu(btn) {
-    smId = +btn.dataset.id; smRow = btn.closest('[data-song-id]');
-    const pr = $('[data-sm=plremove]', smenu), inPl = !!(smRow && smRow.parentElement && smRow.parentElement.dataset.plremove);
-    pr.classList.toggle('hidden', !inPl); pr.classList.toggle('flex', inPl);
+    smId = +btn.dataset.id; smRow = btn.closest('[data-song-id]'); smBtn = btn;
+    const inPl = !!(smRow && smRow.parentElement && smRow.parentElement.dataset.plremove);
+    smShow('plremove', inPl);
+    // From the queue: like, remove from it, and go to the album or artist.
+    const inQueue = !!(smRow && smRow.dataset.qidx != null);
+    const on = liked.has(smId) ? liked.get(smId) : btn.dataset.starred === '1';
+    smShow('like', inQueue); $('[data-sm=like] span', smenu).textContent = on ? 'Remove from Liked' : 'Like';
+    smShow('qremove', inQueue);
+    smShow('album', inQueue && +btn.dataset.album > 0); smShow('artist', inQueue && +btn.dataset.artist > 0);
     smenu.classList.remove('hidden');
     const r = btn.getBoundingClientRect(), w = smenu.offsetWidth, h = smenu.offsetHeight;
     smenu.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.right - w)) + 'px';
@@ -709,10 +789,23 @@
       if (!e.target.closest('#songmenu')) closeSongMenu();
     }, true);
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSongMenu(); });
-    $('#main').addEventListener('scroll', closeSongMenu, { passive: true });
+    for (const el of [$('#main'), $('#queue-body'), $('#fp-queue-body')]) if (el) el.addEventListener('scroll', closeSongMenu, { passive: true });
     smenu.addEventListener('click', async (e) => {
       const it = e.target.closest('[data-sm]'); if (!it) return; const k = it.dataset.sm; const id = smId; closeSongMenu();
-      if (k === 'next') { cmd('add_queue', { ids: [id], next: true }); toast('Playing next'); }
+      const inQueue = !!(smRow && smRow.dataset.qidx != null);
+      const goTo = (url) => { toggleFull(false); toggleQueue(false); htmx.ajax('GET', url, { target: '#main', swap: 'innerHTML' }).then(() => history.pushState({}, '', B + url)); };
+      if (k === 'next' && inQueue) queueNext(+smRow.dataset.qidx);
+      else if (k === 'next') { cmd('add_queue', { ids: [id], next: true }); toast('Playing next'); }
+      else if (k === 'qremove' && inQueue) { cmd('remove', { index: +smRow.dataset.qidx }); toast('Removed from queue'); }
+      else if (k === 'album') goTo('/album/' + smBtn.dataset.album);
+      else if (k === 'artist') goTo('/artist/' + smBtn.dataset.artist);
+      else if (k === 'like') {
+        const on = !(liked.has(id) ? liked.get(id) : smBtn.dataset.starred === '1');
+        const r = await fetch(B + '/ui/star', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'HX-Request': 'true' }, body: `kind=song&id=${id}&on=${on ? 1 : 0}` });
+        if (!r.ok) { toast('Could not change Liked'); return; }
+        liked.set(id, on); smBtn.dataset.starred = on ? '1' : ''; if (fullOpen()) renderFull();
+        toast(on ? 'Added to Liked' : 'Removed from Liked');
+      }
       else if (k === 'queue') { cmd('add_queue', { ids: [id], next: false }); toast('Added to queue'); }
       else if (k === 'playlist') htmx.ajax('GET', `/ui/playlist-menu?songs=${id}`, { target: '#plmenu', swap: 'innerHTML' });
       else if (k === 'download') { const a = document.createElement('a'); a.href = `${B}/rest/download?id=${id}`; a.download = ''; document.body.appendChild(a); a.click(); a.remove(); }

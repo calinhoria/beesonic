@@ -358,7 +358,8 @@ class Player(context: Context, private val api: () -> Api, private val connect: 
     }
 
     /** Starts these songs on this TV, as the server's queue. */
-    private fun start(name: String, ids: List<Long>, index: Int, shuffle: Boolean) {
+    /** [ref]: what is played, when it is one thing ("playlist:12"), for the server's "Last played". */
+    private fun start(name: String, ids: List<Long>, index: Int, shuffle: Boolean, ref: String = "") {
         need()
         if (ids.isEmpty()) throw ApiException("Nothing to play")
         var i = if (shuffle) ids.indices.random() else index.coerceIn(0, ids.lastIndex)
@@ -371,18 +372,18 @@ class Player(context: Context, private val api: () -> Api, private val connect: 
         failures = 0
         error = null
         if (shuffle && connect.state.value?.shuffle != true) connect.command("shuffle") { put("on", true) }
-        connect.command("set_queue") { put("ids", org.json.JSONArray(window)); put("index", i); put("play", false); put("src", name) }
+        connect.command("set_queue") { put("ids", org.json.JSONArray(window)); put("index", i); put("play", false); put("src", name); if (ref.isNotEmpty()) put("ref", ref) }
         playHere()
     }
 
-    suspend fun play(name: String, songs: List<Song>, index: Int = 0, shuffle: Boolean = false) {
+    suspend fun play(name: String, songs: List<Song>, index: Int = 0, shuffle: Boolean = false, ref: String = "") {
         need()
         val chosen = songs.getOrNull(index) ?: throw ApiException("Nothing to play")
         if (chosen.songId == 0L) start(name, api().youtubeSongIds(chosen), 0, shuffle = false)
         else {
             songs.forEach { if (it.file != null) known[it.songId] = it }
             val ids = songs.filter { it.songId != 0L }
-            start(name, ids.map { it.songId }, ids.indexOf(chosen), shuffle)
+            start(name, ids.map { it.songId }, ids.indexOf(chosen), shuffle, ref)
         }
     }
 

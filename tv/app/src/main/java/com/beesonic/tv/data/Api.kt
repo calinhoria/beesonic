@@ -41,8 +41,9 @@ data class Song(
     val onlyOnYoutube: Boolean get() = songId == 0L || file?.startsWith(".yt_") == true
 }
 
-data class Card(val kind: String, val id: String, val title: String, val subtitle: String, val cover: String)
-data class Section(val key: String, val title: String, val kind: String, val items: List<Card>)
+data class Card(val kind: String, val id: String, val title: String, val subtitle: String, val cover: String, val starred: Boolean = false)
+/** [lists]: for "playlists", the tiles as "fav", "added" and "played" (empty from an older server). */
+data class Section(val key: String, val title: String, val kind: String, val items: List<Card>, val lists: Map<String, List<Card>> = emptyMap())
 data class Station(val card: Card, val saved: Boolean)
 /** What the library search found, in the groups the web shows. */
 data class Found(val songs: List<Song> = emptyList(), val playlists: List<Card> = emptyList(), val albums: List<Card> = emptyList(), val artists: List<Card> = emptyList()) {
@@ -126,10 +127,13 @@ class Api(@Volatile var account: Account, private val cacheDir: File) {
     private fun homeFile() = File(cacheDir, "home-" + md5(account.server + "|" + account.user) + ".json")
 
     private fun sections(root: JSONObject) = root.ext().optJSONArray("sections").objects().map { s ->
-        Section(s.optString("key"), s.optString("title"), s.optString("kind"), s.optJSONArray("items").objects().map {
+        fun cards(a: org.json.JSONArray?) = a.objects().map {
             val kind = it.optString("kind")
-            Card(kind, it.optString("id"), it.optString("title"), it.optString("subtitle"), picture(kind, it.optString("cover")))
-        })
+            Card(kind, it.optString("id"), it.optString("title"), it.optString("subtitle"), picture(kind, it.optString("cover")), it.optBoolean("starred"))
+        }
+        val lists = s.optJSONObject("lists")
+        Section(s.optString("key"), s.optString("title"), s.optString("kind"), cards(s.optJSONArray("items")),
+            lists?.keys()?.asSequence()?.associateWith { cards(lists.optJSONArray(it)) }.orEmpty())
     }
 
     /** The Home of last time, or null. */
@@ -162,8 +166,17 @@ class Api(@Volatile var account: Account, private val cacheDir: File) {
         Card("playlist", "$id", it.optString("name"), "${it.optInt("songCount")} songs", coverUrl("pl_$id"))
     }
 
+    /** Whether each playlist opened so far is a favorite, by id. */
+    val playlistStars = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
+
+    suspend fun starPlaylist(id: String, on: Boolean) {
+        call(if (on) "star" else "unstar", "id" to "pl_$id")
+        playlistStars[id] = on
+    }
+
     suspend fun playlist(id: String): Pair<String, List<Song>> {
         val p = call("getPlaylist", "id" to "pl_$id").getJSONObject("playlist")
+        playlistStars[id] = p.optString("starred").isNotEmpty()
         return p.optString("name") to p.optJSONArray("entry").objects().map(::librarySong)
     }
 
@@ -183,15 +196,23 @@ class Api(@Volatile var account: Account, private val cacheDir: File) {
         return Card("album", "$id", o.optString("name").ifEmpty { o.optString("title") }, o.optString("artist") + if (year > 0) " · $year" else "", coverUrl("al_$id"))
     }
 
-    /** Library search with the groups of the web's quick search, songs and playlists first. */
-    suspend fun searchLibrary(q: String): Found {
-        val r = call("search3", "query" to q, "songCount" to "30", "albumCount" to "4", "artistCount" to "4").optJSONObject("searchResult3")
+    /** Library search with the groups of the web's quick search, songs and playlists first. [kind]: all, or only
+     *  songs, playlists, albums or artists (more of that kind, none of the others). */
+    suspend fun searchLibrary(q: String, kind: String = "all"): Found {
+        if (kind == "playlists") return Found(playlists = playlists().filter { it.title.contains(q, ignoreCase = true) })
+        val (songN, albumN, artistN) = when (kind) {
+            "songs" -> Triple(100, 0, 0)
+            "albums" -> Triple(0, 60, 0)
+            "artists" -> Triple(0, 0, 60)
+            else -> Triple(30, 4, 4)
+        }
+        val r = call("search3", "query" to q, "songCount" to "$songN", "albumCount" to "$albumN", "artistCount" to "$artistN").optJSONObject("searchResult3")
         val artists = r?.optJSONArray("artist").objects().map {
             val id = number(it.optString("id"))
             val n = it.optInt("albumCount")
             Card("artist", "$id", it.optString("name"), "$n album" + if (n == 1) "" else "s", coverUrl("ar_$id"))
         }
-        val lists = playlists().filter { it.title.contains(q, ignoreCase = true) }.take(20)
+        val lists = if (kind == "all") playlists().filter { it.title.contains(q, ignoreCase = true) }.take(20) else emptyList()
         return Found(r?.optJSONArray("song").objects().map(::librarySong), lists, r?.optJSONArray("album").objects().map(::albumCard), artists)
     }
 
@@ -228,6 +249,11 @@ class Api(@Volatile var account: Account, private val cacheDir: File) {
     }
 
     suspend fun youtubeListIds(playlist: String): List<Long> = youtubeQueue("playlist" to playlist)
+
+    /** Saves a YouTube song to the library; true when it was there already. */
+    suspend fun youtubeDownload(s: Song): Boolean =
+        call("ytDownload", "id" to s.videoId.orEmpty(), "title" to s.title, "artist" to s.artist, "duration" to "${s.durationSec}", "cover" to s.cover)
+            .ext().optBoolean("inLibrary")
 
     suspend fun youtubeSongIds(s: Song): List<Long> =
         youtubeQueue("id" to s.videoId.orEmpty(), "title" to s.title, "artist" to s.artist, "duration" to "${s.durationSec}", "cover" to s.cover)

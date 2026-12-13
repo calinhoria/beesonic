@@ -51,6 +51,36 @@ ON CONFLICT(user_id,kind,item_id) DO UPDATE SET play_count=play_count+1,last_pla
 	return tx.Commit()
 }
 
+// PlaylistMark is when the user starred a playlist and last played it (unix seconds, 0 = never).
+type PlaylistMark struct{ Starred, LastPlayed int64 }
+
+// PlaylistMarks are the user's stars and plays of playlists, by playlist id.
+func (s *Store) PlaylistMarks(uid int64) (map[int64]PlaylistMark, error) {
+	rows, err := s.DB.Query(`SELECT item_id, COALESCE(starred,0), COALESCE(last_played,0) FROM annotations WHERE user_id=? AND kind='playlist'`, uid)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[int64]PlaylistMark{}
+	for rows.Next() {
+		var id int64
+		var m PlaylistMark
+		if err := rows.Scan(&id, &m.Starred, &m.LastPlayed); err != nil {
+			return nil, err
+		}
+		out[id] = m
+	}
+	return out, rows.Err()
+}
+
+// PlaylistPlayed notes that the user started playing a playlist.
+func (s *Store) PlaylistPlayed(uid, id int64) error {
+	defer s.changed("home")
+	_, err := s.DB.Exec(`INSERT INTO annotations(user_id,kind,item_id,play_count,last_played) VALUES(?,'playlist',?,1,?)
+ON CONFLICT(user_id,kind,item_id) DO UPDATE SET play_count=play_count+1,last_played=excluded.last_played`, uid, id, time.Now().Unix())
+	return err
+}
+
 func (s *Store) StarredSongs(uid int64) ([]*Song, error) {
 	return s.songs(uid, `WHERE a.starred IS NOT NULL ORDER BY a.starred DESC`)
 }

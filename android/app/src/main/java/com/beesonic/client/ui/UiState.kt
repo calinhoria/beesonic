@@ -31,13 +31,13 @@ class UiState {
 
 val LocalUi = compositionLocalOf { UiState() }
 
-fun BeeSonicApp.playTracks(list: List<Track>, index: Int, shuffle: Boolean = false, src: String = "") {
+fun BeeSonicApp.playTracks(list: List<Track>, index: Int, shuffle: Boolean = false, src: String = "", ref: String = "") {
     if (list.isEmpty()) return
     val playable = if (connect.offline.value) list.filter { offline.has(it.id) } else list
     if (playable.isEmpty()) return
     val start = if (shuffle) playable.indices.random() else if (playable === list) index
     else playable.indexOfFirst { it.id == list.getOrNull(index)?.id }.coerceAtLeast(0)
-    connect.playQueue(playable.map { it.id }, start, shuffle, src)
+    connect.playQueue(playable.map { it.id }, start, shuffle, src, ref = ref)
 }
 
 /** Playback position in ms, ticking ~4×/s, interpolated from the server clock. */

@@ -203,6 +203,9 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		if err == nil && c.User.Name == store.GuestName && !guestMay[name] {
 			err = &apiErr{50, "A TV nobody has picked has YouTube and radio only"}
 		}
+		if err == nil && ytUses[name] && s.prefs(c.User.ID).NoYoutube {
+			err = ytOff()
+		}
 	}
 	if err == nil && ok {
 		err = h(c, resp)

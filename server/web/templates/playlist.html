@@ -9,6 +9,7 @@
 <div class="my-6 flex items-center gap-3">
   <button data-action="play-ref" data-ref="playlist:{{.ID}}" class="btn-accent !px-5 !py-2.5">{{icon "play" "size-4"}}Play</button>
   <button data-action="play-ref" data-ref="playlist:{{.ID}}" data-shuffle="1" class="btn-ghost">{{icon "shuffle" "size-4"}}Shuffle</button>
+  {{template "starbtn" (dict "Kind" "playlist" "ID" .ID "On" (gt $.Data.Starred 0) "Big" true)}}
   {{if $.Data.Mine}}<button hx-delete="/ui/playlist/{{.ID}}" hx-confirm="Delete this playlist?" hx-swap="none" hx-boost="false" class="btn-ghost text-zinc-400 hover:!text-rose-300">{{icon "trash" "size-4"}}Delete</button>{{end}}
 </div>
 {{end}}

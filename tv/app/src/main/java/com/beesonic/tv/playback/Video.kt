@@ -3,6 +3,8 @@ package com.beesonic.tv.playback
 import android.content.Context
 import android.util.Log
 import android.view.SurfaceView
+import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.runtime.Composable
@@ -252,7 +254,8 @@ class Video(context: Context, private val heard: () -> ExoPlayer) {
 @Composable
 fun VideoSurface(video: Video, modifier: Modifier = Modifier) {
     if (!video.ready) return
-    BoxWithConstraints(modifier = modifier.clipToBounds(), contentAlignment = Alignment.Center) {
+    // Black bars where the picture's shape leaves room, not the cover behind it.
+    BoxWithConstraints(modifier = modifier.clipToBounds().background(Color.Black), contentAlignment = Alignment.Center) {
         val room = maxWidth / maxHeight
         val ratio = video.ratio
         val fill = abs(ratio - room) / room < 0.15f

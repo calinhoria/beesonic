@@ -58,6 +58,8 @@ func (s *Server) starTargets(c *Ctx) (map[string][]int64, error) {
 			out["album"] = append(out["album"], id)
 		case "ar":
 			out["artist"] = append(out["artist"], id)
+		case "pl":
+			out["playlist"] = append(out["playlist"], id)
 		}
 		return nil
 	}
@@ -163,6 +165,9 @@ func (s *Server) registerUserData() {
 			return err
 		}
 		x := s.playlistOut(p, append([]*store.Song{}, songs...))
+		if marks, err := s.St.PlaylistMarks(c.User.ID); err == nil && marks[id].Starred > 0 {
+			x.Starred = ts(marks[id].Starred)
+		}
 		r.Playlist = &x
 		return nil
 	})

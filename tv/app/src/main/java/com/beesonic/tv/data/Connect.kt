@@ -34,6 +34,10 @@ data class ServerState(
     val by: String = "",
     /** Radio mode: the server keeps adding songs to the queue. */
     val endless: Boolean = false,
+    /** The account has turned YouTube off. */
+    val noYoutube: Boolean = false,
+    /** Played YouTube songs are not saved to the library. */
+    val noAutoDownload: Boolean = false,
 )
 
 /**
@@ -56,6 +60,12 @@ class Connect(val deviceId: String) {
     private val http = OkHttpClient.Builder().connectTimeout(10, TimeUnit.SECONDS).pingInterval(20, TimeUnit.SECONDS).followRedirects(false).build()
     private val _state = MutableStateFlow<ServerState?>(null)
     val state: StateFlow<ServerState?> = _state
+    private val _searches = MutableStateFlow<List<String>>(emptyList())
+    /** The account's recent searches, newest first, kept by the server for all its devices. */
+    val searches: StateFlow<List<String>> = _searches
+    fun addSearch(q: String) = command("search") { put("q", q) }
+    fun removeSearch(q: String) = command("searchDel") { put("q", q) }
+    fun clearSearches() = command("searchClear")
     private val _devices = MutableStateFlow<List<Device>>(emptyList())
     val devices: StateFlow<List<Device>> = _devices
     private val _connected = MutableStateFlow(false)
@@ -102,6 +112,7 @@ class Connect(val deviceId: String) {
         _connected.value = false
         _state.value = null
         _devices.value = emptyList()
+        _searches.value = emptyList()
     }
 
     private suspend fun run() {
@@ -155,6 +166,7 @@ class Connect(val deviceId: String) {
             "join" -> owner?.joined(m.optString("user"), m.optString("token"))
             "changed" -> _changes.update { it + 1 }
             "state" -> _state.value = parse(m.getJSONObject("s"))
+            "searches" -> _searches.value = m.optJSONArray("q").let { a -> (0 until (a?.length() ?: 0)).map { a!!.optString(it) }.filter { it.isNotBlank() } }
             "devices" -> {
                 val a = m.optJSONArray("d")
                 _devices.value = (0 until (a?.length() ?: 0)).map { i ->
@@ -172,6 +184,7 @@ class Connect(val deviceId: String) {
             o.optInt("volume", 80), o.optBoolean("shuffle"), o.optString("repeat", "off"), o.optString("active"), o.optString("src"),
             t?.optLong("id") ?: 0, t?.optString("title").orEmpty(), t?.optString("artist").orEmpty(), t?.optInt("dur") ?: 0,
             o.optInt("fade"), o.optString("fadeCurve", "equal_power"), o.optBoolean("fadeNext"), o.optString("by"), o.optBoolean("endless"),
+            o.optBoolean("noYoutube"), o.optBoolean("noAutoDownload"),
         )
     }
 

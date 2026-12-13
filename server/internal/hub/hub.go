@@ -66,6 +66,21 @@ type State struct {
 	FadeNext  bool   `json:"fadeNext"`
 	// Endless is radio mode: the server keeps adding songs like the ones playing.
 	Endless bool `json:"endless"`
+	Prefs
+}
+
+// Prefs are the account's YouTube settings. The zero value is how an account starts: YouTube on, played songs saved.
+type Prefs struct {
+	NoYoutube      bool `json:"noYoutube"`
+	NoAutoDownload bool `json:"noAutoDownload"`
+}
+
+// Prefs returns the account's settings.
+func (h *Hub) Prefs(uid int64) Prefs {
+	r := h.room(uid)
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.s.Prefs
 }
 
 var fadeCurves = []string{"equal_power", "linear", "logarithmic", "exponential", "s_curve"}
@@ -164,6 +179,7 @@ func (h *Hub) room(uid int64) *room {
 			FadeCurve string `json:"fadeCurve"`
 			FadeNext  bool   `json:"fadeNext"`
 			Endless   bool   `json:"endless"`
+			Prefs
 		}
 		if json.Unmarshal([]byte(q.Extra), &ex) == nil {
 			r.s.Shuffle, r.s.Repeat, r.s.Src = ex.Shuffle, ex.Repeat, ex.Src
@@ -171,6 +187,7 @@ func (h *Hub) room(uid int64) *room {
 				r.s.Volume = ex.Volume
 			}
 			r.s.Fade, r.s.FadeNext, r.s.Endless = ex.Fade, ex.FadeNext, ex.Endless
+			r.s.Prefs = ex.Prefs
 			if ex.FadeCurve != "" {
 				r.s.FadeCurve = ex.FadeCurve
 			}
@@ -419,7 +436,8 @@ func (h *Hub) flush(r *room, force bool) {
 	r.dirty, r.posDirty, r.savedAt = false, false, time.Now()
 	r.settle()
 	ex, _ := json.Marshal(map[string]any{"shuffle": r.s.Shuffle, "repeat": r.s.Repeat, "volume": r.s.Volume, "src": r.s.Src,
-		"fade": r.s.Fade, "fadeCurve": r.s.FadeCurve, "fadeNext": r.s.FadeNext, "endless": r.s.Endless})
+		"fade": r.s.Fade, "fadeCurve": r.s.FadeCurve, "fadeNext": r.s.FadeNext, "endless": r.s.Endless,
+		"noYoutube": r.s.NoYoutube, "noAutoDownload": r.s.NoAutoDownload})
 	q := &store.PlayQueue{IDs: slices.Clone(r.s.Queue), Current: r.s.Index, Position: r.s.PosMs,
 		Changed: nowMs(), ChangedBy: r.s.By, Extra: string(ex)}
 	r.mu.Unlock()
@@ -448,6 +466,9 @@ type msg struct {
 	Next   bool    `json:"next"`
 	Client int64   `json:"client"`
 	Sec    *int    `json:"sec"`
+	Q      string  `json:"q"`
+	// Ref is what set_queue plays, when it is one thing: "playlist:12".
+	Ref string `json:"ref"`
 }
 
 func clip(s string, n int) string {
@@ -485,6 +506,7 @@ func (h *Hub) Serve(w http.ResponseWriter, req *http.Request, u *store.User) {
 	r := h.room(u.ID)
 	c.rm = r
 	h.nconn.Add(1)
+	searches := h.searchesMsg(u.ID)
 
 	r.mu.Lock()
 	for o := range r.conns {
@@ -510,6 +532,9 @@ func (h *Hub) Serve(w http.ResponseWriter, req *http.Request, u *store.User) {
 	st, _ := json.Marshal(map[string]any{"t": "state", "s": r.s, "now": nowMs()})
 	c.send(hello)
 	c.send(st)
+	if searches != nil {
+		c.send(searches)
+	}
 	h.pushDevices(r)
 	if j, ok := h.takeJoin(id, u.ID); ok && shared {
 		h.activate(r, c, id, j.play)
@@ -635,6 +660,9 @@ func (h *Hub) drop(r *room, c *conn) {
 // ---- commands ----
 
 func (h *Hub) command(c *conn, m *msg) {
+	if h.searchCommand(c, m) {
+		return
+	}
 	if m.C == "transfer" && h.invite(c, m.Device, m.Play) {
 		return
 	}
@@ -708,6 +736,7 @@ func (h *Hub) command(c *conn, m *msg) {
 			shuffle(s.Queue[1:])
 			idx = 0
 		}
+		go h.notePlaylist(r.uid, m.Ref, s.Src)
 		s.Index, s.PosMs = idx, 0
 		if m.Pos != nil {
 			s.PosMs = max(*m.Pos, 0)
@@ -808,6 +837,17 @@ func (h *Hub) command(c *conn, m *msg) {
 	case "endless":
 		if m.On != nil {
 			s.Endless = *m.On
+		}
+	case "youtube":
+		if m.On != nil {
+			s.NoYoutube = !*m.On
+			// Home gains or loses its YouTube rows.
+			b, _ := json.Marshal(map[string]any{"t": "changed", "k": []string{"home"}})
+			r.broadcast(b)
+		}
+	case "autodownload":
+		if m.On != nil {
+			s.NoAutoDownload = !*m.On
 		}
 	case "shuffle":
 		if m.On != nil && *m.On != s.Shuffle {
@@ -1005,4 +1045,72 @@ func uniqueIDs(ids []int64, keep int) ([]int64, int) {
 		}
 	}
 	return out, at
+}
+
+// ---- recent searches ----
+
+// searchesMsg is the account's recent searches as sent to its devices.
+func (h *Hub) searchesMsg(uid int64) []byte {
+	l, err := h.st.RecentSearches(uid)
+	if err != nil {
+		log.Printf("hub: recent searches: %v", err)
+		return nil
+	}
+	b, _ := json.Marshal(map[string]any{"t": "searches", "q": l})
+	return b
+}
+
+// searchCommand keeps the account's recent searches (search: add q, searchDel: forget q, searchClear: forget all)
+// and sends the new list to all its devices. It reports whether m was one of these commands.
+func (h *Hub) searchCommand(c *conn, m *msg) bool {
+	var err error
+	uid := c.rm.uid
+	switch m.C {
+	case "search":
+		err = h.st.AddSearch(uid, m.Q)
+	case "searchDel":
+		err = h.st.RemoveSearch(uid, m.Q)
+	case "searchClear":
+		err = h.st.ClearSearches(uid)
+	default:
+		return false
+	}
+	if err != nil {
+		log.Printf("hub: %s: %v", m.C, err)
+	}
+	if b := h.searchesMsg(uid); b != nil {
+		r := c.rm
+		r.mu.Lock()
+		r.broadcast(b)
+		r.mu.Unlock()
+	}
+	return true
+}
+
+// notePlaylist records that a queue was started from a playlist, for "Last played" on Home: the one named by ref
+// ("playlist:12"), or else the user's only playlist with the queue's source name.
+func (h *Hub) notePlaylist(uid int64, ref, src string) {
+	id := int64(0)
+	if k, v, ok := strings.Cut(ref, ":"); ok && k == "playlist" {
+		id, _ = strconv.ParseInt(v, 10, 64)
+	} else if src != "" {
+		pls, _ := h.st.Playlists(uid)
+		for _, p := range pls {
+			if p.Name == src {
+				if id != 0 {
+					return // two of that name: not known which
+				}
+				id = p.ID
+			}
+		}
+	}
+	if id == 0 {
+		return
+	}
+	if _, err := h.st.Playlist(uid, id); err != nil {
+		return
+	}
+	if err := h.st.PlaylistPlayed(uid, id); err != nil {
+		log.Printf("hub: playlist played: %v", err)
+	}
 }

@@ -17,7 +17,7 @@ data class Track(
 
 data class AlbumItem(val id: Long, val name: String, val artist: String, val artistId: Long, val year: Int, val songCount: Int, val durationSec: Int)
 data class ArtistItem(val id: Long, val name: String, val albumCount: Int)
-data class PlaylistItem(val id: Long, val name: String, val songCount: Int, val owner: String, val durationSec: Int, val created: Long, val changed: Long)
+data class PlaylistItem(val id: Long, val name: String, val songCount: Int, val owner: String, val durationSec: Int, val created: Long, val changed: Long, val starred: Boolean = false)
 
 data class AlbumDetail(val album: AlbumItem, val tracks: List<Track>)
 data class ArtistDetail(val artist: ArtistItem, val albums: List<AlbumItem>)
@@ -47,11 +47,15 @@ data class PState(
     val fadeNext: Boolean = false,
     /** Radio mode: the server keeps adding songs to the queue. */
     val endless: Boolean = false,
+    /** The account's YouTube settings. */
+    val noYoutube: Boolean = false,
+    val noAutoDownload: Boolean = false,
 )
 
 /** One Home tile built by the server: kind is album, playlist or yt (cover is a coverArt id, or a URL for yt). */
-data class HomeItem(val kind: String, val id: String, val title: String, val subtitle: String, val cover: String)
-data class HomeSection(val key: String, val title: String, val kind: String, val items: List<HomeItem>)
+data class HomeItem(val kind: String, val id: String, val title: String, val subtitle: String, val cover: String, val starred: Boolean = false)
+/** [lists]: for "playlists", the tiles as "fav", "added" and "played" (empty from an older server). */
+data class HomeSection(val key: String, val title: String, val kind: String, val items: List<HomeItem>, val lists: Map<String, List<HomeItem>> = emptyMap())
 
 data class YtTrack(val id: String, val title: String, val artist: String, val durationSec: Int, val cover: String, val inLibrary: Boolean, val state: String = "", val pct: Float = 0f)
 /** Live download state of one YouTube video, pushed by the server over the websocket (queued | downloading | converting | done | error). */

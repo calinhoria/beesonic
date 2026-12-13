@@ -227,20 +227,41 @@ func (s *Server) dlTracks(w http.ResponseWriter, r *http.Request, u *store.User)
 	s.frag(w, "dltracks", ts)
 }
 
-// quick feeds the Ctrl/Cmd+K palette: a few of each kind, compact rows.
+// quickLimits is how many of each kind the palette shows: a few of each, or more of the one kind asked for
+// (songs, playlists, albums, artists) and none of the others.
+func quickLimits(kind string) (songs, playlists, albums, artists int) {
+	switch kind {
+	case "songs":
+		return 30, 0, 0, 0
+	case "playlists":
+		return 0, 30, 0, 0
+	case "albums":
+		return 0, 0, 30, 0
+	case "artists":
+		return 0, 0, 0, 30
+	}
+	return 6, 4, 4, 4
+}
+
+// quick feeds the Ctrl/Cmd+K palette: a few of each kind, compact rows. With nothing typed it shows the
+// account's recent searches.
 func (s *Server) quick(w http.ResponseWriter, r *http.Request, u *store.User) {
 	q := strings.TrimSpace(r.URL.Query().Get("q"))
-	data := map[string]any{"Q": q, "YTOK": s.api.YTEnabled()}
-	switch r.URL.Query().Get("src") {
+	kind := r.URL.Query().Get("kind")
+	data := map[string]any{"Q": q, "YTOK": s.api.YTAllowed(u.ID), "Kind": kind}
+	src := r.URL.Query().Get("src")
+	if q == "" && src != "radio" {
+		data["Recent"], _ = s.st.RecentSearches(u.ID)
+	}
+	switch src {
 	case "yt":
-		if q != "" {
+		if q != "" && s.api.YTAllowed(u.ID) {
 			songs, pls, err := s.api.YTSearch(r.Context(), q)
-			if len(songs) > 6 {
-				songs = songs[:6]
+			if kind != "songs" && kind != "playlists" {
+				kind = ""
 			}
-			if len(pls) > 4 {
-				pls = pls[:4]
-			}
+			nSongs, nLists, _, _ := quickLimits(kind)
+			songs, pls = songs[:min(len(songs), nSongs)], pls[:min(len(pls), nLists)]
 			data["YSongs"], data["YPlaylists"] = songs, pls
 			if err != nil {
 				data["Err"] = err.Error()
@@ -263,15 +284,24 @@ func (s *Server) quick(w http.ResponseWriter, r *http.Request, u *store.User) {
 		return
 	}
 	if q != "" {
-		data["Songs"], _ = s.st.FilterSongs(u.ID, store.SongFilter{Query: q}, 6, 0)
-		data["Albums"], _ = s.st.AlbumList(u.ID, store.AlbumFilter{Query: q}, 4, 0)
-		data["Artists"], _ = s.st.ListArtists(u.ID, q, 4, 0)
+		nSongs, nLists, nAlbums, nArtists := quickLimits(kind)
+		if nSongs > 0 {
+			data["Songs"], _ = s.st.FilterSongs(u.ID, store.SongFilter{Query: q}, nSongs, 0)
+		}
+		if nAlbums > 0 {
+			data["Albums"], _ = s.st.AlbumList(u.ID, store.AlbumFilter{Query: q}, nAlbums, 0)
+		}
+		if nArtists > 0 {
+			data["Artists"], _ = s.st.ListArtists(u.ID, q, nArtists, 0)
+		}
 		var pls []*store.Playlist
-		all, _ := s.st.Playlists(u.ID)
-		lq := strings.ToLower(q)
-		for _, p := range all {
-			if strings.Contains(strings.ToLower(p.Name), lq) && len(pls) < 4 {
-				pls = append(pls, p)
+		if nLists > 0 {
+			all, _ := s.st.Playlists(u.ID)
+			lq := strings.ToLower(q)
+			for _, p := range all {
+				if strings.Contains(strings.ToLower(p.Name), lq) && len(pls) < nLists {
+					pls = append(pls, p)
+				}
 			}
 		}
 		data["Playlists"] = pls
@@ -313,7 +343,8 @@ func (s *Server) playlist(w http.ResponseWriter, r *http.Request, u *store.User)
 		return
 	}
 	songs, _ := s.st.PlaylistSongs(u.ID, p.ID)
-	s.render(w, r, "playlist", s.pg(u, "playlists", p.Name, map[string]any{"P": p, "Songs": songs, "Mine": p.OwnerID == u.ID}))
+	marks, _ := s.st.PlaylistMarks(u.ID)
+	s.render(w, r, "playlist", s.pg(u, "playlists", p.Name, map[string]any{"P": p, "Songs": songs, "Mine": p.OwnerID == u.ID, "Starred": marks[p.ID].Starred}))
 }
 
 func (s *Server) playlistMenu(w http.ResponseWriter, r *http.Request, u *store.User) {
@@ -417,7 +448,7 @@ func (s *Server) star(w http.ResponseWriter, r *http.Request, u *store.User) {
 	_ = r.ParseForm()
 	kind := r.FormValue("kind")
 	id, _ := strconv.ParseInt(r.FormValue("id"), 10, 64)
-	if kind != "song" && kind != "album" && kind != "artist" || id == 0 {
+	if kind != "song" && kind != "album" && kind != "artist" && kind != "playlist" || id == 0 {
 		http.Error(w, "bad request", 400)
 		return
 	}

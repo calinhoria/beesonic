@@ -25,23 +25,38 @@ import java.text.NumberFormat
 
 /** Keeps the process alive (with a notification) while songs are being saved for offline use. */
 class OfflineService : Service() {
+    companion object { const val NOTE_ID = 7 }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var monitoring = false
+    private var progress: kotlinx.coroutines.Job? = null
 
     private fun note(text: String, done: Int = 0, total: Int = 0, title: String = "Saving music for offline"): Notification = NotificationCompat.Builder(this, "offline")
         .setSmallIcon(com.beesonic.client.R.drawable.ic_stat).setContentTitle(title).setContentText(text)
         .setProgress(total, done, total == 0).setOngoing(true).setOnlyAlertOnce(true).setPriority(NotificationCompat.PRIORITY_LOW).build()
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (monitoring) return START_NOT_STICKY
-        monitoring = true
         val nm = getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel("offline", "Offline downloads", NotificationManager.IMPORTANCE_LOW))
-        if (android.os.Build.VERSION.SDK_INT >= 34) startForeground(7, note("Starting…"), ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
-        else startForeground(7, note("Starting…"))
+        // Every start must go to the foreground, also one that arrives while this service is already watching.
+        if (android.os.Build.VERSION.SDK_INT >= 34) startForeground(NOTE_ID, note("Starting…"), ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+        else startForeground(NOTE_ID, note("Starting…"))
+        if (monitoring) return START_NOT_STICKY
+        monitoring = true
         val store = (application as BeeSonicApp).offline
-        scope.launch { store.busy.collect { b -> if (!b) { stopForeground(STOP_FOREGROUND_REMOVE); stopSelf() } } }
         scope.launch {
+            store.busy.collect { b ->
+                if (!b) {
+                    // The progress updates stop first: one posted after this would bring back a "downloading"
+                    // notification that nothing removes.
+                    progress?.cancel(); progress = null
+                    stopForeground(STOP_FOREGROUND_REMOVE)
+                    nm.cancel(NOTE_ID)
+                    monitoring = false
+                    stopSelf()
+                }
+            }
+        }
+        progress = scope.launch {
             val counts = combine(store.saved, store.target) { d, t -> d to t }
                 .filter { (_, t) -> t > 0 }
                 .distinctUntilChanged { a, b -> a.first / 5 == b.first / 5 && a.second == b.second }
@@ -65,11 +80,15 @@ class OfflineService : Service() {
                 // Going through songs that are already here downloads nothing, and must not read as if it did.
                 if (waiting == 0) note("$done of $total found on this phone", done, total, "Checking your offline songs")
                 else note("$done / $total on this phone · $speed", done, total, "Downloading $waiting missing songs")
-            }.collect { nm.notify(7, it) }
+            }.collect { nm.notify(NOTE_ID, it) }
         }
         return START_NOT_STICKY
     }
 
-    override fun onDestroy() { scope.cancel(); super.onDestroy() }
+    override fun onDestroy() {
+        scope.cancel()
+        getSystemService(NotificationManager::class.java).cancel(NOTE_ID)
+        super.onDestroy()
+    }
     override fun onBind(intent: Intent?): IBinder? = null
 }

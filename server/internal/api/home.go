@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"slices"
 	"sort"
 	"strconv"
 
@@ -17,6 +18,7 @@ type HomeItem struct {
 	Subtitle string `json:"subtitle,omitempty"`
 	Cover    string `json:"cover,omitempty"` // coverArt id for album/playlist, absolute URL for yt
 	Fetched  int64  `json:"fetched,omitempty"`
+	Starred  bool   `json:"starred,omitempty"`
 }
 
 // HomeSection is one row of Home. Kind is "playlists" (compact tiles), "albums" or "yt".
@@ -26,21 +28,37 @@ type HomeSection struct {
 	Kind  string     `json:"kind"`
 	More  string     `json:"more,omitempty"`
 	Items []HomeItem `json:"items"`
+	// Playlists only: the same tiles three ways, "fav" (starred, newest star first), "added" (newest first) and
+	// "played" (last played first). Items is "added", for apps that show one list.
+	Lists map[string][]HomeItem `json:"lists,omitempty"`
 }
 
 // HomeSections builds Home for a user; the web UI and getHome (Android) share it so both show the same thing.
 func (s *Server) HomeSections(uid int64) []HomeSection {
 	var out []HomeSection
 	if pls, _ := s.St.Playlists(uid); len(pls) > 0 {
-		sort.Slice(pls, func(i, j int) bool { return pls[i].Created > pls[j].Created }) // newest first
-		sec := HomeSection{Key: "playlists", Kind: "playlists"}
-		for i, p := range pls {
-			if i == 6 {
-				break
+		marks, _ := s.St.PlaylistMarks(uid)
+		tiles := func(keep func(*store.Playlist) bool, less func(a, b *store.Playlist) bool, n int) []HomeItem {
+			l := slices.Clone(pls)
+			if keep != nil {
+				l = slices.DeleteFunc(l, func(p *store.Playlist) bool { return !keep(p) })
 			}
-			id := strconv.FormatInt(p.ID, 10)
-			sec.Items = append(sec.Items, HomeItem{Kind: "playlist", ID: id, Title: p.Name, Cover: "pl_" + id})
+			sort.SliceStable(l, func(i, j int) bool { return less(l[i], l[j]) })
+			items := []HomeItem{}
+			for _, p := range l[:min(len(l), n)] {
+				id := strconv.FormatInt(p.ID, 10)
+				items = append(items, HomeItem{Kind: "playlist", ID: id, Title: p.Name, Cover: "pl_" + id, Starred: marks[p.ID].Starred > 0})
+			}
+			return items
 		}
+		added := tiles(nil, func(a, b *store.Playlist) bool { return a.Created > b.Created }, 6)
+		sec := HomeSection{Key: "playlists", Kind: "playlists", Items: added, Lists: map[string][]HomeItem{
+			"added": added,
+			"fav": tiles(func(p *store.Playlist) bool { return marks[p.ID].Starred > 0 },
+				func(a, b *store.Playlist) bool { return marks[a.ID].Starred > marks[b.ID].Starred }, 12),
+			"played": tiles(func(p *store.Playlist) bool { return marks[p.ID].LastPlayed > 0 },
+				func(a, b *store.Playlist) bool { return marks[a.ID].LastPlayed > marks[b.ID].LastPlayed }, 6),
+		}}
 		out = append(out, sec)
 	}
 	for _, d := range []struct{ key, title, sort, more string }{
@@ -66,7 +84,7 @@ func (s *Server) HomeSections(uid int64) []HomeSection {
 		}
 		out = append(out, sec)
 	}
-	if s.YT != nil {
+	if s.YTAllowed(uid) {
 		cards, _ := s.St.YTCards()
 		for _, d := range []struct{ key, title string }{{channelSection(uid), "Your YouTube playlists"}, {"singles", "New singles"}, {"releases", "New albums & EPs"},
 			{"charts", "Trending on YouTube Music"}, {"featured", "Featured playlists"}, {"moods", "Moods & moments"}} {
@@ -95,6 +113,10 @@ func (s *Server) ytQueue(ctx context.Context, user int64, playlist string, index
 	if s.YT == nil {
 		return nil, 0, "", &apiErr{0, "YouTube support is not available on this server"}
 	}
+	prefs := s.prefs(user)
+	if prefs.NoYoutube {
+		return nil, 0, "", ytOff()
+	}
 	var tracks = []ytTrack{}
 	if playlist != "" {
 		p, e := s.ytPlaylist(ctx, playlist)
@@ -114,7 +136,7 @@ func (s *Server) ytQueue(ctx context.Context, user int64, playlist string, index
 		index = 0
 	}
 	start := index
-	if !fetch {
+	if !fetch || prefs.NoAutoDownload {
 		start = -1
 	}
 	ids, err = s.YT.Resolve(tracks, start, yt.Who{User: user, Source: "play"})

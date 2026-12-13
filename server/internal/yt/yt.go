@@ -538,8 +538,9 @@ func lastLines(s string, n ...int) string {
 // ---- streaming a pending song ----
 
 // Serve streams the audio of a song whose file does not exist yet (a placeholder) while it downloads.
-// It reports false when the path is not a pending YouTube song.
-func (m *Manager) Serve(w http.ResponseWriter, r *http.Request, path string, user int64) bool {
+// It reports false when the path is not a pending YouTube song. Without save the song is only listened to: it is
+// streamed and no download is started.
+func (m *Manager) Serve(w http.ResponseWriter, r *http.Request, path string, user int64, save bool) bool {
 	id := VideoID(path)
 	if id == "" || !IsPlaceholder(path) {
 		return false
@@ -550,6 +551,13 @@ func (m *Manager) Serve(w http.ResponseWriter, r *http.Request, path string, use
 	sid := m.st.SongIDByPath(path)
 	// Not downloading yet: it goes to the front of the queue (the running download finishes first).
 	if m.jobOf(id) == nil {
+		if !save {
+			if err := m.StreamTo(w, r, id, ""); err != nil {
+				log.Printf("yt: stream %s: %v", id, err)
+				http.Error(w, "youtube stream failed", http.StatusBadGateway)
+			}
+			return true
+		}
 		m.Play(id, sid, user)
 	}
 	// A backend that resolves a direct URL plays at once and seeks, while the queue saves the file.

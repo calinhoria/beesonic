@@ -19,6 +19,10 @@ func (s *Server) ytRoutes(mux *http.ServeMux) {
 }
 
 func (s *Server) ytPlaylistPage(w http.ResponseWriter, r *http.Request, u *store.User) {
+	if !s.api.YTAllowed(u.ID) {
+		http.Redirect(w, r, "/", http.StatusSeeOther)
+		return
+	}
 	id := r.PathValue("id")
 	p, tracks, added, err := s.api.YTPage(r.Context(), id)
 	if err != nil {

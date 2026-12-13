@@ -15,6 +15,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -170,8 +171,9 @@ fun TrackRow(
 }
 
 @Composable
-fun SquareCard(coverId: String, title: String, subtitle: String, onClick: () -> Unit, width: Dp = 150.dp, round: Boolean = false) {
-    Column(Modifier.width(width).clip(RoundedCornerShape(8.dp)).clickable(onClick = onClick).padding(bottom = 4.dp), horizontalAlignment = if (round) Alignment.CenterHorizontally else Alignment.Start) {
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+fun SquareCard(coverId: String, title: String, subtitle: String, onClick: () -> Unit, width: Dp = 150.dp, round: Boolean = false, onLongClick: (() -> Unit)? = null) {
+    Column(Modifier.width(width).clip(RoundedCornerShape(8.dp)).combinedClickable(onClick = onClick, onLongClick = onLongClick).padding(bottom = 4.dp), horizontalAlignment = if (round) Alignment.CenterHorizontally else Alignment.Start) {
         Cover(coverId, 400, Modifier.size(width), if (round) CircleShape else RoundedCornerShape(8.dp))
         Spacer(Modifier.height(8.dp))
         Text(title, color = C.text, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -179,12 +181,12 @@ fun SquareCard(coverId: String, title: String, subtitle: String, onClick: () -> 
     }
 }
 
-@Composable fun AlbumCard(a: AlbumItem, onClick: () -> Unit, width: Dp = 150.dp) =
-    SquareCard("al_${a.id}", a.name, listOfNotNull(a.year.takeIf { it > 0 }?.toString(), a.artist).joinToString(" · "), onClick, width)
-@Composable fun PlaylistCard(p: PlaylistItem, onClick: () -> Unit, width: Dp = 150.dp) =
-    SquareCard("pl_${p.id}", p.name, "${p.songCount} songs · ${p.owner}", onClick, width)
-@Composable fun ArtistCard(a: ArtistItem, onClick: () -> Unit, width: Dp = 130.dp) =
-    SquareCard("ar_${a.id}", a.name, "Artist", onClick, width, round = true)
+@Composable fun AlbumCard(a: AlbumItem, onClick: () -> Unit, width: Dp = 150.dp, onLongClick: (() -> Unit)? = null) =
+    SquareCard("al_${a.id}", a.name, listOfNotNull(a.year.takeIf { it > 0 }?.toString(), a.artist).joinToString(" · "), onClick, width, onLongClick = onLongClick)
+@Composable fun PlaylistCard(p: PlaylistItem, onClick: () -> Unit, width: Dp = 150.dp, onLongClick: (() -> Unit)? = null) =
+    SquareCard("pl_${p.id}", p.name, "${p.songCount} songs · ${p.owner}", onClick, width, onLongClick = onLongClick)
+@Composable fun ArtistCard(a: ArtistItem, onClick: () -> Unit, width: Dp = 130.dp, onLongClick: (() -> Unit)? = null) =
+    SquareCard("ar_${a.id}", a.name, "Artist", onClick, width, round = true, onLongClick = onLongClick)
 
 /** Simple async loader: runs [load] when [key] changes and exposes the result (null while loading). */
 @Composable
@@ -200,9 +202,9 @@ fun <T> rememberLoad(key: Any?, load: suspend () -> T): Pair<T?, Throwable?> {
 @Composable
 fun YtTrackRow(
     t: com.beesonic.client.data.YtTrack, onClick: () -> Unit, modifier: Modifier = Modifier, prog: com.beesonic.client.data.YtProg? = null, pending: Boolean = false,
-    onSwipeNext: (() -> Unit)? = null, onSwipeDownload: (() -> Unit)? = null,
+    onSwipeNext: (() -> Unit)? = null, onSwipeDownload: (() -> Unit)? = null, onMore: (() -> Unit)? = null,
 ) {
-    if (onSwipeNext == null && onSwipeDownload == null) { YtTrackRowBody(t, onClick, modifier, prog, pending); return }
+    if (onSwipeNext == null && onSwipeDownload == null) { YtTrackRowBody(t, onClick, modifier, prog, pending, onMore); return }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     val off = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(0f) }
@@ -246,13 +248,14 @@ fun YtTrackRow(
                         if (now != armed) { armed = now; if (now != 0) haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress) }
                     }
                 }
-            }, prog, pending)
+            }, prog, pending, onMore)
     }
 }
 
 @Composable
-private fun YtTrackRowBody(t: com.beesonic.client.data.YtTrack, onClick: () -> Unit, modifier: Modifier, prog: com.beesonic.client.data.YtProg?, pending: Boolean) {
-    Row(modifier.fillMaxWidth().clickable(onClick = onClick).padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+private fun YtTrackRowBody(t: com.beesonic.client.data.YtTrack, onClick: () -> Unit, modifier: Modifier, prog: com.beesonic.client.data.YtProg?, pending: Boolean, onMore: (() -> Unit)? = null) {
+    Row(modifier.fillMaxWidth().combinedClickable(onClick = onClick, onLongClick = onMore).padding(start = 16.dp, end = if (onMore != null) 4.dp else 16.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         RemoteCover(t.cover, Modifier.size(48.dp))
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
@@ -261,6 +264,7 @@ private fun YtTrackRowBody(t: com.beesonic.client.data.YtTrack, onClick: () -> U
         }
         YtStatus(t, prog, pending)
         if (t.durationSec > 0) Text("%d:%02d".format(t.durationSec / 60, t.durationSec % 60), color = C.muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 8.dp))
+        if (onMore != null) IconButton(onClick = onMore) { Icon(Icons.Filled.MoreVert, "More", tint = C.muted) }
     }
 }
 

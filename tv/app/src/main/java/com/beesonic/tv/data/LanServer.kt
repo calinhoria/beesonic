@@ -7,7 +7,6 @@ import java.net.NetworkInterface
 import java.net.ServerSocket
 import java.net.Socket
 import java.net.URLDecoder
-import java.security.SecureRandom
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -16,16 +15,29 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-/** What the settings page can change. */
-data class TvSettings(val name: String, val server: String, val city: String = "")
+/** What the settings page can change: every setting the TV has. */
+data class TvSettings(
+    val name: String, val server: String, val city: String = "",
+    val videoHeight: Int = 720, val fullVideo: Boolean = false, val cast: Boolean = true,
+    /** The settings of the account the TV plays for; null for a guest, or while the server has not said. */
+    val account: AccountSettings? = null,
+    /** Asked for: the account leaves this TV. */
+    val leave: Boolean = false,
+)
+
+/** The server keeps these for the account, so they are the same on all its devices. */
+data class AccountSettings(val user: String, val fade: Int, val curve: String, val fadeNext: Boolean, val youtube: Boolean, val autoDownload: Boolean)
 
 private const val PORT = 8585
 private const val MAX_BODY = 16 * 1024
-private const val MAX_WRONG_PINS = 5
+private val HEIGHTS = listOf(480, 720, 1080)
+private val CURVES = listOf("equal_power" to "Equal power", "linear" to "Linear", "logarithmic" to "Logarithmic", "exponential" to "Exponential", "s_curve" to "S-curve")
+/** An address or a name on the home network: a page on the internet reaching this TV through its own name is refused. */
+private val HOME_NAME = Regex("(\\d{1,3}(\\.\\d{1,3}){3}|[A-Za-z0-9-]+(\\.local|\\.lan|\\.home)?)(:\\d+)?")
 
 /**
- * The TV's small web server, on the home network only while the app is open: the settings page (the TV's name, its city
- * and its server), protected by the PIN on the TV's screen.
+ * The TV's small web server, on the home network only while the app is open: the settings page. Anyone on the network
+ * can use it; other web sites open in their browser cannot.
  */
 class LanServer private constructor(
     private val socket: ServerSocket,
@@ -33,18 +45,11 @@ class LanServer private constructor(
     private val current: () -> TvSettings,
     /** Returns null when it worked, otherwise why not. */
     private val save: suspend (TvSettings) -> String?,
-    private val onPin: (String) -> Unit,
 ) : Closeable {
-    private val random = SecureRandom()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val one = Mutex()
-    private var wrong = 0
 
     val address = "http://$host:${socket.localPort}"
-    @Volatile var pin = newPin()
-        private set
-
-    private fun newPin() = "%06d".format(random.nextInt(1_000_000))
 
     private fun serve() {
         scope.launch {
@@ -60,10 +65,14 @@ class LanServer private constructor(
         val input = client.getInputStream()
         val request = readLine(input).split(' ')
         var length = 0
+        var asked = ""
+        var origin: String? = null
         for (i in 0 until 100) {
             val header = readLine(input)
             if (header.isEmpty()) break
             if (header.startsWith("content-length:", ignoreCase = true)) length = header.substringAfter(':').trim().toIntOrNull() ?: 0
+            if (header.startsWith("host:", ignoreCase = true)) asked = header.substringAfter(':').trim()
+            if (header.startsWith("origin:", ignoreCase = true)) origin = header.substringAfter(':').trim()
         }
         if (request.size < 2 || length !in 0..MAX_BODY) return
         val body = ByteArray(length)
@@ -75,29 +84,39 @@ class LanServer private constructor(
         }
         val text = String(body)
         when {
+            request[0] == "POST" && request[1] == "/" && (!HOME_NAME.matches(asked) || (origin != null && origin != "http://$asked")) ->
+                reply(client, "text/plain", "only from this page", "403 Forbidden")
             request[0] == "POST" && request[1] == "/" -> one.withLock {
                 val form = text.split('&').filter { '=' in it }.associate {
                     URLDecoder.decode(it.substringBefore('='), "UTF-8") to URLDecoder.decode(it.substringAfter('='), "UTF-8")
                 }
-                val wanted = TvSettings(form["name"].orEmpty().trim().take(64), form["server"].orEmpty().trim(), form["city"].orEmpty().trim().take(64))
-                if (form["pin"]?.trim() != pin) {
-                    // A new PIN after a few wrong ones, so it cannot be guessed by trying them all.
-                    if (++wrong >= MAX_WRONG_PINS) {
-                        wrong = 0
-                        pin = newPin()
-                        onPin(pin)
-                    }
-                    reply(client, "text/html", page(wanted, "Wrong PIN. It is on the TV, under Settings.", false))
-                } else {
-                    wrong = 0
-                    val problem = save(wanted)
-                    reply(client, "text/html", page(if (problem == null) current() else wanted, problem ?: "Saved.", problem == null))
-                }
+                val wanted = read(form, current())
+                val problem = save(wanted)
+                // What was just chosen for the account: the server's echo may not be here yet.
+                val shown = if (problem == null) current().let { it.copy(account = if (wanted.leave) it.account else wanted.account ?: it.account) } else wanted
+                reply(client, "text/html", page(shown, problem ?: "Saved.", problem == null))
             }
             request[0] == "GET" && request[1].substringBefore('?') == "/" -> reply(client, "text/html", page(current(), "", true))
             else -> reply(client, "text/plain", "not found", "404 Not Found")
         }
     }
+
+    /** The form's values over what is set now. A box that is not ticked is not sent at all. */
+    private fun read(form: Map<String, String>, now: TvSettings) = TvSettings(
+        form["name"].orEmpty().trim().take(64), form["server"].orEmpty().trim(), form["city"].orEmpty().trim().take(64),
+        videoHeight = form["height"]?.toIntOrNull()?.takeIf { it in HEIGHTS } ?: now.videoHeight,
+        fullVideo = "full" in form,
+        cast = "cast" in form,
+        // Only for the account the page was made for: another may have taken the TV since.
+        account = now.account?.takeIf { it.user == form["account"] }?.let { a ->
+            a.copy(
+                fade = form["fade"]?.toIntOrNull()?.takeIf { it == 0 || it in 3..12 } ?: a.fade,
+                curve = form["curve"]?.takeIf { c -> CURVES.any { it.first == c } } ?: a.curve,
+                fadeNext = "fadeNext" in form, youtube = "youtube" in form, autoDownload = "autoDownload" in form,
+            )
+        },
+        leave = "leave" in form,
+    )
 
     private fun readLine(input: InputStream): String {
         val line = StringBuilder()
@@ -123,12 +142,30 @@ class LanServer private constructor(
     private fun field(label: String, name: String, value: String, extra: String = "") =
         "<label>$label<input name=\"$name\" value=\"${escape(value)}\" autocapitalize=\"off\" autocorrect=\"off\" $extra></label>"
 
+    private fun check(label: String, name: String, on: Boolean) =
+        "<label class=\"check\"><input type=\"checkbox\" name=\"$name\"${if (on) " checked" else ""}>$label</label>"
+
+    private fun <T> choice(label: String, name: String, value: T, options: List<Pair<T, String>>) =
+        "<label>$label<select name=\"$name\">" +
+            options.joinToString("") { (v, text) -> "<option value=\"$v\"${if (v == value) " selected" else ""}>$text</option>" } +
+            "</select></label>"
+
+    private fun accountFields(a: AccountSettings?) = if (a == null) "" else """<h2>ACCOUNT: ${escape(a.user)} (all devices)</h2>
+<input type="hidden" name="account" value="${escape(a.user)}">
+${choice("Crossfade", "fade", a.fade, listOf(0 to "Off") + (3..12).map { it to "$it seconds" })}
+${choice("Fade curve", "curve", a.curve, CURVES)}
+${check("Also fade when skipping", "fadeNext", a.fadeNext)}
+${check("Use YouTube", "youtube", a.youtube)}
+${check("Save played YouTube songs to the library", "autoDownload", a.autoDownload)}"""
+
     private fun page(s: TvSettings, message: String, good: Boolean) = """<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>BeeSonic TV settings</title><style>
 body{font:16px system-ui,sans-serif;background:#0b0b0e;color:#f4f4f5;margin:0;padding:24px}
 form{max-width:420px;margin:auto}h1{font-size:22px}h2{font-size:14px;color:#a1a1aa;margin:28px 0 0}
 label{display:block;margin-top:14px;font-size:14px;color:#a1a1aa}
-input{display:block;box-sizing:border-box;width:100%;margin-top:6px;padding:12px;font-size:16px;border-radius:8px;border:1px solid #3f3f46;background:#18181d;color:#fff}
+input,select{display:block;box-sizing:border-box;width:100%;margin-top:6px;padding:12px;font-size:16px;border-radius:8px;border:1px solid #3f3f46;background:#18181d;color:#fff}
+.check{display:flex;align-items:center;gap:10px;color:#f4f4f5}.check input{width:20px;height:20px;margin:0;accent-color:#8b5cf6}
+button.quiet{background:#27272a;margin-top:18px}
 button{margin-top:24px;width:100%;padding:13px;font-size:16px;border:0;border-radius:8px;background:#8b5cf6;color:#fff}
 p{padding:10px 12px;border-radius:8px;background:#18181d}.ok{color:#86efac}.bad{color:#fca5a5}</style></head><body>
 <form method="post" action="/"><h1>BeeSonic TV settings</h1>
@@ -136,8 +173,11 @@ ${if (message.isEmpty()) "" else "<p class=\"${if (good) "ok" else "bad"}\">${es
 <h2>THIS TV</h2>${field("Device name", "name", s.name, "maxlength=\"64\"")}
 ${field("City for the temperature", "city", s.city, "maxlength=\"64\" placeholder=\"empty: found from your internet address\"")}
 <h2>CONNECTION</h2>${field("Server address", "server", s.server, "placeholder=\"http://192.168.1.10:4533\"")}
-${field("PIN shown on the TV", "pin", "", "inputmode=\"numeric\" required")}
-<button>Save</button></form></body></html>"""
+<h2>VIDEO AND CASTING</h2>${choice("YouTube video, at most", "height", s.videoHeight, HEIGHTS.map { it to "${it}p" })}
+${check("Full-screen video when a song starts or changes", "full", s.fullVideo)}
+${check("Show this TV in the YouTube cast list", "cast", s.cast)}
+${accountFields(s.account)}
+<button>Save</button>${s.account?.let { "<button class=\"quiet\" name=\"leave\" value=\"1\">Disconnect ${escape(it.user)} from this TV</button>" }.orEmpty()}</form></body></html>"""
 
     override fun close() {
         scope.cancel()
@@ -149,13 +189,12 @@ ${field("PIN shown on the TV", "pin", "", "inputmode=\"numeric\" required")}
         fun start(
             current: () -> TvSettings,
             save: suspend (TvSettings) -> String?,
-            onPin: (String) -> Unit = {},
             host: String? = lanIp(),
         ): LanServer? = runCatching {
             if (host == null) return null
             // The same port each time, so the address can be bookmarked.
             val socket = runCatching { ServerSocket(PORT) }.getOrElse { ServerSocket(0) }
-            LanServer(socket, host, current, save, onPin).also { it.serve() }
+            LanServer(socket, host, current, save).also { it.serve() }
         }.getOrNull()
 
         private fun lanIp(): String? = runCatching {

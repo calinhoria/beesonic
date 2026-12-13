@@ -133,6 +133,7 @@ func Open(dir string) (*Store, error) {
 	migrate(db)
 	migrateYT(db)
 	s := &Store{DB: db}
+	s.ensureSearches()
 	if err := s.removeLegacyCatalogRevision(); err != nil {
 		db.Close()
 		return nil, err
@@ -273,6 +274,7 @@ func (s *Store) DeleteUser(id int64) error {
 		`DELETE FROM play_queue WHERE user_id=?`, `DELETE FROM bookmarks WHERE user_id=?`,
 		`DELETE FROM shares WHERE user_id=?`, `DELETE FROM users WHERE id=?`,
 		`DELETE FROM yt_cards WHERE section='user:'||?`, `DELETE FROM settings WHERE k='yt_channel:'||?`,
+		`DELETE FROM search_history WHERE user_id=?`,
 	} {
 		if _, err := tx.Exec(q, id); err != nil {
 			return err

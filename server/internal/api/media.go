@@ -1,6 +1,7 @@
 package api
 
 import (
+	"beesonic/internal/yt"
 	"bufio"
 	"bytes"
 	"context"
@@ -101,8 +102,14 @@ func (s *Server) stream(c *Ctx, download bool) error {
 			http.NotFound(c.W, c.R)
 			return errHandled
 		}
-		if s.YT != nil && s.YT.Serve(c.W, c.R, sg.Path, c.User.ID) {
-			return errHandled
+		if s.YT != nil {
+			prefs := s.prefs(c.User.ID)
+			if prefs.NoYoutube && yt.IsPlaceholder(sg.Path) {
+				return ytOff()
+			}
+			if s.YT.Serve(c.W, c.R, sg.Path, c.User.ID, !prefs.NoAutoDownload) {
+				return errHandled
+			}
 		}
 		if s.radioServe(c.W, c.R, sg.Path) {
 			return errHandled

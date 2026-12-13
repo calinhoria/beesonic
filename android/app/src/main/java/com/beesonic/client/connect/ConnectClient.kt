@@ -187,6 +187,7 @@ class ConnectClient(private val prefs: Prefs, private val api: Api) {
             "state" -> acceptServerState(parseState(m.getJSONObject("s")))
             "changed" -> m.optJSONArray("k")?.let { a -> api.invalidate(List(a.length()) { a.getString(it) }) }
             "devices" -> _devices.value = parseDevices(m.optJSONArray("d"))
+            "searches" -> m.optJSONArray("q")?.let { a -> prefs.saveRecent(List(a.length()) { a.optString(it) }.filter { it.isNotBlank() }) }
             "yt" -> {
                 val id = m.optString("id"); val sid = m.optLong("sid"); val st = m.optString("st")
                 val pr = com.beesonic.client.data.YtProg(st, m.optDouble("p", 0.0).toFloat())
@@ -214,11 +215,18 @@ class ConnectClient(private val prefs: Prefs, private val api: Api) {
         }
         return PState(o.optLong("v"), queue, o.optInt("index"), o.optBoolean("playing"), o.optLong("posMs"), o.optLong("ts"),
             o.optInt("volume", 80), o.optBoolean("shuffle"), o.optString("repeat", "off"), o.optString("active"), t, o.optString("by"), o.optString("src"),
-            o.optInt("fade"), o.optString("fadeCurve", "equal_power"), o.optBoolean("fadeNext"), o.optBoolean("endless"))
+            o.optInt("fade"), o.optString("fadeCurve", "equal_power"), o.optBoolean("fadeNext"), o.optBoolean("endless"),
+            o.optBoolean("noYoutube"), o.optBoolean("noAutoDownload"))
     }
 
     private fun parseDevices(a: JSONArray?): List<Device> =
         if (a == null) emptyList() else List(a.length()) { a.getJSONObject(it).let { d -> Device(d.optString("id"), d.optString("name"), d.optString("type"), d.optBoolean("active"), d.optBoolean("shared")) } }
+
+    // ---------- recent searches (kept per account on the server, shown on every device) ----------
+    val searches: StateFlow<List<String>> get() = prefs.recentSearches
+    fun addSearch(q: String) { prefs.addRecentSearch(q); send(JSONObject().put("t", "cmd").put("c", "search").put("q", q)) }
+    fun removeSearch(q: String) { prefs.removeRecentSearch(q); send(JSONObject().put("t", "cmd").put("c", "searchDel").put("q", q)) }
+    fun clearSearches() { prefs.clearRecentSearches(); send(JSONObject().put("t", "cmd").put("c", "searchClear")) }
 
     // ---------- outgoing ----------
     fun send(o: JSONObject): Boolean = ws?.send(o.toString()) ?: false
@@ -351,13 +359,14 @@ class ConnectClient(private val prefs: Prefs, private val api: Api) {
     }
 
     /** Replace the queue (windowed like the web client) and start playing — here unless a remote device was chosen. */
-    fun playQueue(ids: List<Long>, index: Int, shuffle: Boolean = false, src: String = "", forceLocal: Boolean = false) {
+    /** [ref]: what is played, when it is one thing ("playlist:12"), for the server's "Last played". */
+    fun playQueue(ids: List<Long>, index: Int, shuffle: Boolean = false, src: String = "", forceLocal: Boolean = false, ref: String = "") {
         if (ids.isEmpty()) return
         if (shuffle && _state.value?.shuffle != true) setShuffle(true)
         val (win, i) = if (ids.size <= 500) ids to index else {
             val s = maxOf(0, minOf(index - 100, ids.size - 500)); ids.subList(s, s + 500) to (index - s)
         }
-        cmd("set_queue") { put("ids", JSONArray(win)); put("index", i); put("play", true); put("src", src) }
+        cmd("set_queue") { put("ids", JSONArray(win)); put("index", i); put("play", true); put("src", src); if (ref.isNotEmpty()) put("ref", ref) }
         val s = _state.value
         if ((forceLocal || !preferRemote) && s != null && s.active != prefs.deviceId) transfer(prefs.deviceId, true)
     }

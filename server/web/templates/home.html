@@ -16,12 +16,21 @@
   <button type="button" data-hsrc="yt" aria-pressed="false" class="chip">{{icon "yt" "size-4"}}YouTube</button>
   <button type="button" data-hsrc="radio" aria-pressed="false" class="chip">{{icon "radio" "size-4"}}Radios</button>
 </div>
-{{range .Data.Sections}}{{if eq .Kind "playlists"}}
-<section data-hsec="lib" class="mb-8"><div class="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">{{range .Items}}
+{{range .Data.Sections}}{{if eq .Kind "playlists"}}{{$def := "added"}}{{if .Lists.fav}}{{$def = "fav"}}{{end}}
+<section data-hsec="lib" class="mb-8" data-plsec>
+  <div class="mb-3 flex flex-wrap gap-2" role="group" aria-label="Which playlists">
+    <button type="button" data-plsort="fav" aria-pressed="{{if eq $def "fav"}}true{{else}}false{{end}}" class="chip">{{icon "heart" "size-4"}}Favorites</button>
+    <button type="button" data-plsort="added" aria-pressed="{{if eq $def "added"}}true{{else}}false{{end}}" class="chip">{{icon "plus" "size-4"}}Added</button>
+    <button type="button" data-plsort="played" aria-pressed="false" class="chip">{{icon "play" "size-4"}}Last played</button>
+  </div>
+  {{range $k, $l := .Lists}}<div data-pllist="{{$k}}"{{if ne $k $def}} hidden{{end}}>{{if $l}}<div class="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">{{range $l}}
   <div class="group relative flex items-center gap-3 overflow-hidden rounded-lg bg-white/5 transition-colors hover:bg-white/10">
     <a href="/playlist/{{.ID}}" class="flex min-w-0 flex-1 items-center gap-3"><div class="size-14 shrink-0">{{template "cover" (dict "Kind" "pl" "ID" .ID "Size" 120 "Class" "")}}</div><span class="truncate pr-2 text-sm font-medium text-zinc-100">{{.Title}}</span></a>
+    <span class="{{if not .Starred}}opacity-0 group-hover:opacity-100 pointer-coarse:opacity-100{{end}} shrink-0">{{template "starbtn" (dict "Kind" "playlist" "ID" .ID "On" .Starred)}}</span>
     <button data-action="play-ref" data-ref="playlist:{{.ID}}" class="mr-3 grid size-9 shrink-0 place-items-center rounded-full bg-violet-500 text-white opacity-0 shadow-lg transition group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100" aria-label="Play {{.Title}}">{{icon "play" "size-4"}}</button>
-  </div>{{end}}</div></section>
+  </div>{{end}}</div>
+  {{else}}<p class="rounded-lg bg-white/5 px-4 py-5 text-sm text-zinc-400">{{if eq $k "fav"}}No favorite playlists yet. Tap the heart on a playlist to keep it here.{{else if eq $k "played"}}No playlist played yet.{{else}}No playlists yet.{{end}}</p>{{end}}</div>{{end}}
+</section>
 {{end}}{{end}}
 <div data-hsec="lib" class="mb-10 grid gap-x-8 gap-y-6 lg:grid-cols-3">{{range .Data.Sections}}{{if eq .Kind "songs"}}
 <section class="min-w-0">

@@ -22,7 +22,8 @@ adb install beesonic-tv-v1.0.1-beta.apk
 ## Set up
 
 Only the server's address is needed. Type it with the remote, or open `http://<tv-address>:8585` in a browser on your
-network and enter the PIN shown on the TV. The TV must be on the same home network as the server.
+network. That page has all of the TV's settings and asks for nothing: anyone on your network can use it while the app
+is open. The TV must be on the same home network as the server.
 
 ## A shared device
 

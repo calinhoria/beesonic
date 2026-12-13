@@ -105,7 +105,11 @@ private const val FULL_INFO_MS = 6000L
  * library MP3 that came from there; full screen is for parties.
  */
 @Composable
-fun PlayerScreen(player: Player, connect: Connect, videoOn: Boolean, onVideoOn: (Boolean) -> Unit) {
+fun PlayerScreen(
+    player: Player, connect: Connect, videoOn: Boolean, onVideoOn: (Boolean) -> Unit,
+    /** The picture over the whole screen is wanted; it shows once there is a video to show it. */
+    full: Boolean, onFull: (Boolean) -> Unit,
+) {
     val queue by player.queue.collectAsState()
     val devices by connect.devices.collectAsState()
     val connected by connect.connected.collectAsState()
@@ -146,9 +150,8 @@ fun PlayerScreen(player: Player, connect: Connect, videoOn: Boolean, onVideoOn: 
     LaunchedEffect(video) { video?.follow() }
     val coverAlpha by animateFloatAsState(if (video?.moving == true) 0f else 1f, tween(Video.COVER_FADE_MS), label = "cover over video")
 
-    var full by remember { mutableStateOf(false) }
-    val fullShown = full && video != null
-    BackHandler(enabled = fullShown) { full = false }
+    val fullShown = full && video != null && !song.radio
+    BackHandler(enabled = fullShown) { onFull(false) }
     val playFocus = remember { FocusRequester() }
     val fullFocus = remember { FocusRequester() }
     LaunchedEffect(fullShown) {
@@ -171,7 +174,7 @@ fun PlayerScreen(player: Player, connect: Connect, videoOn: Boolean, onVideoOn: 
             Column(Modifier.weight(1f).fillMaxHeight()) {
                 Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                     AudioVideoToggle(videoOn) { onVideoOn(!videoOn) }
-                    if (video?.moving == true) Pill("Full screen", icon = Icons.Filled.Fullscreen) { full = true }
+                    if (video?.moving == true) Pill("Full screen", icon = Icons.Filled.Fullscreen) { onFull(true) }
                     Spacer(Modifier.weight(1f))
                     if (!queue.here) Pill("Play here", icon = Icons.Filled.Tv) { player.playHere() }
                     Pill("Devices", icon = Icons.Filled.Devices, active = showDevices) { showDevices = !showDevices }

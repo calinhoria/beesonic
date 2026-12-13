@@ -281,17 +281,19 @@ type Playlists struct {
 	Playlist []Playlist `xml:"playlist" json:"playlist,omitempty"`
 }
 type Playlist struct {
-	ID        string  `xml:"id,attr" json:"id"`
-	Name      string  `xml:"name,attr" json:"name"`
-	Comment   string  `xml:"comment,attr,omitempty" json:"comment,omitempty"`
-	Owner     string  `xml:"owner,attr,omitempty" json:"owner,omitempty"`
-	Public    bool    `xml:"public,attr" json:"public"`
-	SongCount int     `xml:"songCount,attr" json:"songCount"`
-	Duration  int     `xml:"duration,attr" json:"duration"`
-	Created   string  `xml:"created,attr" json:"created"`
-	Changed   string  `xml:"changed,attr" json:"changed"`
-	CoverArt  string  `xml:"coverArt,attr,omitempty" json:"coverArt,omitempty"`
-	Entry     []Child `xml:"entry" json:"entry,omitempty"`
+	ID        string `xml:"id,attr" json:"id"`
+	Name      string `xml:"name,attr" json:"name"`
+	Comment   string `xml:"comment,attr,omitempty" json:"comment,omitempty"`
+	Owner     string `xml:"owner,attr,omitempty" json:"owner,omitempty"`
+	Public    bool   `xml:"public,attr" json:"public"`
+	SongCount int    `xml:"songCount,attr" json:"songCount"`
+	Duration  int    `xml:"duration,attr" json:"duration"`
+	Created   string `xml:"created,attr" json:"created"`
+	Changed   string `xml:"changed,attr" json:"changed"`
+	CoverArt  string `xml:"coverArt,attr,omitempty" json:"coverArt,omitempty"`
+	// Starred is when the user starred the playlist (a BeeSonic addition: star accepts "pl_" ids).
+	Starred string  `xml:"starred,attr,omitempty" json:"starred,omitempty"`
+	Entry   []Child `xml:"entry" json:"entry,omitempty"`
 }
 
 type Lyrics struct {

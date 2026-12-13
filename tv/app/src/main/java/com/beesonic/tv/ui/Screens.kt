@@ -1,5 +1,10 @@
 package com.beesonic.tv.ui
 
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -99,7 +104,7 @@ fun TvField(
 
 /** The settings page, for changing things from a phone or computer instead of typing with the remote. */
 @Composable
-fun SetupHelp(address: String?, pin: String) {
+fun SetupHelp(address: String?) {
     if (address == null) {
         Text("Connect the TV to your network to set it up from a phone.", color = Dim, fontSize = 13.sp)
         return
@@ -107,7 +112,6 @@ fun SetupHelp(address: String?, pin: String) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text("Settings from a browser on your network:", color = Dim, fontSize = 12.sp)
         Text(address, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-        Text("PIN $pin", color = Accent, fontSize = 18.sp, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -145,7 +149,10 @@ fun SettingsScreen(
     name: String, city: String, account: Account, connected: Boolean,
     /** Crossfade seconds and whether skipping fades too; null until the server has said. */
     fade: Pair<Int, Boolean>?, onFadeNext: (Boolean) -> Unit,
+    /** Whether the account uses YouTube; null when it cannot be changed here. */
+    youtube: Boolean?, onYoutube: (Boolean) -> Unit,
     videoHeight: Int, onVideoHeight: (Int) -> Unit,
+    fullStart: Boolean, onFullStart: (Boolean) -> Unit,
     cast: Boolean, onCast: (Boolean) -> Unit,
     setup: @Composable () -> Unit, onLeave: () -> Unit,
 ) {
@@ -155,6 +162,22 @@ fun SettingsScreen(
                 Text(label, color = Dim, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
                 Text(value, color = Color.White, fontSize = 17.sp)
             }
+            Spacer(Modifier.height(16.dp))
+            setup()
+        }
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+            Text("YouTube video, at most", color = Dim, fontSize = 12.sp, modifier = Modifier.padding(bottom = 6.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                for (height in com.beesonic.tv.youtube.Youtube.HEIGHTS) {
+                    Pill("${height}p", Modifier.remembered("settings", "video$height"), active = height == videoHeight) { onVideoHeight(height) }
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            Pill(if (fullStart) "Full-screen video: on" else "Full-screen video: off", Modifier.remembered("settings", "fullstart"), active = fullStart) { onFullStart(!fullStart) }
+            Text("Each song that starts shows its video over the whole screen. Back shows the player until the next one.", color = Dim, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
+            Spacer(Modifier.height(12.dp))
+            Pill(if (cast) "YouTube cast: on" else "YouTube cast: off", Modifier.remembered("settings", "cast"), active = cast) { onCast(!cast) }
+            Text("Shows this TV in the cast list of the YouTube and YouTube Music apps.", color = Dim, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
             Spacer(Modifier.height(12.dp))
             fade?.let { (seconds, onNext) ->
                 Pill(if (onNext) "Fade on Next: on" else "Fade on Next: off", Modifier.remembered("settings", "fade"), active = onNext) { onFadeNext(!onNext) }
@@ -164,20 +187,14 @@ fun SettingsScreen(
                 )
                 Spacer(Modifier.height(12.dp))
             }
-            Text("YouTube video, at most", color = Dim, fontSize = 12.sp, modifier = Modifier.padding(bottom = 6.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                for (height in com.beesonic.tv.youtube.Youtube.HEIGHTS) {
-                    Pill("${height}p", Modifier.remembered("settings", "video$height"), active = height == videoHeight) { onVideoHeight(height) }
-                }
+            youtube?.let { on ->
+                Pill(if (on) "YouTube: on" else "YouTube: off", Modifier.remembered("settings", "youtube"), active = on) { onYoutube(!on) }
+                Text("For all your devices.", color = Dim, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
+                Spacer(Modifier.height(12.dp))
             }
-            Spacer(Modifier.height(12.dp))
-            Pill(if (cast) "YouTube cast: on" else "YouTube cast: off", Modifier.remembered("settings", "cast"), active = cast) { onCast(!cast) }
-            Text("Shows this TV in the cast list of the YouTube and YouTube Music apps.", color = Dim, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
-            Spacer(Modifier.height(12.dp))
             if (account.guest) Text("For your library, choose this TV in the device list of BeeSonic on your phone or computer.", color = Dim, fontSize = 12.sp)
             else Pill("Disconnect ${account.user}", Modifier.remembered("settings", "out", first = true), onClick = onLeave)
         }
-        setup()
     }
 }
 
@@ -198,7 +215,7 @@ val Sources = listOf(
  */
 @Composable
 fun HomeScreen(
-    sections: List<Section>?, library: Boolean, filter: String?, onFilter: (String?) -> Unit,
+    sections: List<Section>?, library: Boolean, youtube: Boolean, filter: String?, onFilter: (String?) -> Unit,
     /** The YouTube section being read again, if one is. */
     refreshing: String?, onRefresh: (String) -> Unit,
     onCard: (Card) -> Unit, onSong: (Section, Int) -> Unit,
@@ -208,6 +225,7 @@ fun HomeScreen(
         return
     }
     val shown = sections.filter { filter == null || source(it) == filter }
+    var plList by remember { mutableStateOf<String?>(null) } // fav | added | played | null = favorites when there are some
     val librarySongs = shown.filter { it.kind == "songs" }
     val first = shown.firstOrNull()?.key
     val hour = remember { java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY) }
@@ -216,20 +234,34 @@ fun HomeScreen(
         item("filters") {
             Row(Modifier.padding(start = 6.dp, bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(greeting, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(end = 14.dp))
-                Sources.filter { library || it.first != "lib" }.forEach { (key, label, icon) -> Pill(label, icon = icon, active = filter == key) { onFilter(if (filter == key) null else key) } }
+                Sources.filter { (library || it.first != "lib") && (youtube || it.first != "yt") }.forEach { (key, label, icon) -> Pill(label, icon = icon, active = filter == key) { onFilter(if (filter == key) null else key) } }
             }
         }
         shown.forEach { sec ->
             when {
+                // Favorites (the default when there are some), newest added, or last played.
                 sec.kind == "playlists" -> item(sec.key) {
+                    val lists = sec.lists
+                    val pick = plList ?: if (lists["fav"].orEmpty().isNotEmpty()) "fav" else "added"
+                    val tiles = if (lists.isEmpty()) sec.items else lists[pick].orEmpty()
                     Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        sec.items.withIndex().chunked(3).forEach { line ->
+                        if (lists.isNotEmpty()) Row(Modifier.padding(start = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            listOf(Triple("fav", "Favorites", Icons.Filled.Favorite), Triple("added", "Added", Icons.Filled.Add), Triple("played", "Last played", Icons.Filled.History)).forEach { (k, label, icon) ->
+                                Pill(label, Modifier.remembered(HOME, "pl:$k"), icon, active = pick == k) { plList = k }
+                            }
+                        }
+                        if (tiles.isEmpty()) Text(
+                            when (pick) { "fav" -> "No favorite playlists yet. Open a playlist and choose Add to favorites."; "played" -> "No playlist played yet."; else -> "No playlists yet." },
+                            color = Dim, fontSize = 14.sp, modifier = Modifier.padding(6.dp),
+                        )
+                        tiles.withIndex().chunked(3).forEach { line ->
                             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                 line.forEach { (i, c) ->
                                     Focusable(Modifier.weight(1f).remembered(HOME, "${sec.key}:${c.id}", sec.key == first && i == 0), radius = 8.dp, fill = Panel, scale = 1.03f, onClick = { onCard(c) }) {
                                         Row(verticalAlignment = Alignment.CenterVertically) {
                                             Art(c.cover, Modifier.size(52.dp))
-                                            Text(c.title, color = Color.White, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 12.dp))
+                                            Text(c.title, color = Color.White, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 12.dp).weight(1f, fill = false))
+                                            if (c.starred) Icon(Icons.Filled.Favorite, "Favorite", tint = Accent, modifier = Modifier.padding(end = 10.dp).size(14.dp))
                                         }
                                     }
                                 }
@@ -302,7 +334,12 @@ fun PlaylistsScreen(playlists: List<Card>?, onOpen: (Card) -> Unit) {
 
 /** The songs of a playlist or album, from the library or from YouTube. Opens at the top, on Play. */
 @Composable
-fun TracksScreen(screen: String, card: Card, songs: List<Song>?, error: String?, onPlay: (index: Int, shuffle: Boolean) -> Unit) {
+fun TracksScreen(
+    screen: String, card: Card, songs: List<Song>?, error: String?,
+    /** Null when it cannot be a favorite (not a playlist, or not loaded yet). */
+    favorite: Boolean?, onFavorite: () -> Unit,
+    onPlay: (index: Int, shuffle: Boolean) -> Unit,
+) {
     Row(Modifier.fillMaxSize().padding(start = 48.dp, end = 36.dp, top = 12.dp)) {
         Column(Modifier.width(220.dp)) {
             Art(card.cover, Modifier.size(220.dp).clip(RoundedCornerShape(10.dp)))
@@ -313,6 +350,8 @@ fun TracksScreen(screen: String, card: Card, songs: List<Song>?, error: String?,
                 Pill("Play", Modifier.remembered(screen, "play", first = true), Icons.Filled.PlayArrow) { onPlay(0, false) }
                 Pill("Shuffle", Modifier.remembered(screen, "shuffle"), Icons.Filled.Shuffle) { onPlay(0, true) }
             }
+            if (favorite != null) Pill(if (favorite) "Favorite" else "Add to favorites", Modifier.padding(top = 10.dp).remembered(screen, "fav"),
+                if (favorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder, active = favorite, onClick = onFavorite)
         }
         Spacer(Modifier.width(24.dp))
         LazyColumn(Modifier.weight(1f).fillMaxSize(), contentPadding = PaddingValues(8.dp, 0.dp, 8.dp, 48.dp)) {

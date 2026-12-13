@@ -61,6 +61,25 @@ class Prefs(ctx: Context) {
         get() = sp.getString("deviceName", null)?.takeIf { it.isNotBlank() } ?: defaultDeviceName
         set(value) = sp.edit().putString("deviceName", value.trim().take(64)).apply()
 
+    /** The account's last 15 searches, newest first, shown when the search box is empty: the server keeps them
+     *  (see ConnectClient.searches); the last list it sent stays here for offline use. */
+    private val _recentSearches = MutableStateFlow(runCatching {
+        val j = org.json.JSONArray(sp.getString("recentSearches", "[]") ?: "[]")
+        List(j.length()) { j.optString(it) }.filter { it.isNotBlank() }
+    }.getOrDefault(emptyList()))
+    val recentSearches = _recentSearches.asStateFlow()
+    fun saveRecent(l: List<String>) {
+        _recentSearches.value = l
+        sp.edit().putString("recentSearches", org.json.JSONArray(l).toString()).apply()
+    }
+    fun addRecentSearch(q: String) {
+        val s = q.trim().replace(Regex("\\s+"), " ")
+        if (s.length < 2 || _recentSearches.value.firstOrNull() == s) return
+        saveRecent((listOf(s) + _recentSearches.value.filterNot { it.equals(s, ignoreCase = true) }).take(15))
+    }
+    fun removeRecentSearch(q: String) = saveRecent(_recentSearches.value - q)
+    fun clearRecentSearches() = saveRecent(emptyList())
+
     val loggedIn get() = server.isNotEmpty() && user.isNotEmpty() && password.isNotEmpty()
 
     fun signOut() { sp.edit().remove("pass").apply() }

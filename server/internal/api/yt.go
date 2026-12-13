@@ -14,6 +14,7 @@ import (
 	"sync"
 	"time"
 
+	"beesonic/internal/hub"
 	"beesonic/internal/store"
 	"beesonic/internal/yt"
 )
@@ -91,6 +92,23 @@ func (s *Server) ytTracks(ts []yt.Track) []YTTrack {
 	}
 	return out
 }
+
+// prefs are the account's YouTube settings.
+func (s *Server) prefs(uid int64) hub.Prefs {
+	if s.Hub == nil {
+		return hub.Prefs{}
+	}
+	return s.Hub.Prefs(uid)
+}
+
+// YTAllowed reports whether this account has YouTube: the server can do it and the account has not turned it off.
+func (s *Server) YTAllowed(uid int64) bool { return s.YT != nil && !s.prefs(uid).NoYoutube }
+
+func ytOff() error { return &apiErr{50, "YouTube is turned off for this account"} }
+
+// ytUses are the calls that bring something from YouTube; an account with YouTube off may not make them.
+var ytUses = map[string]bool{"ytSearch": true, "ytPlaylist": true, "ytPlay": true, "ytQueue": true, "ytAddPlaylist": true,
+	"ytDownload": true, "ytStream": true, "ytRefreshSection": true}
 
 func (s *Server) ytAPI() {
 	need := func() error {
@@ -513,6 +531,9 @@ func (s *Server) RefreshSection(ctx context.Context, uid int64, key string) erro
 	if s.YT == nil {
 		return &apiErr{0, "YouTube support is not available on this server"}
 	}
+	if s.prefs(uid).NoYoutube {
+		return ytOff()
+	}
 	own := key == channelSection(uid)
 	if !own && !slices.Contains(exploreSections, key) {
 		return notFound("Section")
@@ -597,6 +618,9 @@ func (s *Server) YTAddStart(ctx context.Context, user int64, pid string) (*ytPro
 func (s *Server) ytBatch(ctx context.Context, user int64, pid, source string) (*ytProg, error) {
 	if s.YT == nil {
 		return nil, &apiErr{0, "YouTube support is not available on this server"}
+	}
+	if s.prefs(user).NoYoutube {
+		return nil, ytOff()
 	}
 	p, err := s.ytPlaylist(ctx, pid)
 	if err != nil {

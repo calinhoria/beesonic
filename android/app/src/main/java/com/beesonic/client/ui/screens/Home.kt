@@ -58,6 +58,10 @@ import com.beesonic.client.ui.components.RemoteCover
 import com.beesonic.client.ui.components.SectionTitle
 import com.beesonic.client.ui.components.SquareCard
 import com.beesonic.client.ui.components.app
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.History
 import java.util.Calendar
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
@@ -72,6 +76,7 @@ fun HomeScreen(nav: (String) -> Unit) {
     var refreshing by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf<String?>(null) }
     var filter by remember { mutableStateOf<String?>(null) } // lib | yt | radio | null = everything
+    var plList by remember { mutableStateOf<String?>(null) } // fav | added | played | null = favorites when there are some
     suspend fun reload() { runCatching { sections = a.api.home() } }
     val ver by a.api.changes.collectAsStateWithLifecycle()
     LaunchedEffect(ver, offline) { if (!offline || sections.isEmpty()) reload() }
@@ -113,7 +118,7 @@ fun HomeScreen(nav: (String) -> Unit) {
             }
             item("pills") {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf(Triple("lib", "Library", Icons.Filled.LibraryMusic), Triple("yt", "YouTube", Icons.Filled.SmartDisplay), Triple("radio", "Radios", Icons.Filled.Radio)).forEach { (k, label, icon) ->
+                    listOf(Triple("lib", "Library", Icons.Filled.LibraryMusic), Triple("yt", "YouTube", Icons.Filled.SmartDisplay), Triple("radio", "Radios", Icons.Filled.Radio)).filter { st?.noYoutube != true || it.first != "yt" }.forEach { (k, label, icon) ->
                         androidx.compose.material3.FilterChip(
                             selected = filter == k, onClick = { filter = if (filter == k) null else k }, modifier = Modifier.weight(1f),
                             label = { Text(label, fontSize = 12.sp, maxLines = 1, softWrap = false) }, leadingIcon = { Icon(icon, null, Modifier.size(16.dp)) },
@@ -150,11 +155,37 @@ fun HomeScreen(nav: (String) -> Unit) {
                     }
                 } else when (sec.kind) {
                     // Spotify-style quick tiles: 2 columns of compact playlist shortcuts.
+                    // Favorites (the default when there are some), newest added, or last played. A long press stars.
                     "playlists" -> item(sec.key) {
+                        val lists = sec.lists
+                        val pick = plList ?: if (lists["fav"].orEmpty().isNotEmpty()) "fav" else "added"
+                        val tiles = if (lists.isEmpty()) sec.items else lists[pick].orEmpty()
                         Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            sec.items.chunked(2).forEach { pair ->
+                            if (lists.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                listOf(Triple("fav", "Favorites", Icons.Filled.Favorite), Triple("added", "Added", Icons.Filled.Add), Triple("played", "Last played", Icons.Filled.History)).forEach { (k, label, icon) ->
+                                    androidx.compose.material3.FilterChip(
+                                        selected = pick == k, onClick = { plList = k },
+                                        label = { Text(label, fontSize = 12.sp, maxLines = 1, softWrap = false) }, leadingIcon = { Icon(icon, null, Modifier.size(16.dp)) },
+                                        colors = androidx.compose.material3.FilterChipDefaults.filterChipColors(selectedContainerColor = C.accent.copy(alpha = 0.25f), selectedLabelColor = C.text, selectedLeadingIconColor = C.text, labelColor = C.muted, iconColor = C.muted),
+                                    )
+                                }
+                            }
+                            if (tiles.isEmpty()) Text(
+                                when (pick) { "fav" -> "No favorite playlists yet. Long-press a playlist, or tap the heart on its page."; "played" -> "No playlist played yet."; else -> "No playlists yet." },
+                                color = C.muted, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
+                            )
+                            tiles.chunked(2).forEach { pair ->
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    pair.forEach { p -> QuickTile(p, Modifier.weight(1f)) { nav("playlist/${p.id}") } }
+                                    pair.forEach { p ->
+                                        QuickTile(p, Modifier.weight(1f), onLongClick = if (offline || lists.isEmpty()) null else ({
+                                            val on = !p.starred
+                                            scope.launch {
+                                                runCatching { a.api.starPlaylist(p.id.toLong(), on) }
+                                                    .onSuccess { ui.message = if (on) "Added ${p.title} to favorites" else "Removed ${p.title} from favorites"; reload() }
+                                                    .onFailure { ui.message = it.message }
+                                            }
+                                        })) { nav("playlist/${p.id}") }
+                                    }
                                     if (pair.size == 1) Spacer(Modifier.weight(1f))
                                 }
                             }
@@ -221,9 +252,11 @@ private fun YtCard(it: HomeItem, onClick: () -> Unit) {
 }
 
 @Composable
-private fun QuickTile(p: HomeItem, modifier: Modifier, onClick: () -> Unit) {
-    Row(modifier.height(56.dp).clip(RoundedCornerShape(6.dp)).background(C.surface2).clickable(onClick = onClick), verticalAlignment = Alignment.CenterVertically) {
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+private fun QuickTile(p: HomeItem, modifier: Modifier, onLongClick: (() -> Unit)? = null, onClick: () -> Unit) {
+    Row(modifier.height(56.dp).clip(RoundedCornerShape(6.dp)).background(C.surface2).combinedClickable(onClick = onClick, onLongClick = onLongClick), verticalAlignment = Alignment.CenterVertically) {
         Cover(p.cover, 128, Modifier.size(56.dp), RoundedCornerShape(0.dp))
-        Text(p.title, color = C.text, style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 10.dp))
+        Text(p.title, color = C.text, style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 10.dp, end = if (p.starred) 4.dp else 10.dp).weight(1f))
+        if (p.starred) Icon(Icons.Filled.Favorite, "Favorite", tint = C.accentLight, modifier = Modifier.padding(end = 8.dp).size(14.dp))
     }
 }

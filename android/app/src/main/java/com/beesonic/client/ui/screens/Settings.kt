@@ -65,6 +65,7 @@ fun SettingsScreen(back: () -> Unit, signedOut: () -> Unit) {
                 androidx.compose.material3.TextButton({ deviceNameDraft = deviceName }) { Text("Edit name") }
             }
             CrossfadeSettings()
+            YoutubeSettings()
             OfflineSettings()
             Button(
                 onClick = { a.connect.stop(); a.unbindService(); a.prefs.signOut(); signedOut() },
@@ -128,22 +129,56 @@ private fun Info(label: String, value: String) {
     }
 }
 
-/** Skipping to the next song can fade too. The setting is the server's, the same for every device. */
+/** Crossfade is the server's, the same for every device: the web's Settings has the same choices. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun CrossfadeSettings() {
     val a = app()
     val connected by a.connect.connected.collectAsStateWithLifecycle()
     val state by a.connect.state.collectAsStateWithLifecycle()
+    val ready = connected && state != null
     val seconds = state?.fade ?: 0
+    // The length to go back to when it is switched on again.
+    var last by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableIntStateOf(5) }
+    if (seconds > 0) last = seconds
     Text("Crossfade", color = C.text, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 22.dp))
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text("Fade on Next", color = C.text, modifier = Modifier.weight(1f))
-        androidx.compose.material3.Switch(state?.fadeNext == true, { on -> a.connect.cmd("fade") { put("on", on) } }, enabled = connected && state != null)
+        Text("Fade one song into the next", color = C.text, modifier = Modifier.weight(1f))
+        androidx.compose.material3.Switch(seconds > 0, { on -> a.connect.cmd("fade") { put("sec", if (on) last else 0) } }, enabled = ready)
     }
-    Text(
-        if (seconds > 0) "Crossfade is $seconds seconds, for all your devices." else "Crossfade is off. Set its length in the web app, under Settings.",
-        color = C.muted, style = MaterialTheme.typography.bodySmall,
-    )
+    if (seconds == 0) return
+    Text("Length (seconds)", color = C.muted, style = MaterialTheme.typography.bodySmall)
+    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)) {
+        for (n in 3..12) androidx.compose.material3.FilterChip(seconds == n, { a.connect.cmd("fade") { put("sec", n) } }, { Text("$n") }, enabled = ready)
+    }
+    Text("Curve", color = C.muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))
+    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)) {
+        for ((key, label) in listOf("equal_power" to "Equal power", "linear" to "Linear", "logarithmic" to "Logarithmic", "exponential" to "Exponential", "s_curve" to "S-curve"))
+            androidx.compose.material3.FilterChip(state?.fadeCurve == key, { a.connect.cmd("fade") { put("mode", key) } }, { Text(label) }, enabled = ready)
+    }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text("Also fade when skipping", color = C.text, modifier = Modifier.weight(1f))
+        androidx.compose.material3.Switch(state?.fadeNext == true, { on -> a.connect.cmd("fade") { put("on", on) } }, enabled = ready)
+    }
+}
+
+/** The account's YouTube settings, kept by the server for every device. */
+@Composable
+private fun YoutubeSettings() {
+    val a = app()
+    val connected by a.connect.connected.collectAsStateWithLifecycle()
+    val state by a.connect.state.collectAsStateWithLifecycle()
+    val ready = connected && state != null
+    val on = state?.noYoutube != true
+    Text("YouTube", color = C.text, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 22.dp))
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text("Use YouTube", color = C.text, modifier = Modifier.weight(1f))
+        androidx.compose.material3.Switch(on, { v -> a.connect.cmd("youtube") { put("on", v) } }, enabled = ready)
+    }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text("Save played songs to the library", color = C.text, modifier = Modifier.weight(1f))
+        androidx.compose.material3.Switch(state?.noAutoDownload != true, { v -> a.connect.cmd("autodownload") { put("on", v) } }, enabled = ready && on)
+    }
 }
 
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class, FlowPreview::class)

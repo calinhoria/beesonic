@@ -1,8 +1,6 @@
 package com.beesonic.tv.ui
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -19,6 +17,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameMillis
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -31,6 +35,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.beesonic.tv.data.Song
+import kotlin.math.abs
 
 /** How long the next song is announced: as long as the crossfade, or 5 seconds without one. */
 fun nextUpWindow(fadeSec: Int): Long = if (fadeSec > 0) fadeSec * 1000L else 5_000L
@@ -55,7 +60,19 @@ fun NextUp(next: Song?, left: Long?, fadeSec: Int, label: String, modifier: Modi
     if (now != null) last.value = now
     AnimatedVisibility(visible = now != null, enter = fadeIn(tween(400)), exit = fadeOut(tween(400)), modifier = modifier) {
         val (song, ms) = now ?: last.value ?: return@AnimatedVisibility
-        val fraction by animateFloatAsState((1f - ms.toFloat() / window).coerceIn(0f, 1f), tween(500, easing = LinearEasing), label = "next up")
+        // The bar is timed by the screen's frames, from where it is to full in the time that is left. Not an animation:
+        // a box with its animations shortened would run each one early, and the bar would move in steps.
+        val due = (1f - ms.toFloat() / window).coerceIn(0f, 1f)
+        var bar by remember { mutableFloatStateOf(due) }
+        LaunchedEffect(ms, window) {
+            // Far off: another song's card, or a seek.
+            val from = if (abs(bar - due) > 0.15f) due else bar
+            val began = withFrameMillis { it }
+            do {
+                val done = ((withFrameMillis { it } - began).toFloat() / ms.coerceAtLeast(1)).coerceIn(0f, 1f)
+                bar = from + (1f - from) * done
+            } while (done < 1f)
+        }
         Column(Modifier.width(300.dp).clip(RoundedCornerShape(10.dp)).background(Color.Black.copy(alpha = 0.75f))) {
             Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Art(song.cover, Modifier.size(44.dp).clip(RoundedCornerShape(6.dp)))
@@ -66,9 +83,9 @@ fun NextUp(next: Song?, left: Long?, fadeSec: Int, label: String, modifier: Modi
                     Text(song.artist, color = Dim, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
-            Box(Modifier.fillMaxWidth().height(2.dp).background(Color.White.copy(alpha = 0.15f))) {
-                Box(Modifier.fillMaxWidth(fraction).height(2.dp).background(Accent))
-            }
+            Box(Modifier.fillMaxWidth().height(2.dp).background(Color.White.copy(alpha = 0.15f)).drawBehind {
+                drawRect(Accent, size = Size(size.width * bar, size.height))
+            })
         }
     }
 }

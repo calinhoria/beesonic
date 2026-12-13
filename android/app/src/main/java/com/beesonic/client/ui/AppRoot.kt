@@ -113,7 +113,8 @@ fun AppRoot(hud: MutableState<Hud?>, ui: UiState) {
                                             curTab == r && route == r -> { ui.reselectTab = r; ui.reselect++ }
                                             // Same tab, deeper in (Settings, an album…): back to the tab's main screen.
                                             curTab == r && nav.popBackStack(r, false) -> {}
-                                            else -> nav.navigate(r) { popUpTo(nav.graph.findStartDestination().id) { saveState = true }; launchSingleTop = true; restoreState = true }
+                                            // Search picked from another tab starts empty, showing the recent searches.
+                                            else -> { if (r == "search") com.beesonic.client.ui.screens.SearchMemory.q = ""; nav.navigate(r) { popUpTo(nav.graph.findStartDestination().id) { saveState = true }; launchSingleTop = true; restoreState = true } }
                                         }
                                     },
                                 )

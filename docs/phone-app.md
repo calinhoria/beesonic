@@ -18,7 +18,7 @@ app uses it whenever it can reach it.
 
 ## What you can do
 
-- Browse and search your library, playlists, internet radio and, if the server has it, YouTube.
+- Browse and search your library, playlists, internet radio and, if the server has it, YouTube. Search can show one kind only (songs, playlists, albums, artists) and lists your recent searches, shared with your other devices.
 - Control what plays anywhere: open the device list in the player to move playback to another device.
 - Offline mode: keep songs on the phone, in the app's own storage or a folder you choose. Uninstalling the app does
   not remove songs saved in a folder you chose.

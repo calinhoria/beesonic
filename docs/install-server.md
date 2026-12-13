@@ -110,6 +110,38 @@ ffmpeg alone also enables transcoding for clients that ask for a lower bit rate.
 | `BEESONIC_ADMIN_USER`, `BEESONIC_ADMIN_PASSWORD` | `admin`, random | first account, used once |
 | `BEESONIC_HOME_HOST` | empty | your home's public name |
 
+## Android box or phone (Termux, unofficial)
+
+An Android TV box that stays on all day can run the server too, inside [Termux](https://termux.dev). This is not a
+supported setup: the server builds and starts on Android, but it has not been run there for long.
+
+1. Build it for Android on a computer with Go (the releases do not include it):
+
+   ```bash
+   cd server && CGO_ENABLED=0 GOOS=android GOARCH=arm64 go build -trimpath -ldflags "-s -w" -o beesonic-android .
+   ```
+
+   Use this build, not the Linux one: inside Termux the Linux build may not find the DNS servers. Only 64-bit
+   (arm64) devices have been tried.
+2. Install Termux from F-Droid or its GitHub releases; the Google Play version is out of date. On a TV box, sideload
+   it.
+3. In Termux, run `termux-setup-storage` and allow access. Copy `beesonic-android` to the device's Download folder,
+   then:
+
+   ```bash
+   cp ~/storage/downloads/beesonic-android ~/beesonic && chmod +x ~/beesonic
+   termux-wake-lock
+   ~/beesonic -music ~/storage/shared/Music -data ~/beesonic-data
+   ```
+
+   The first start prints the admin password. Open `http://<box address>:4533` from another device. The TV app on
+   the same box can use `http://127.0.0.1:4533`.
+4. To start it after a reboot, add the Termux:Boot app and put the two last commands in
+   `~/.termux/boot/beesonic.sh`. Turn off battery optimization for Termux, or Android may stop it.
+
+YouTube needs `pkg install ffmpeg python nodejs` plus the Python tools listed above, and has not been tried on
+Android. Without them the library, the web player and live sync work as usual.
+
 ## From outside your home
 
 Put it behind a reverse proxy with HTTPS (Caddy, nginx, Apache). It also works under `/beesonic/` on an existing

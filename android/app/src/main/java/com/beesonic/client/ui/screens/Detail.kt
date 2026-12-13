@@ -29,6 +29,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -52,6 +59,7 @@ import com.beesonic.client.ui.playTracks
 private fun TracksPage(coverId: String, kind: String, title: String, subtitle: String, tracks: List<Track>, round: Boolean = false, back: () -> Unit, headerExtra: @Composable () -> Unit = {}) {
     val a = app(); val ui = LocalUi.current
     val st by a.connect.state.collectAsStateWithLifecycle()
+    val ref = if (kind == "playlist") "playlist:" + coverId.removePrefix("pl_") else ""
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
         item {
             Box(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0xFF3B2A6B), C.bg)))) {
@@ -65,10 +73,10 @@ private fun TracksPage(coverId: String, kind: String, title: String, subtitle: S
                         headerExtra()
                         Row(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                             Box(Modifier.weight(1f))
-                            IconButton(onClick = { a.playTracks(tracks, 0, shuffle = true, src = title) }, modifier = Modifier.size(48.dp)) { Icon(Icons.Filled.Shuffle, "Shuffle play", tint = if (st?.shuffle == true) C.accentLight else C.muted, modifier = Modifier.size(28.dp)) }
+                            IconButton(onClick = { a.playTracks(tracks, 0, shuffle = true, src = title, ref = ref) }, modifier = Modifier.size(48.dp)) { Icon(Icons.Filled.Shuffle, "Shuffle play", tint = if (st?.shuffle == true) C.accentLight else C.muted, modifier = Modifier.size(28.dp)) }
                             // plays the list in order from its first song (pause / resume is on the mini player)
                             Box(Modifier.size(60.dp).background(C.accent, CircleShape), contentAlignment = Alignment.Center) {
-                                IconButton(onClick = { if (st?.shuffle == true) a.connect.setShuffle(false); a.playTracks(tracks, 0, src = title) }, modifier = Modifier.fillMaxSize()) {
+                                IconButton(onClick = { if (st?.shuffle == true) a.connect.setShuffle(false); a.playTracks(tracks, 0, src = title, ref = ref) }, modifier = Modifier.fillMaxSize()) {
                                     Icon(Icons.Filled.PlayArrow, "Play from the beginning", tint = Color.White, modifier = Modifier.size(34.dp))
                                 }
                             }
@@ -79,7 +87,7 @@ private fun TracksPage(coverId: String, kind: String, title: String, subtitle: S
         }
         items(tracks.size) { i ->
             val t = tracks[i]
-            TrackRow(t, st?.track?.id == t.id, st?.playing == true, { a.playTracks(tracks, i, src = title) }, { ui.menuTrack = t })
+            TrackRow(t, st?.track?.id == t.id, st?.playing == true, { a.playTracks(tracks, i, src = title, ref = ref) }, { ui.menuTrack = t })
         }
     }
 }
@@ -114,7 +122,15 @@ fun PlaylistScreen(id: Long, back: () -> Unit) {
     TracksPage("pl_$id", "playlist", d.playlist.name, subtitle, d.tracks, back = back, headerExtra = {
         if (!offline) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 6.dp)) {
             androidx.compose.material3.Switch(saved, { if (it) a.offline.pinPlaylist(id, d.playlist.name, d.tracks) else a.offline.unpinPlaylist(id) })
-            Text(if (saved) "Available offline" else "Make available offline", color = C.muted, modifier = Modifier.padding(start = 10.dp))
+            Text(if (saved) "Available offline" else "Make available offline", color = C.muted, modifier = Modifier.padding(start = 10.dp).weight(1f, fill = false))
+            Spacer(Modifier.width(12.dp))
+            // A favorite playlist is the first thing on Home.
+            var fav by remember(id, d.playlist.starred) { mutableStateOf(d.playlist.starred) }
+            val scope = rememberCoroutineScope(); val ui = LocalUi.current
+            IconButton({
+                fav = !fav; val on = fav
+                scope.launch { runCatching { a.api.starPlaylist(id, on) }.onSuccess { ui.message = if (on) "Added to favorite playlists" else "Removed from favorite playlists" }.onFailure { fav = !on; ui.message = it.message } }
+            }) { Icon(if (fav) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder, if (fav) "Remove from favorites" else "Add to favorites", tint = if (fav) C.accentLight else C.muted) }
         }
     })
 }

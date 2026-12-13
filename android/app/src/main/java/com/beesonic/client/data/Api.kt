@@ -175,7 +175,7 @@ class Api(context: Context, private val prefs: Prefs, cacheDir: java.io.File, pr
         num(o.optString("artistId")), o.optInt("year"), o.optInt("songCount"), o.optInt("duration"))
     private fun artist(o: JSONObject) = ArtistItem(num(o.optString("id")), o.optString("name"), o.optInt("albumCount"))
     private fun playlist(o: JSONObject) = PlaylistItem(num(o.optString("id")), o.optString("name"), o.optInt("songCount"), o.optString("owner"),
-        o.optInt("duration"), o.ts("created"), o.ts("changed"))
+        o.optInt("duration"), o.ts("created"), o.ts("changed"), o.optString("starred").isNotEmpty())
 
     private fun catalogKey() = md5(prefs.server + "\u0000" + prefs.user)
     private fun catalogFile(key: String) = java.io.File(filesDir, "catalog-v2-$key.db")
@@ -309,8 +309,8 @@ class Api(context: Context, private val prefs: Prefs, cacheDir: java.io.File, pr
         return PlaylistDetail(playlist(p), p.optJSONArray("entry").objs().map(::track))
     }
 
-    suspend fun search(q: String): SearchResult {
-        val r = call("search3", "query" to q, "songCount" to "20", "albumCount" to "10", "artistCount" to "10").optJSONObject("searchResult3")
+    suspend fun search(q: String, songs: Int = 20, albums: Int = 10, artists: Int = 10): SearchResult {
+        val r = call("search3", "query" to q, "songCount" to "$songs", "albumCount" to "$albums", "artistCount" to "$artists").optJSONObject("searchResult3")
         return SearchResult(r?.optJSONArray("song").objs().map(::track), r?.optJSONArray("album").objs().map(::album), r?.optJSONArray("artist").objs().map(::artist))
     }
 
@@ -325,6 +325,7 @@ class Api(context: Context, private val prefs: Prefs, cacheDir: java.io.File, pr
     suspend fun playQueueEntries(): List<Track> = call("getPlayQueue").optJSONObject("playQueue")?.optJSONArray("entry").objs().map(::track)
 
     suspend fun star(songId: Long, on: Boolean) { call(if (on) "star" else "unstar", "id" to "tr_$songId") }
+    suspend fun starPlaylist(id: Long, on: Boolean) { call(if (on) "star" else "unstar", "id" to "pl_$id"); invalidate(listOf("home")) }
     suspend fun addToPlaylist(playlistId: Long, songId: Long) { call("updatePlaylist", "playlistId" to "pl_$playlistId", "songIdToAdd" to "tr_$songId") }
     suspend fun createPlaylist(name: String, songId: Long?) {
         if (songId != null) call("createPlaylist", "name" to name, "songId" to "tr_$songId") else call("createPlaylist", "name" to name)
@@ -339,10 +340,13 @@ class Api(context: Context, private val prefs: Prefs, cacheDir: java.io.File, pr
             val generation = gen.get()
             call("getHome").also { if (generation == gen.get()) store(key, it) }
         } else cached("home", "getHome")
+        fun items(a: JSONArray?) = a.objs().map {
+            HomeItem(it.optString("kind"), it.optString("id"), it.optString("title"), it.optString("subtitle"), it.optString("cover"), it.optBoolean("starred"))
+        }
         return response.ext().optJSONArray("sections").objs().map { s ->
-            HomeSection(s.optString("key"), s.optString("title"), s.optString("kind"), s.optJSONArray("items").objs().map {
-                HomeItem(it.optString("kind"), it.optString("id"), it.optString("title"), it.optString("subtitle"), it.optString("cover"))
-            })
+            val lists = s.optJSONObject("lists")
+            HomeSection(s.optString("key"), s.optString("title"), s.optString("kind"), items(s.optJSONArray("items")),
+                lists?.keys()?.asSequence()?.associateWith { items(lists.optJSONArray(it)) }.orEmpty())
         }
     }
 

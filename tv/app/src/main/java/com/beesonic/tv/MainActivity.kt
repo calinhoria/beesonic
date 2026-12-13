@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.sp
 import com.beesonic.tv.data.Account
 import com.beesonic.tv.data.Api
 import com.beesonic.tv.data.Card
+import com.beesonic.tv.data.AccountSettings
 import com.beesonic.tv.data.LanServer
 import com.beesonic.tv.data.Section
 import com.beesonic.tv.data.Song
@@ -67,6 +68,7 @@ import com.beesonic.tv.ui.NowPlayingPill
 import com.beesonic.tv.ui.PlaylistsScreen
 import com.beesonic.tv.ui.SearchActions
 import com.beesonic.tv.ui.SearchScreen
+import com.beesonic.tv.ui.SearchHistory
 import com.beesonic.tv.ui.SearchState
 import com.beesonic.tv.ui.SettingsScreen
 import com.beesonic.tv.ui.SetupHelp
@@ -101,6 +103,10 @@ class MainActivity : ComponentActivity() {
     private var deviceName: String get() = app.deviceName
         set(value) { app.deviceName = value }
     private var city by mutableStateOf("")
+    // Here, not in the screen, because the settings page changes them too.
+    private var videoHeight by mutableStateOf(720)
+    private var fullStart by mutableStateOf(false)
+    private var castOn by mutableStateOf(true)
     /** Goes up when the home screen's card or the notification asks for the player. */
     private var showPlayer by mutableStateOf(0)
 
@@ -109,6 +115,9 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         city = prefs.getString("city", "") ?: ""
+        videoHeight = prefs.getInt("videoHeight", 720)
+        fullStart = prefs.getBoolean("fullStart", false)
+        castOn = app.castEnabled
         if (savedInstanceState == null && intent.getBooleanExtra(EXTRA_PLAYING, false)) showPlayer++
         setContent {
             MaterialTheme(colorScheme = darkColorScheme(primary = IdleAccent, background = Bg)) {
@@ -142,12 +151,48 @@ class MainActivity : ComponentActivity() {
         return null
     }
 
+    private fun chooseVideoHeight(height: Int) {
+        videoHeight = height
+        com.beesonic.tv.youtube.Youtube.maxHeight = height
+        prefs.edit().putInt("videoHeight", height).apply()
+    }
+
+    private fun chooseFullStart(on: Boolean) {
+        fullStart = on
+        prefs.edit().putBoolean("fullStart", on).apply()
+    }
+
+    private fun chooseCast(on: Boolean) {
+        castOn = on
+        app.castEnabled = on
+    }
+
+    /** What the settings page shows. */
+    private fun settings() = TvSettings(
+        deviceName, account.server, city, videoHeight, fullStart, castOn,
+        connect.state.value?.takeIf { !account.guest && app.signedIn }?.let {
+            AccountSettings(account.user, it.fade, it.fadeCurve, it.fadeNext, !it.noYoutube, !it.noAutoDownload)
+        },
+    )
+
     /** From the settings page. */
     private suspend fun save(wanted: TvSettings): String? = withContext(Dispatchers.Main) {
+        if (wanted.leave) {
+            app.leaveAccount()
+            return@withContext null
+        }
         val server = serverAddress(wanted.server)
         deviceName = wanted.name.ifEmpty { app.defaultName() }
         city = wanted.city
         prefs.edit().putString("name", deviceName).putString("city", city).apply()
+        chooseVideoHeight(wanted.videoHeight)
+        chooseFullStart(wanted.fullVideo)
+        chooseCast(wanted.cast)
+        wanted.account?.let { a ->
+            connect.command("fade") { put("sec", a.fade); put("mode", a.curve); put("on", a.fadeNext) }
+            connect.command("youtube") { put("on", a.youtube) }
+            connect.command("autodownload") { put("on", a.autoDownload) }
+        }
         val problem = if (server.isEmpty()) null else connectTo(server)
         app.connectNow()
         problem
@@ -188,19 +233,16 @@ class MainActivity : ComponentActivity() {
         var loginError by remember { mutableStateOf<String?>(null) }
 
         // The settings page listens for as long as the app is open.
-        var pin by remember { mutableStateOf("") }
         var lan by remember { mutableStateOf<LanServer?>(null) }
         DisposableEffect(Unit) {
             val server = LanServer.start(
-                current = { TvSettings(deviceName, account.server, city) },
+                current = ::settings,
                 save = ::save,
-                onPin = { pin = it },
             )
             lan = server
-            pin = server?.pin.orEmpty()
-            onDispose { server?.close() }
+                onDispose { server?.close() }
         }
-        val setup: @Composable () -> Unit = { SetupHelp(lan?.address, pin) }
+        val setup: @Composable () -> Unit = { SetupHelp(lan?.address) }
 
         if (!app.signedIn) {
             SetupScreen(account.server, loginError ?: app.problem, signingIn, setup) { server ->
@@ -221,20 +263,23 @@ class MainActivity : ComponentActivity() {
         val connected by connect.connected.collectAsState()
         var message by remember { mutableStateOf<String?>(null) }
         val shared by connect.state.collectAsState()
+        val recentSearches by connect.searches.collectAsState()
         val fade = shared?.let { it.fade to it.fadeNext }
+        val youtubeOn = shared?.noYoutube != true
         // Everything shown belongs to the account: another one starts empty.
         var home by remember(client) { mutableStateOf<List<Section>?>(null) }
         var playlists by remember(client) { mutableStateOf<List<Card>?>(null) }
         val tracks = remember(client) { mutableStateMapOf<String, List<Song>>() }
         val albums = remember(client) { mutableStateMapOf<String, List<Card>>() }
         val trackErrors = remember(client) { mutableStateMapOf<String, String>() }
+        /** Favorite playlists changed on this TV, by id. */
+        val favorites = remember(client) { mutableStateMapOf<String, Boolean>() }
         val guest = account.guest
         val search = remember(client) { SearchState(if (guest) "yt" else "lib") }
         var filter by remember(client) { mutableStateOf<String?>(null) }
         var refreshing by remember(client) { mutableStateOf<String?>(null) }
         var videoOn by remember { mutableStateOf(prefs.getBoolean("video", false)) }
-        var videoHeight by remember { mutableStateOf(com.beesonic.tv.youtube.Youtube.maxHeight) }
-        var castOn by remember { mutableStateOf(app.castEnabled) }
+        var full by remember { mutableStateOf(false) }
         var starting by remember { mutableStateOf<Job?>(null) }
 
         LaunchedEffect(message) { if (message != null) { delay(4000); message = null } }
@@ -270,15 +315,25 @@ class MainActivity : ComponentActivity() {
             if (target != Screen.Home) push(target)
         }
 
+        /** The player for music that has just been started: in full-screen video when the TV is set to. */
+        fun showStarted(picture: Boolean = true) {
+            if (picture && fullStart) {
+                videoOn = true
+                prefs.edit().putBoolean("video", true).apply()
+                full = true
+            }
+            push(Screen.Playing)
+        }
+
         /** Starting music goes to the full player. A second press replaces the first. */
-        fun start(work: suspend () -> Unit) {
+        fun start(picture: Boolean = true, work: suspend () -> Unit) {
             starting?.cancel()
             message = "Starting…"
             starting = scope.launch {
                 try {
                     work()
                     message = null
-                    push(Screen.Playing)
+                    showStarted(picture)
                 } catch (e: Exception) {
                     failure(e)
                 }
@@ -286,19 +341,54 @@ class MainActivity : ComponentActivity() {
         }
 
         suspend fun songsOf(card: Card): List<Song> = when (card.kind) {
-            "playlist" -> client.playlist(card.id)
-            "album" -> client.album(card.id)
-            else -> client.youtubePlaylist(card.id)
-        }.second
+            "playlist" -> client.playlist(card.id).second
+            "album" -> client.album(card.id).second
+            "artist" -> client.artistAlbums(card.id).flatMap { client.album(it.id).second }
+            else -> client.youtubePlaylist(card.id).second
+        }
+
+        // Adds songs to the shared queue without stopping what plays: right after the current song, or at the end.
+        fun queue(what: String, next: Boolean, ids: suspend () -> List<Long>) {
+            scope.launch {
+                try {
+                    val l = ids()
+                    message = when {
+                        l.isEmpty() -> "Nothing to add"
+                        !connect.command("add_queue") { put("ids", org.json.JSONArray(l)); put("next", next) } -> "Not connected to the server"
+                        next -> "Playing next: $what"
+                        else -> "Added to the queue: $what"
+                    }
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    failure(e)
+                }
+            }
+        }
+        fun queueSong(s: Song, next: Boolean) = queue(s.title, next) { if (s.songId != 0L) listOf(s.songId) else client.youtubeSongIds(s) }
+        fun queueCard(card: Card, next: Boolean) = queue(card.title, next) {
+            if (card.kind == "yt") client.youtubeListIds(card.id) else songsOf(card).map { it.songId }.filter { it != 0L }
+        }
+        fun download(s: Song) {
+            scope.launch {
+                try {
+                    message = if (client.youtubeDownload(s)) "Already in your library" else "Downloading “${s.title}” to the library…"
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    failure(e)
+                }
+            }
+        }
 
         fun playCard(card: Card, shuffle: Boolean) = start {
             if (card.kind == "yt") player.playYoutubeList(card.title, card.id, shuffle = shuffle)
-            else player.play(card.title, songsOf(card), 0, shuffle)
+            else player.play(card.title, songsOf(card), 0, shuffle, ref = if (card.kind == "playlist") "playlist:${card.id}" else "")
         }
 
         fun open(card: Card) {
             when (card.kind) {
-                "radio" -> start { player.playRadio(card.id) }
+                "radio" -> start(picture = false) { player.playRadio(card.id) }
                 "artist" -> push(Screen.Artist(card))
                 else -> push(Screen.Tracks(card))
             }
@@ -344,12 +434,21 @@ class MainActivity : ComponentActivity() {
         // Music sent here from another device shows itself, as music chosen with the remote does.
         LaunchedEffect(Unit) {
             var heard = 0L
+            var song = 0L
             connect.state.collect { s ->
                 val now = if (s != null && s.active == connect.deviceId && s.playing) s.trackId else 0L
-                if (now != 0L && now != heard && s?.by != connect.deviceId) push(Screen.Playing)
+                val there = stack.last()
+                val sent = now != 0L && now != heard && s?.by != connect.deviceId && there != Screen.Playing
+                // Set to full-screen video, every new song takes the screen again, but not from somebody searching or
+                // looking through lists or settings. A pause is not a new song.
+                val changed = now != 0L && now != song && fullStart && (there == Screen.Playing || there == Screen.Home)
+                if (sent || changed) showStarted()
+                if (now != 0L) song = now
                 heard = now
             }
         }
+
+        LaunchedEffect(screen) { if (screen != Screen.Playing) full = false }
 
         // Home comes from the TV's cache; it is asked for again only when the server says something changed.
         val changes by connect.changes.collectAsState()
@@ -390,7 +489,7 @@ class MainActivity : ComponentActivity() {
             }
             holder.SaveableStateProvider(screen.key) {
                 when (screen) {
-                    Screen.Home -> HomeScreen(home, !guest, filter, { filter = it }, refreshing, ::refresh, ::open) { section, index ->
+                    Screen.Home -> HomeScreen(home, !guest, youtubeOn, filter, { filter = it }, refreshing, ::refresh, ::open) { section, index ->
                         val item = section.items[index]
                         if (section.key == "singles") start { player.playYoutubeList(item.title, item.id) }
                         else start { player.play(section.title, section.items.map { Song(it.title, it.subtitle, it.cover, songId = it.id.toLongOrNull() ?: 0) }, index) }
@@ -400,14 +499,15 @@ class MainActivity : ComponentActivity() {
                         PlaylistsScreen(playlists, ::open)
                     }
                     Screen.Search -> SearchScreen(
-                        search, client, !guest,
-                        SearchActions(song = { s -> start { player.play(s.title, listOf(s)) } }, open = ::open, play = ::playCard),
+                        search, client, !guest, youtubeOn,
+                        recentSearches.takeIf { !guest }?.let { SearchHistory(it, { q -> connect.addSearch(q) }, { q -> connect.removeSearch(q) }, { connect.clearSearches() }) },
+                        SearchActions(song = { s -> start { player.play(s.title, listOf(s)) } }, open = ::open, play = ::playCard,
+                            queueSong = ::queueSong, queueCard = ::queueCard, download = ::download),
                     )
-                    Screen.Settings -> SettingsScreen(deviceName, city, account, connected, fade, { connect.command("fade") { put("on", it) } }, videoHeight, {
-                        videoHeight = it
-                        com.beesonic.tv.youtube.Youtube.maxHeight = it
-                        prefs.edit().putInt("videoHeight", it).apply()
-                    }, castOn, { castOn = it; app.castEnabled = it }, setup) { app.leaveAccount() }
+                    Screen.Settings -> SettingsScreen(deviceName, city, account, connected, fade, { connect.command("fade") { put("on", it) } },
+                        // A guest's settings would be every unpicked TV's, so it has none.
+                        shared?.takeIf { !guest }?.let { !it.noYoutube }, { connect.command("youtube") { put("on", it) } },
+                        videoHeight, ::chooseVideoHeight, fullStart, ::chooseFullStart, castOn, ::chooseCast, setup) { app.leaveAccount() }
                     is Screen.Artist -> {
                         LaunchedEffect(screen.key) { try { albums[screen.key] = client.artistAlbums(screen.card.id) } catch (e: Exception) { failure(e) } }
                         PlaylistsScreen(albums[screen.key], ::open)
@@ -423,14 +523,30 @@ class MainActivity : ComponentActivity() {
                                 trackErrors[screen.key] = e.message ?: "Could not load"
                             }
                         }
-                        TracksScreen(screen.key, card, tracks[screen.key], trackErrors[screen.key]) { index, shuffle ->
+                        // A playlist can be made a favorite here: it is then first on Home.
+                        val fav = if (card.kind == "playlist" && tracks[screen.key] != null && !guest) favorites[card.id] ?: client.playlistStars[card.id] ?: card.starred else null
+                        TracksScreen(screen.key, card, tracks[screen.key], trackErrors[screen.key], fav, {
+                            val on = fav != true
+                            favorites[card.id] = on
+                            scope.launch {
+                                try {
+                                    client.starPlaylist(card.id, on)
+                                    message = if (on) "Added to favorite playlists" else "Removed from favorite playlists"
+                                } catch (e: CancellationException) {
+                                    throw e
+                                } catch (e: Exception) {
+                                    favorites[card.id] = !on
+                                    failure(e)
+                                }
+                            }
+                        }) { index, shuffle ->
                             start {
                                 if (card.kind == "yt") player.playYoutubeList(card.title, card.id, index, shuffle)
-                                else player.play(card.title, tracks[screen.key].orEmpty(), index, shuffle)
+                                else player.play(card.title, tracks[screen.key].orEmpty(), index, shuffle, ref = if (card.kind == "playlist") "playlist:${card.id}" else "")
                             }
                         }
                     }
-                    Screen.Playing -> PlayerScreen(player, connect, videoOn) { videoOn = it; prefs.edit().putBoolean("video", it).apply() }
+                    Screen.Playing -> PlayerScreen(player, connect, videoOn, { videoOn = it; prefs.edit().putBoolean("video", it).apply() }, full) { full = it }
                 }
             }
         }

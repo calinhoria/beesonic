@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="{{asset "app.css"}}">
 <script src="{{asset "htmx.min.js"}}" defer></script>
 <script src="{{asset "app.js"}}" defer></script>
+<style>.no-yt :is([data-yt],[data-ytsection],[data-qsrc=yt],[data-hsrc=yt],a[href="/downloads"]){display:none!important}</style>
 </head>
 <body data-admin="{{if .User.Admin}}1{{end}}" class="h-dvh overflow-hidden bg-zinc-950 text-zinc-100 antialiased" hx-boost="true" hx-target="#main" hx-swap="innerHTML scroll:#main:top">
 {{template "sprite"}}
@@ -173,21 +174,31 @@
   <div class="flex items-center gap-3 border-b border-white/5 px-4">
     <span class="text-zinc-500">{{icon "search" "size-5"}}</span>
     <input id="quick-input" type="search" name="q" autocomplete="off" spellcheck="false" placeholder="Search songs, albums, artists…" aria-label="Search" class="min-w-0 flex-1 bg-transparent py-4 text-base outline-none placeholder:text-zinc-500"
-      hx-get="/ui/quick" hx-include="#quick-src" hx-trigger="input changed delay:120ms, search" hx-target="#quick-results" hx-swap="innerHTML" hx-push-url="false" hx-sync="this:replace" hx-boost="false">
+      hx-get="/ui/quick" hx-include="#quick-src,#quick-kind" hx-trigger="input changed delay:120ms, search" hx-target="#quick-results" hx-swap="innerHTML" hx-push-url="false" hx-sync="this:replace" hx-boost="false">
     <kbd class="hidden rounded border border-white/10 px-1.5 py-0.5 text-[10px] text-zinc-500 sm:block">Esc</kbd>
   </div>
   <div class="flex gap-2 border-b border-white/5 px-4 py-2" role="group" aria-label="Search in"><input type="hidden" id="quick-src" name="src" value="lib">
     <button type="button" data-qsrc="lib" aria-pressed="true" class="chip">{{icon "music" "size-4"}}Library</button>
     <button type="button" data-qsrc="yt" aria-pressed="false" class="chip">{{icon "yt" "size-4"}}YouTube</button>
     <button type="button" data-qsrc="radio" aria-pressed="false" class="chip">{{icon "radio" "size-4"}}Radios</button></div>
+  <div id="quick-kinds" class="flex flex-wrap gap-1 border-b border-white/5 px-4 py-2" role="group" aria-label="Show"><input type="hidden" id="quick-kind" name="kind" value="all">
+    <button type="button" data-qkind="all" aria-pressed="true" class="chip">All</button>
+    <button type="button" data-qkind="songs" aria-pressed="false" class="chip">Songs</button>
+    <button type="button" data-qkind="playlists" aria-pressed="false" class="chip">Playlists</button>
+    <button type="button" data-qkind="albums" data-qkind-lib aria-pressed="false" class="chip">Albums</button>
+    <button type="button" data-qkind="artists" data-qkind-lib aria-pressed="false" class="chip">Artists</button></div>
   <div id="quick-results" class="max-h-[60vh] overflow-y-auto overscroll-contain p-2"><p class="px-4 py-8 text-center text-sm text-zinc-500">Type to search songs, albums, artists and playlists.</p></div>
 </dialog>
 <div id="songmenu" class="fixed z-[70] hidden min-w-52 overflow-hidden rounded-xl border border-white/10 bg-zinc-900 py-1 text-sm shadow-2xl shadow-black/60" role="menu">
+  <button data-sm="like" role="menuitem" class="hidden w-full items-center gap-3 px-3.5 py-2 text-left hover:bg-white/10">{{icon "heart" "size-4 text-zinc-400"}}<span>Like</span></button>
+  <button data-sm="qremove" role="menuitem" class="hidden w-full items-center gap-3 px-3.5 py-2 text-left hover:bg-white/10">{{icon "x" "size-4 text-zinc-400"}}Remove from queue</button>
   <button data-sm="next" role="menuitem" class="flex w-full items-center gap-3 px-3.5 py-2 text-left hover:bg-white/10">{{icon "next" "size-4 text-zinc-400"}}Play next</button>
   <button data-sm="queue" role="menuitem" class="flex w-full items-center gap-3 px-3.5 py-2 text-left hover:bg-white/10">{{icon "queue" "size-4 text-zinc-400"}}Add to queue</button>
   <button data-sm="playlist" role="menuitem" class="flex w-full items-center gap-3 px-3.5 py-2 text-left hover:bg-white/10">{{icon "plus" "size-4 text-zinc-400"}}Add to playlist</button>
   <button data-sm="download" role="menuitem" class="flex w-full items-center gap-3 px-3.5 py-2 text-left hover:bg-white/10">{{icon "download" "size-4 text-zinc-400"}}Download</button>
   <button data-sm="plremove" role="menuitem" class="hidden w-full items-center gap-3 px-3.5 py-2 text-left hover:bg-white/10">{{icon "x" "size-4 text-zinc-400"}}Remove from this playlist</button>
+  <button data-sm="album" role="menuitem" class="hidden w-full items-center gap-3 px-3.5 py-2 text-left hover:bg-white/10">{{icon "disc" "size-4 text-zinc-400"}}Go to album</button>
+  <button data-sm="artist" role="menuitem" class="hidden w-full items-center gap-3 px-3.5 py-2 text-left hover:bg-white/10">{{icon "mic" "size-4 text-zinc-400"}}Go to artist</button>
 </div>
 <dialog id="confirmdlg" class="m-auto w-full max-w-sm rounded-2xl border border-white/10 bg-zinc-900 p-0 text-zinc-100 shadow-2xl" aria-labelledby="cd-title">
   <form method="dialog" class="p-5">
@@ -220,7 +231,7 @@
   </form>
 </dialog>
 <dialog id="plmenu" class="m-auto w-full max-w-sm rounded-2xl border border-white/10 bg-zinc-900 p-0 text-zinc-100 shadow-2xl backdrop:bg-black/60 backdrop:backdrop-blur-sm"></dialog>
-<div id="toasts" class="pointer-events-none fixed inset-x-0 bottom-32 z-50 flex flex-col items-center gap-2 md:bottom-28" role="status" aria-live="polite"></div>
+<div id="toasts" popover="manual" style="top:auto;margin:0;width:auto;height:auto;padding:0;border:0;background:transparent;overflow:visible" class="pointer-events-none fixed inset-x-0 bottom-32 z-50 flex flex-col items-center gap-2 md:bottom-28" role="status" aria-live="polite"></div>
 </body>
 </html>{{end}}
 

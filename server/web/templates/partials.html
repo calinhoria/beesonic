@@ -126,6 +126,11 @@
     <div class="truncate text-xs text-zinc-400">{{.Song.Artist}}</div>
   </div>
   <span class="text-xs tabular-nums text-zinc-500">{{dur .Song.Duration}}</span>
+  <span class="flex shrink-0 items-center opacity-0 transition group-hover:opacity-100 pointer-coarse:opacity-100">
+    {{if not .Current}}<button type="button" data-action="queue-next" data-idx="{{.Idx}}" class="qbtn" aria-label="Play {{.Song.Title}} next" title="Play next">{{icon "next" "size-4"}}</button>{{end}}
+    <button type="button" data-action="queue-remove" data-idx="{{.Idx}}" class="qbtn" aria-label="Remove {{.Song.Title}} from the queue" title="Remove from queue">{{icon "x" "size-4"}}</button>
+    <button type="button" data-action="song-menu" data-id="{{.Song.ID}}" data-album="{{.Song.AlbumID}}" data-artist="{{.Song.ArtistID}}" data-starred="{{if gt .Song.Starred 0}}1{{end}}" class="qbtn" aria-label="More for {{.Song.Title}}" title="More">{{icon "more" "size-4"}}</button>
+  </span>
   <button type="button" data-qdrag class="grid size-8 shrink-0 cursor-grab touch-none place-items-center rounded text-zinc-500 hover:bg-white/10 hover:text-zinc-200 active:cursor-grabbing" aria-label="Drag to reorder {{.Song.Title}}" title="Drag to reorder">{{icon "grip" "size-4"}}</button>
 </li>{{if .Current}}<li class="px-2 pb-1 pt-3 text-xs font-semibold uppercase tracking-wider text-zinc-400" aria-hidden="true">Up next</li>{{end}}{{end}}</ol>{{end}}{{end}}
 
@@ -143,12 +148,25 @@
 {{define "notice"}}<p class="text-sm text-zinc-300" role="status">{{.}}</p>{{end}}
 {{define "apikey"}}<code class="select-all rounded-md bg-zinc-800 px-2 py-1 text-xs text-violet-200">{{.}}</code>{{end}}
 
-{{define "quickresults"}}{{if not .Q}}<p class="px-4 py-8 text-center text-sm text-zinc-500">Type to search songs, albums, artists and playlists.</p>
+{{define "quickrecent"}}<div class="flex items-center justify-between pr-2"><div class="qh">Recent searches</div><button type="button" data-action="qrecent-clear" class="chip">Clear</button></div>
+{{range .Recent}}<div class="qgroup group/q relative flex items-center rounded-lg transition-colors hover:bg-white/[.07] focus-within:bg-white/[.07]">
+  <button type="button" data-q data-action="qrecent" data-text="{{.}}" class="qrow min-w-0 flex-1 !bg-transparent"><span class="grid size-9 shrink-0 place-items-center text-zinc-500">{{icon "search" "size-4"}}</span><span class="min-w-0 flex-1 truncate text-left text-sm text-zinc-100">{{.}}</span></button>
+  <button type="button" data-action="qrecent-del" data-text="{{.}}" class="qbtn mr-2" aria-label="Forget {{.}}" title="Forget">{{icon "x" "size-4"}}</button>
+</div>{{end}}{{end}}
+
+{{define "quickresults"}}{{if not .Q}}{{if .Recent}}{{template "quickrecent" .}}{{else}}<p class="px-4 py-8 text-center text-sm text-zinc-500">Type to search songs, albums, artists and playlists.</p>{{end}}
 {{else if or .Songs .Albums .Artists .Playlists}}
-{{if .Songs}}<div class="qh">Songs</div>{{range .Songs}}<button type="button" data-q data-q-close data-action="play-ref" data-ref="song:{{.ID}}" class="qrow">
+{{if .Songs}}<div class="qh">Songs</div>{{range .Songs}}<div class="qgroup group/q relative flex items-center rounded-lg transition-colors hover:bg-white/[.07] focus-within:bg-white/[.07]">
+  <button type="button" data-q data-q-close data-action="play-ref" data-ref="song:{{.ID}}" class="qrow min-w-0 flex-1 !bg-transparent">
   <span class="relative size-9 shrink-0 overflow-hidden rounded">{{template "cover" (dict "Kind" "tr" "ID" .ID "Size" 64 "Class" "size-9")}}</span>
-  <span class="min-w-0 flex-1 text-left"><span class="block truncate text-sm text-zinc-100">{{.Title}}</span><span class="block truncate text-xs text-zinc-400">{{.Artist}} · {{.Album}}</span></span>
-  <span class="qact">{{icon "play" "size-4"}}</span></button>{{end}}{{end}}
+  <span class="min-w-0 flex-1 text-left"><span class="block truncate text-sm text-zinc-100">{{.Title}}</span><span class="block truncate text-xs text-zinc-400">{{.Artist}} · {{.Album}}</span></span></button>
+  <span class="qtools mr-2 flex shrink-0 items-center gap-1">
+    <button type="button" data-q data-action="play-ref" data-mode="next" data-ref="song:{{.ID}}" class="qbtn" aria-label="Play {{.Title}} next" title="Play next">{{icon "next" "size-4"}}</button>
+    <button type="button" data-q data-action="play-ref" data-mode="queue" data-ref="song:{{.ID}}" class="qbtn" aria-label="Add {{.Title}} to the queue" title="Add to queue">{{icon "queue" "size-4"}}</button>
+    <button type="button" data-q data-action="pl-add" data-id="{{.ID}}" class="qbtn" aria-label="Add {{.Title}} to a playlist" title="Add to playlist">{{icon "plus" "size-4"}}</button>
+    <button type="button" data-q data-action="song-dl" data-id="{{.ID}}" class="qbtn" aria-label="Download {{.Title}}" title="Download file">{{icon "download" "size-4"}}</button>
+  </span>
+</div>{{end}}{{end}}
 {{if .Playlists}}<div class="qh">Playlists</div>{{range .Playlists}}<div class="qgroup group/q relative flex items-center rounded-lg transition-colors hover:bg-white/[.07] focus-within:bg-white/[.07]">
   <a href="/playlist/{{.ID}}" data-q data-q-close class="qrow min-w-0 flex-1 !bg-transparent">
     <span class="relative size-9 shrink-0 overflow-hidden rounded">{{template "cover" (dict "Kind" "pl" "ID" .ID "Size" 64 "Class" "size-9")}}</span>
@@ -156,6 +174,8 @@
   {{if .SongCount}}<span class="qtools mr-2 flex shrink-0 items-center gap-1">
     <button type="button" data-q data-q-close data-action="play-ref" data-ref="playlist:{{.ID}}" class="qbtn" aria-label="Play {{.Name}}" title="Play">{{icon "play" "size-4"}}</button>
     <button type="button" data-q data-q-close data-action="play-ref" data-ref="playlist:{{.ID}}" data-shuffle="1" class="qbtn" aria-label="Shuffle {{.Name}}" title="Shuffle play">{{icon "shuffle" "size-4"}}</button>
+    <button type="button" data-q data-action="play-ref" data-mode="next" data-ref="playlist:{{.ID}}" class="qbtn" aria-label="Play {{.Name}} next" title="Play next">{{icon "next" "size-4"}}</button>
+    <button type="button" data-q data-action="play-ref" data-mode="queue" data-ref="playlist:{{.ID}}" class="qbtn" aria-label="Add {{.Name}} to the queue" title="Add to queue">{{icon "queue" "size-4"}}</button>
   </span>{{end}}
 </div>{{end}}{{end}}
 {{if .Albums}}<div class="qh">Albums</div>{{range .Albums}}<div class="qgroup group/q relative flex items-center rounded-lg transition-colors hover:bg-white/[.07] focus-within:bg-white/[.07]">
@@ -165,14 +185,24 @@
   <span class="qtools mr-2 flex shrink-0 items-center gap-1">
     <button type="button" data-q data-q-close data-action="play-ref" data-ref="album:{{.ID}}" class="qbtn" aria-label="Play {{.Name}}" title="Play">{{icon "play" "size-4"}}</button>
     <button type="button" data-q data-q-close data-action="play-ref" data-ref="album:{{.ID}}" data-shuffle="1" class="qbtn" aria-label="Shuffle {{.Name}}" title="Shuffle play">{{icon "shuffle" "size-4"}}</button>
+    <button type="button" data-q data-action="play-ref" data-mode="next" data-ref="album:{{.ID}}" class="qbtn" aria-label="Play {{.Name}} next" title="Play next">{{icon "next" "size-4"}}</button>
+    <button type="button" data-q data-action="play-ref" data-mode="queue" data-ref="album:{{.ID}}" class="qbtn" aria-label="Add {{.Name}} to the queue" title="Add to queue">{{icon "queue" "size-4"}}</button>
   </span>
 </div>{{end}}{{end}}
-{{if .Artists}}<div class="qh">Artists</div>{{range .Artists}}<a href="/artist/{{.ID}}" data-q data-q-close class="qrow">
+{{if .Artists}}<div class="qh">Artists</div>{{range .Artists}}<div class="qgroup group/q relative flex items-center rounded-lg transition-colors hover:bg-white/[.07] focus-within:bg-white/[.07]">
+  <a href="/artist/{{.ID}}" data-q data-q-close class="qrow min-w-0 flex-1 !bg-transparent">
   <span class="relative size-9 shrink-0 overflow-hidden rounded-full">{{template "cover" (dict "Kind" "ar" "ID" .ID "Size" 64 "Class" "size-9")}}</span>
-  <span class="min-w-0 flex-1"><span class="block truncate text-sm text-zinc-100">{{.Name}}</span><span class="block truncate text-xs text-zinc-400">{{.AlbumCount}} album{{if ne .AlbumCount 1}}s{{end}}</span></span></a>{{end}}{{end}}
-{{else}}<div class="px-4 py-8 text-center text-sm text-zinc-500">Nothing matches “{{.Q}}”.{{if .YTOK}}<div class="mt-4"><button type="button" data-qsrc="yt" class="chip">{{icon "yt" "size-4"}}Search YouTube</button></div>{{end}}</div>{{end}}{{end}}
+  <span class="min-w-0 flex-1"><span class="block truncate text-sm text-zinc-100">{{.Name}}</span><span class="block truncate text-xs text-zinc-400">{{.AlbumCount}} album{{if ne .AlbumCount 1}}s{{end}}</span></span></a>
+  <span class="qtools mr-2 flex shrink-0 items-center gap-1">
+    <button type="button" data-q data-q-close data-action="play-ref" data-ref="artist:{{.ID}}" class="qbtn" aria-label="Play {{.Name}}" title="Play">{{icon "play" "size-4"}}</button>
+    <button type="button" data-q data-q-close data-action="play-ref" data-ref="artist:{{.ID}}" data-shuffle="1" class="qbtn" aria-label="Shuffle {{.Name}}" title="Shuffle play">{{icon "shuffle" "size-4"}}</button>
+    <button type="button" data-q data-action="play-ref" data-mode="next" data-ref="artist:{{.ID}}" class="qbtn" aria-label="Play {{.Name}} next" title="Play next">{{icon "next" "size-4"}}</button>
+    <button type="button" data-q data-action="play-ref" data-mode="queue" data-ref="artist:{{.ID}}" class="qbtn" aria-label="Add {{.Name}} to the queue" title="Add to queue">{{icon "queue" "size-4"}}</button>
+  </span>
+</div>{{end}}{{end}}
+{{else}}<div class="px-4 py-8 text-center text-sm text-zinc-500">{{if and .Kind (ne .Kind "all")}}No {{.Kind}} match{{else}}Nothing matches{{end}} “{{.Q}}”.{{if .YTOK}}<div class="mt-4"><button type="button" data-qsrc="yt" class="chip">{{icon "yt" "size-4"}}Search YouTube</button></div>{{end}}</div>{{end}}{{end}}
 
-{{define "quickyt"}}{{if not .Q}}<p class="px-4 py-8 text-center text-sm text-zinc-500">Type to search YouTube songs and playlists.</p>
+{{define "quickyt"}}{{if not .Q}}{{if .Recent}}{{template "quickrecent" .}}{{else}}<p class="px-4 py-8 text-center text-sm text-zinc-500">Type to search YouTube songs and playlists.</p>{{end}}
 {{else if .Err}}<p class="px-4 py-8 text-center text-sm text-rose-300">YouTube search failed.</p>
 {{else if or .YSongs .YPlaylists}}
 {{if .YSongs}}<div class="qh">Songs on YouTube</div>{{range .YSongs}}<div class="qgroup group/q relative flex items-center rounded-lg transition-colors hover:bg-white/[.06]">
@@ -180,13 +210,15 @@
   <span class="relative size-9 shrink-0 overflow-hidden rounded bg-zinc-800">{{if .Cover}}<img data-cover src="{{.Cover}}" loading="lazy" referrerpolicy="no-referrer" alt="" class="absolute inset-0 size-full object-cover">{{end}}</span>
   <span class="min-w-0 flex-1 text-left"><span class="block truncate text-sm text-zinc-100">{{.Title}}</span><span class="block truncate text-xs text-zinc-400">{{.Artist}}{{if .InLibrary}} · In library{{end}}</span></span></button>
   <button type="button" data-action="yt-dl" data-next="1" data-ytid="{{.ID}}" data-qs="title={{urlquery .Title}}&artist={{urlquery .Artist}}&duration={{.Duration}}&cover={{urlquery .Cover}}" class="qbtn" aria-label="Download and play {{.Title}} next" title="Download and play next">{{icon "next" "size-4"}}</button>
-  <button type="button" data-action="yt-dl" data-ytid="{{.ID}}" data-qs="title={{urlquery .Title}}&artist={{urlquery .Artist}}&duration={{.Duration}}&cover={{urlquery .Cover}}" class="qbtn mr-2" aria-label="Download {{.Title}}" title="Download">{{icon "download" "size-4"}}</button>
+  <button type="button" data-action="yt-dl" data-queue="1" data-ytid="{{.ID}}" data-qs="title={{urlquery .Title}}&artist={{urlquery .Artist}}&duration={{.Duration}}&cover={{urlquery .Cover}}" class="qbtn" aria-label="Download {{.Title}} and add it to the queue" title="Download and add to queue">{{icon "queue" "size-4"}}</button>
+  <button type="button" data-action="yt-dl" data-ytid="{{.ID}}" data-qs="title={{urlquery .Title}}&artist={{urlquery .Artist}}&duration={{.Duration}}&cover={{urlquery .Cover}}" class="qbtn mr-2" aria-label="Download {{.Title}} to the library" title="Download to library">{{icon "download" "size-4"}}</button>
 </div>{{end}}{{end}}
 {{if .YPlaylists}}<div class="qh">Playlists on YouTube</div>{{range .YPlaylists}}<div class="qgroup group/q relative flex items-center rounded-lg transition-colors hover:bg-white/[.06]">
   <a href="/yt/playlist/{{.ID}}" data-q data-q-close class="qrow min-w-0 flex-1 !bg-transparent">
     <span class="relative size-9 shrink-0 overflow-hidden rounded bg-zinc-800">{{if .Cover}}<img data-cover src="{{.Cover}}" loading="lazy" referrerpolicy="no-referrer" alt="" class="absolute inset-0 size-full object-cover">{{end}}</span>
     <span class="min-w-0 flex-1"><span class="block truncate text-sm text-zinc-100">{{.Title}}</span><span class="block truncate text-xs text-zinc-400">{{.Subtitle}}</span></span></a>
   <button type="button" data-q data-q-close data-action="play-ref" data-ref="ytpl:{{.ID}}" class="qbtn" aria-label="Play {{.Title}}" title="Play">{{icon "play" "size-4"}}</button>
+  <button type="button" data-q data-q-close data-action="play-ref" data-ref="ytpl:{{.ID}}" data-shuffle="1" class="qbtn" aria-label="Shuffle {{.Title}}" title="Shuffle play">{{icon "shuffle" "size-4"}}</button>
   <button type="button" data-action="yt-dl-pl" data-ytid="{{.ID}}" class="qbtn mr-2" aria-label="Download playlist {{.Title}}" title="Download playlist to library">{{icon "download" "size-4"}}</button>
 </div>{{end}}{{end}}
 {{else}}<p class="px-4 py-8 text-center text-sm text-zinc-500">YouTube has nothing for “{{.Q}}”.</p>{{end}}{{end}}
