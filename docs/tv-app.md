@@ -42,9 +42,32 @@ No password is ever typed on the TV.
 - A video switch for songs that have a YouTube video, at 480p, 720p or 1080p. The TV streams from YouTube itself.
 - Appears in the cast list of the YouTube and YouTube Music apps (can be turned off in Settings).
 - Remote keys for play, pause, next and previous work on every screen.
+- A MilkDrop visualizer for audio mode (see below).
+
+- A QR code on the setup screen and in Settings: scan it with your phone's camera to open the TV's settings page.
+
+## Visualizer
+
+Turn on **Visualizer** in Settings, or on the TV's settings page in a browser (`http://<tv address>:8585`). In audio
+mode, while the TV is the device playing, MilkDrop pictures move with the music where the cover was. **Full screen**
+shows them over the whole screen, with the same clock, song details and next-song card as full-screen video.
+**Full-screen visualizer** makes every song that starts open it there.
+
+In full screen: up and down change the picture, left and right change the song, OK plays and pauses, Back returns.
+
+The engine is [projectM](https://github.com/projectM-visualizer/projectm). **Visualizer presets** chooses the pack:
+Classic (124 MilkDrop presets, the default) or Full (277, some heavier). A new preset comes with each song and every 45
+seconds. **Frame rate** shows the frames a second, and the milliseconds of work for each, in a corner, to see how the
+TV copes. It is set for TV boxes: a 960x540 picture that the display scales up,
+a 32x24 mesh, 30 frames a second, and cuts instead of blends between presets. It takes the sound from the app's own
+player, so it needs no microphone permission and moves the same at any volume. The visualizer is there on ARM TVs
+(nearly all of them); on others the setting says it is not available.
 
 ## Build from source
 
 ```bash
 cd tv && ./gradlew assembleDebug
 ```
+
+The visualizer's native library is committed under `tv/app/src/main/jniLibs`, so the build needs no NDK. To rebuild it,
+for another projectM version or a change to `tv/native/viz.cpp`, install the NDK (r27) and run `tv/native/build.sh`.

@@ -46,6 +46,20 @@ class LanServerTest {
             // A page made for somebody else changes nothing of this account's.
             post(it.address + "/", "name=x&account=bob&fade=3")
             assertEquals(null, saved!!.account)
+
+            // The visualizer's two boxes.
+            assertTrue("name=\"viz\"" in page && "name=\"vizFull\"" in page)
+            post(it.address + "/", "name=x&viz=on&vizFull=on", origin = it.address)
+            assertTrue(saved!!.viz && saved!!.vizFull)
+            post(it.address + "/", "name=x&viz=on", origin = it.address)
+            assertTrue(saved!!.viz && !saved!!.vizFull)
+            assertTrue("<option value=\"full\">Full (277)</option>" in page)
+            post(it.address + "/", "name=x&vizPack=full&vizFps=on", origin = it.address)
+            assertEquals("full", saved!!.vizPack)
+            assertTrue(saved!!.vizFps)
+            // An unknown pack keeps the one set.
+            post(it.address + "/", "name=x&vizPack=nope", origin = it.address)
+            assertEquals("classic", saved!!.vizPack)
         }
     }
 }

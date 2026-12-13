@@ -14,6 +14,8 @@
 - Search results have actions on the web, phone and TV: play now, shuffle, play next, add to queue, and download for YouTube songs and playlists.
 - Favorite playlists on the web, phone and TV: Home shows your playlists as Favorites (the default when you have some), Added or Last played.
 - Phone: the offline download notification goes away when saving is done.
+- TV: a MilkDrop visualizer (projectM, classic presets) for audio mode, in the player or full screen, with an option to start each song in it, a choice of two preset packs (classic 124, full 277), and an optional frame-rate readout.
+- TV: a QR code on the setup screen and in Settings opens the TV's settings page on your phone.
 
 ## 1.0.1-beta
 

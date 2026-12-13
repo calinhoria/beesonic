@@ -110,7 +110,10 @@ fun SetupHelp(address: String?) {
         return
     }
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text("Settings from a browser on your network:", color = Dim, fontSize = 12.sp)
+        // A phone's camera opens the settings page from the code, with nothing to type.
+        QrCode(address, Modifier.size(150.dp).clip(RoundedCornerShape(8.dp)))
+        Spacer(Modifier.height(8.dp))
+        Text("Scan with your phone, or open in a browser on your network:", color = Dim, fontSize = 12.sp)
         Text(address, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
     }
 }
@@ -154,6 +157,10 @@ fun SettingsScreen(
     videoHeight: Int, onVideoHeight: (Int) -> Unit,
     fullStart: Boolean, onFullStart: (Boolean) -> Unit,
     cast: Boolean, onCast: (Boolean) -> Unit,
+    viz: Boolean, onViz: (Boolean) -> Unit,
+    vizFull: Boolean, onVizFull: (Boolean) -> Unit,
+    vizPack: com.beesonic.tv.viz.PresetPack, onVizPack: (com.beesonic.tv.viz.PresetPack) -> Unit,
+    vizFps: Boolean, onVizFps: (Boolean) -> Unit,
     setup: @Composable () -> Unit, onLeave: () -> Unit,
 ) {
     Row(Modifier.fillMaxSize().padding(horizontal = 48.dp, vertical = 16.dp), horizontalArrangement = Arrangement.spacedBy(48.dp)) {
@@ -176,6 +183,29 @@ fun SettingsScreen(
             Pill(if (fullStart) "Full-screen video: on" else "Full-screen video: off", Modifier.remembered("settings", "fullstart"), active = fullStart) { onFullStart(!fullStart) }
             Text("Each song that starts shows its video over the whole screen. Back shows the player until the next one.", color = Dim, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
             Spacer(Modifier.height(12.dp))
+            if (com.beesonic.tv.viz.Milkdrop.available) {
+                Pill(if (viz) "Visualizer: on" else "Visualizer: off", Modifier.remembered("settings", "viz"), active = viz) { onViz(!viz) }
+                Text("In audio mode, MilkDrop pictures move with the music in the cover's place. Up and down change the picture in full screen.", color = Dim, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
+                Spacer(Modifier.height(12.dp))
+                if (viz) {
+                    Pill(if (vizFull) "Full-screen visualizer: on" else "Full-screen visualizer: off", Modifier.remembered("settings", "vizfull"), active = vizFull) { onVizFull(!vizFull) }
+                    Text("In audio mode, each song that starts shows the visualizer over the whole screen.", color = Dim, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
+                    Spacer(Modifier.height(12.dp))
+                    Text("Visualizer presets", color = Dim, fontSize = 12.sp, modifier = Modifier.padding(bottom = 6.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        for (pack in com.beesonic.tv.viz.PresetPack.entries) {
+                            Pill(pack.label, Modifier.remembered("settings", "vizpack-${pack.key}"), active = pack == vizPack) { onVizPack(pack) }
+                        }
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    Pill(if (vizFps) "Frame rate: shown" else "Frame rate: hidden", Modifier.remembered("settings", "vizfps"), active = vizFps) { onVizFps(!vizFps) }
+                    Text("Frames a second and milliseconds of work for each, in a corner, to see how this TV copes.", color = Dim, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
+                    Spacer(Modifier.height(12.dp))
+                }
+            } else {
+                Text("The visualizer is not available on this TV.", color = Dim, fontSize = 12.sp)
+                Spacer(Modifier.height(12.dp))
+            }
             Pill(if (cast) "YouTube cast: on" else "YouTube cast: off", Modifier.remembered("settings", "cast"), active = cast) { onCast(!cast) }
             Text("Shows this TV in the cast list of the YouTube and YouTube Music apps.", color = Dim, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
             Spacer(Modifier.height(12.dp))

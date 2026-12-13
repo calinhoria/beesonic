@@ -92,12 +92,17 @@ import com.beesonic.tv.playback.Player
 import com.beesonic.tv.playback.Queue
 import com.beesonic.tv.playback.Video
 import com.beesonic.tv.playback.VideoSurface
+import com.beesonic.tv.viz.Milkdrop
+import com.beesonic.tv.viz.MilkdropView
+import com.beesonic.tv.viz.PresetPack
+import androidx.compose.ui.viewinterop.AndroidView
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import kotlinx.coroutines.delay
 
 private const val FULL_INFO_MS = 6000L
+private const val PRESET_NAME_MS = 3000L
 
 /**
  * The full player, laid out like tv-dlna's YouTube mode: colours of the cover behind, the cover (or the video), title
@@ -109,6 +114,11 @@ fun PlayerScreen(
     player: Player, connect: Connect, videoOn: Boolean, onVideoOn: (Boolean) -> Unit,
     /** The picture over the whole screen is wanted; it shows once there is a video to show it. */
     full: Boolean, onFull: (Boolean) -> Unit,
+    /** The MilkDrop visualizer is on: in audio mode it takes the cover's place while this TV plays. */
+    viz: Boolean = false,
+    vizPack: PresetPack = PresetPack.CLASSIC,
+    /** The visualizer's frame rate in a corner, to see how the TV copes. */
+    vizFps: Boolean = false,
 ) {
     val queue by player.queue.collectAsState()
     val devices by connect.devices.collectAsState()
@@ -150,7 +160,10 @@ fun PlayerScreen(
     LaunchedEffect(video) { video?.follow() }
     val coverAlpha by animateFloatAsState(if (video?.moving == true) 0f else 1f, tween(Video.COVER_FADE_MS), label = "cover over video")
 
-    val fullShown = full && video != null && !song.radio
+    // The visualizer hears only this TV's own sound.
+    val withViz = viz && !videoOn && queue.here && visible && Milkdrop.available
+    val vizControl = remember(vizPack, vizFps) { VizControl(vizPack, vizFps) }
+    val fullShown = full && ((video != null && !song.radio) || withViz)
     BackHandler(enabled = fullShown) { onFull(false) }
     val playFocus = remember { FocusRequester() }
     val fullFocus = remember { FocusRequester() }
@@ -161,6 +174,10 @@ fun PlayerScreen(
 
     if (video != null && fullShown) {
         FullVideo(player, video, queue, position, duration, coverAlpha, fullFocus)
+        return
+    }
+    if (withViz && fullShown) {
+        FullVisualizer(player, queue, position, duration, fullFocus, vizControl)
         return
     }
 
@@ -174,7 +191,7 @@ fun PlayerScreen(
             Column(Modifier.weight(1f).fillMaxHeight()) {
                 Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                     AudioVideoToggle(videoOn) { onVideoOn(!videoOn) }
-                    if (video?.moving == true) Pill("Full screen", icon = Icons.Filled.Fullscreen) { onFull(true) }
+                    if (video?.moving == true || withViz) Pill("Full screen", icon = Icons.Filled.Fullscreen) { onFull(true) }
                     Spacer(Modifier.weight(1f))
                     if (!queue.here) Pill("Play here", icon = Icons.Filled.Tv) { player.playHere() }
                     Pill("Devices", icon = Icons.Filled.Devices, active = showDevices) { showDevices = !showDevices }
@@ -183,6 +200,7 @@ fun PlayerScreen(
                 Box(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(Color.White.copy(alpha = 0.08f))) {
                     StillCover(song.cover, Modifier.fillMaxSize())
                     video?.let { VideoSurface(it, Modifier.fillMaxSize()) }
+                    if (withViz) MilkdropVisualizer(player, queue.playing, queue.index, vizControl, Modifier.fillMaxSize())
                     // The picture's surface is not drawn by this window, so the cover that fades away over it is in a window of
                     // its own. It is there, with its image loaded, before the surface appears: made at that moment it
                     // would still be empty, and the picture would cut in instead of fading.
@@ -337,9 +355,56 @@ private fun Clock(size: Int, shadow: Shadow? = null) {
 /** The temperature outside, shown beside every clock; null while it is not known. */
 val LocalTemperature = compositionLocalOf<Int?> { null }
 
-/** The picture over the whole screen. OK plays and pauses, left and right change the song, Back returns. */
+/** The video over the whole screen. OK plays and pauses, left and right change the song, Back returns. */
 @Composable
 private fun FullVideo(player: Player, video: Video, queue: Queue, position: Long, duration: Long, coverAlpha: Float, focus: FocusRequester) {
+    val song = queue.current ?: return
+    FullScreen(player, queue, position, duration, focus, coverAlpha) {
+        StillCover(song.cover, Modifier.fillMaxSize())
+        VideoSurface(video, Modifier.fillMaxSize())
+    }
+}
+
+/** The visualizer over the whole screen, with the full-screen video's controls; up and down change the preset. */
+@Composable
+private fun FullVisualizer(player: Player, queue: Queue, position: Long, duration: Long, focus: FocusRequester, control: VizControl) {
+    var asked by remember { mutableLongStateOf(0L) }
+    // The preset's name for a moment after the remote changed it.
+    var named by remember { mutableStateOf(false) }
+    LaunchedEffect(asked) {
+        if (asked == 0L) return@LaunchedEffect
+        named = true
+        delay(PRESET_NAME_MS)
+        named = false
+    }
+    FullScreen(
+        player, queue, position, duration, focus, coverAlpha = 0f, note = control.preset.takeIf { named },
+        keys = { key ->
+            when (key) {
+                Key.DirectionUp -> { control.next(); asked = System.currentTimeMillis(); true }
+                Key.DirectionDown -> { control.previous(); asked = System.currentTimeMillis(); true }
+                else -> false
+            }
+        },
+    ) {
+        MilkdropVisualizer(player, queue.playing, queue.index, control, Modifier.fillMaxSize())
+    }
+}
+
+/**
+ * A picture over the whole screen, with the song's details over it that hide after a while: the clock, the next song,
+ * title, artist and progress. OK plays and pauses, left and right change the song, [keys] has the other keys first.
+ */
+@Composable
+private fun FullScreen(
+    player: Player, queue: Queue, position: Long, duration: Long, focus: FocusRequester,
+    /** The cover over the picture, until the picture moves. */
+    coverAlpha: Float,
+    /** A line shown at the top for a moment, such as the preset's name. */
+    note: String? = null,
+    keys: (Key) -> Boolean = { false },
+    picture: @Composable () -> Unit,
+) {
     val song = queue.current ?: return
     var lastKey by remember { mutableLongStateOf(0L) }
     var infoShown by remember { mutableStateOf(true) }
@@ -356,14 +421,11 @@ private fun FullVideo(player: Player, video: Video, queue: Queue, position: Long
                 when (it.key) {
                     Key.DirectionLeft -> { if (it.type == KeyEventType.KeyDown) player.previous(); true }
                     Key.DirectionRight -> { if (it.type == KeyEventType.KeyDown) player.next(); true }
-                    else -> false
+                    else -> if (it.type == KeyEventType.KeyDown) keys(it.key) else false
                 }
             }
             .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) { player.toggle() },
-    ) {
-        StillCover(song.cover, Modifier.fillMaxSize())
-        VideoSurface(video, Modifier.fillMaxSize())
-    }
+    ) { picture() }
     val alpha by animateFloatAsState(if (infoShown) 1f else 0f, tween(400), label = "full info")
     val shadow = Shadow(Color.Black.copy(alpha = 0.8f), Offset(0f, 2f), blurRadius = 8f)
     ScreenOverlay {
@@ -371,6 +433,11 @@ private fun FullVideo(player: Player, video: Video, queue: Queue, position: Long
             // The cover until the next song's picture moves.
             if (coverAlpha > 0f) StillCover(song.cover, Modifier.fillMaxSize().graphicsLayer { this.alpha = coverAlpha })
             Box(Modifier.align(Alignment.TopEnd).padding(top = 28.dp, end = 48.dp)) { Clock(22, shadow) }
+            if (note != null) Text(
+                note, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                style = TextStyle(color = Color.White, shadow = shadow),
+                modifier = Modifier.align(Alignment.TopStart).fillMaxWidth(0.6f).padding(start = 48.dp, top = 32.dp),
+            )
             // With the rest hidden, only who and what is playing stays, quietly.
             Text(
                 listOf(song.artist, song.title).filter { it.isNotBlank() }.joinToString("  ·  "), fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -378,21 +445,73 @@ private fun FullVideo(player: Player, video: Video, queue: Queue, position: Long
                 modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth(0.6f).padding(start = 48.dp, bottom = 24.dp).graphicsLayer { this.alpha = 1f - alpha },
             )
             Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(start = 48.dp, end = 48.dp, bottom = 32.dp)) {
-            // The next song's card shows when it is due, whether or not the rest is hidden.
-            UpNext(queue, position, duration, Modifier.align(Alignment.End).padding(bottom = 12.dp))
-            Column(Modifier.graphicsLayer { this.alpha = alpha }) {
-                Text(song.title, fontSize = 20.sp, fontWeight = FontWeight.Bold, style = TextStyle(color = Color.White, shadow = shadow), maxLines = 1)
-                Text(song.artist, fontSize = 14.sp, style = TextStyle(color = Color.White.copy(alpha = 0.85f), shadow = shadow), maxLines = 1)
-                Spacer(Modifier.height(10.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Line(position, duration, Modifier.weight(1f).height(2.dp))
-                    Spacer(Modifier.width(14.dp))
-                    Text("${clock(position)} / ${clock(duration)}", fontSize = 12.sp, style = TextStyle(color = Color.White, shadow = shadow))
+                // The next song's card shows when it is due, whether or not the rest is hidden.
+                UpNext(queue, position, duration, Modifier.align(Alignment.End).padding(bottom = 12.dp))
+                Column(Modifier.graphicsLayer { this.alpha = alpha }) {
+                    Text(song.title, fontSize = 20.sp, fontWeight = FontWeight.Bold, style = TextStyle(color = Color.White, shadow = shadow), maxLines = 1)
+                    Text(song.artist, fontSize = 14.sp, style = TextStyle(color = Color.White.copy(alpha = 0.85f), shadow = shadow), maxLines = 1)
+                    Spacer(Modifier.height(10.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Line(position, duration, Modifier.weight(1f).height(2.dp))
+                        Spacer(Modifier.width(14.dp))
+                        Text(if (song.radio) "LIVE" else "${clock(position)} / ${clock(duration)}", fontSize = 12.sp, style = TextStyle(color = Color.White, shadow = shadow))
+                    }
                 }
-            }
             }
         }
     }
+}
+
+/** What the screen asks of the visualizer: other presets. The preset showing is [preset]. */
+class VizControl(val pack: PresetPack, val showFps: Boolean) {
+    internal var view: MilkdropView? = null
+    var preset by mutableStateOf("")
+        internal set
+    /** Frames in the last second and milliseconds of work for each; shown when [showFps]. */
+    var stats by mutableStateOf<Pair<Float, Float>?>(null)
+        internal set
+    fun next() { view?.nextPreset() }
+    fun previous() { view?.previousPreset() }
+}
+
+/**
+ * The frame rate over the visualizer. The surface is not drawn by this window, so the badge is in a window of its own,
+ * in the bottom right corner of the screen.
+ */
+@Composable
+private fun FpsBadge(fps: Float, ms: Float) {
+    ScreenOverlay {
+        Box(Modifier.fillMaxSize()) {
+            Text(
+                "%.0f fps · %.1f ms".format(fps, ms), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium,
+                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 48.dp, bottom = 6.dp)
+                    .clip(RoundedCornerShape(6.dp)).background(Color.Black.copy(alpha = 0.6f)).padding(horizontal = 8.dp, vertical = 3.dp),
+            )
+        }
+    }
+}
+
+/** The MilkDrop visualizer on the sound this TV makes; a new preset with each new song. */
+@Composable
+private fun MilkdropVisualizer(player: Player, playing: Boolean, song: Int, control: VizControl, modifier: Modifier) {
+    // Another pack is another view: the pack is read when it is made.
+    key(control) {
+        AndroidView(
+            factory = { context ->
+                MilkdropView(context, { player.tap }, control.pack, { control.preset = it }, { fps, ms -> if (control.showFps) control.stats = fps to ms })
+                    .also { control.view = it; it.start() }
+            },
+            update = { it.playing = playing },
+            onRelease = { view ->
+                view.release()
+                if (control.view === view) control.view = null
+            },
+            modifier = modifier,
+        )
+    }
+    if (control.showFps) control.stats?.let { (fps, ms) -> FpsBadge(fps, ms) }
+    var seen by remember { mutableStateOf(song) }
+    LaunchedEffect(song) { if (song != seen) { seen = song; control.next() } }
 }
 
 /**

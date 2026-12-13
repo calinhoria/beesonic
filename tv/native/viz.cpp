@@ -1,0 +1,99 @@
+// The MilkDrop visualizer's bridge: one projectM instance per view, driven from that view's GL thread only.
+// Every call below runs on that thread, so no locking is needed; nothing here is global.
+
+#include <android/log.h>
+#include <jni.h>
+
+#include <string>
+
+#include <projectM-4/projectM.h>
+
+#define TAG "BeeSonicViz"
+
+namespace {
+
+struct Engine {
+    projectm_handle pm = nullptr;
+    /** Set by projectM's callback, which runs inside projectm_load_preset_data. */
+    bool failed = false;
+    std::string why;
+};
+
+void onFailed(const char *, const char *message, void *data) {
+    auto *e = static_cast<Engine *>(data);
+    e->failed = true;
+    e->why = message ? message : "";
+}
+
+Engine *engine(jlong h) { return reinterpret_cast<Engine *>(h); }
+
+} // namespace
+
+extern "C" {
+
+/** A new engine in the GL context current on this thread; 0 when projectM could not start (no GLES 3). */
+JNIEXPORT jlong JNICALL Java_com_beesonic_tv_viz_Milkdrop_nativeCreate(
+        JNIEnv *, jclass, jint width, jint height, jint meshW, jint meshH, jint fps) {
+    projectm_handle pm = projectm_create();
+    if (!pm) {
+        __android_log_print(ANDROID_LOG_ERROR, TAG, "projectm_create failed");
+        return 0;
+    }
+    auto *e = new Engine();
+    e->pm = pm;
+    projectm_set_window_size(pm, width, height);
+    projectm_set_mesh_size(pm, meshW, meshH);
+    projectm_set_fps(pm, fps);
+    projectm_set_aspect_correction(pm, true);
+    // The app chooses the presets; projectM never switches on its own, and a change is a cut, never a blend that
+    // renders two presets at once.
+    projectm_set_preset_locked(pm, true);
+    projectm_set_hard_cut_enabled(pm, false);
+    projectm_set_soft_cut_duration(pm, 0.0);
+    projectm_set_preset_duration(pm, 86400.0);
+    projectm_set_preset_switch_failed_event_callback(pm, onFailed, e);
+    return reinterpret_cast<jlong>(e);
+}
+
+/** Frees the engine. Its GL objects go too, so call it with the engine's context (or a fresh one, which has none). */
+JNIEXPORT void JNICALL Java_com_beesonic_tv_viz_Milkdrop_nativeDestroy(JNIEnv *, jclass, jlong h) {
+    Engine *e = engine(h);
+    if (!e) return;
+    projectm_destroy(e->pm);
+    delete e;
+}
+
+JNIEXPORT void JNICALL Java_com_beesonic_tv_viz_Milkdrop_nativeResize(JNIEnv *, jclass, jlong h, jint width, jint height) {
+    Engine *e = engine(h);
+    if (e && width > 0 && height > 0) projectm_set_window_size(e->pm, width, height);
+}
+
+JNIEXPORT void JNICALL Java_com_beesonic_tv_viz_Milkdrop_nativeRender(JNIEnv *, jclass, jlong h) {
+    Engine *e = engine(h);
+    if (e) projectm_opengl_render_frame(e->pm);
+}
+
+/** [frames] stereo frames, LRLR, -1..1. The array is only read: JNI_ABORT spares the copy back. */
+JNIEXPORT void JNICALL Java_com_beesonic_tv_viz_Milkdrop_nativeAddPcm(JNIEnv *env, jclass, jlong h, jfloatArray pcm, jint frames) {
+    Engine *e = engine(h);
+    if (!e || frames <= 0) return;
+    auto *data = static_cast<jfloat *>(env->GetPrimitiveArrayCritical(pcm, nullptr));
+    if (!data) return;
+    projectm_pcm_add_float(e->pm, data, static_cast<unsigned int>(frames), PROJECTM_STEREO);
+    env->ReleasePrimitiveArrayCritical(pcm, data, JNI_ABORT);
+}
+
+/** Switches to the preset in [text] (a .milk file's contents); false, with the old one still showing, when it is broken. */
+JNIEXPORT jboolean JNICALL Java_com_beesonic_tv_viz_Milkdrop_nativeLoad(JNIEnv *env, jclass, jlong h, jstring text) {
+    Engine *e = engine(h);
+    if (!e) return JNI_FALSE;
+    const char *data = env->GetStringUTFChars(text, nullptr);
+    if (!data) return JNI_FALSE;
+    e->failed = false;
+    projectm_load_preset_data(e->pm, data, false);
+    env->ReleaseStringUTFChars(text, data);
+    if (e->failed) __android_log_print(ANDROID_LOG_WARN, TAG, "preset refused: %s", e->why.c_str());
+    return e->failed ? JNI_FALSE : JNI_TRUE;
+}
+
+} // extern "C"

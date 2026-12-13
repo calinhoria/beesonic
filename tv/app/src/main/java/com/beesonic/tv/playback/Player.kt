@@ -6,7 +6,11 @@ import android.util.Log
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player as MediaPlayer
+import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.audio.AudioSink
+import androidx.media3.exoplayer.audio.DefaultAudioSink
+import androidx.media3.exoplayer.audio.TeeAudioProcessor
 import com.beesonic.tv.data.Api
 import com.beesonic.tv.data.ApiException
 import com.beesonic.tv.data.Connect
@@ -25,6 +29,19 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
+/** A player whose sound also goes to [tap], before the volume: the visualizer moves the same at any volume. */
+private fun tapped(context: Context, tap: AudioTap): ExoPlayer {
+    val renderers = object : DefaultRenderersFactory(context) {
+        override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioTrackPlaybackParams: Boolean): AudioSink =
+            DefaultAudioSink.Builder(context)
+                .setEnableFloatOutput(enableFloatOutput)
+                .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
+                .setAudioProcessors(arrayOf(TeeAudioProcessor(tap)))
+                .build()
+    }
+    return ExoPlayer.Builder(context, renderers).build()
+}
 
 /** The shared queue as the screens show it. */
 data class Queue(
@@ -59,11 +76,15 @@ data class Queue(
 class Player(context: Context, private val api: () -> Api, private val connect: Connect) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val system = context.getSystemService(AudioManager::class.java)
-    private val first = ExoPlayer.Builder(context).build()
-    private val second = ExoPlayer.Builder(context).build()
+    private val firstTap = AudioTap()
+    private val secondTap = AudioTap()
+    private val first = tapped(context, firstTap)
+    private val second = tapped(context, secondTap)
     private val fader = Crossfade(scope, first, second, ::gain) { publish(); connect.state.value?.let(::prepareNext) }
     /** The player being heard; the two swap at each crossfade. */
     val audio: ExoPlayer get() = fader.current
+    /** The sound of the player being heard, for the visualizer. Each player has its own, so a fade never mixes them up. */
+    val tap: AudioTap get() = if (fader.current === first) firstTap else secondTap
     /** The song whose end the server was already told about, to fade out of it. */
     private var asked = 0L
     private var preparing: Job? = null

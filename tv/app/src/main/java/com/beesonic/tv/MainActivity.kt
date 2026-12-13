@@ -64,6 +64,7 @@ import com.beesonic.tv.ui.HomeScreen
 import com.beesonic.tv.ui.LocalTemperature
 import com.beesonic.tv.ui.Pill
 import com.beesonic.tv.ui.PlayerScreen
+import com.beesonic.tv.viz.PresetPack
 import com.beesonic.tv.ui.NowPlayingPill
 import com.beesonic.tv.ui.PlaylistsScreen
 import com.beesonic.tv.ui.SearchActions
@@ -106,6 +107,12 @@ class MainActivity : ComponentActivity() {
     // Here, not in the screen, because the settings page changes them too.
     private var videoHeight by mutableStateOf(720)
     private var fullStart by mutableStateOf(false)
+    /** The MilkDrop visualizer in audio mode, and whether each song starts it over the whole screen. */
+    private var viz by mutableStateOf(false)
+    private var vizFull by mutableStateOf(false)
+    /** Which preset pack the visualizer plays, and whether it shows its frame rate. */
+    private var vizPack by mutableStateOf(PresetPack.CLASSIC)
+    private var vizFps by mutableStateOf(false)
     private var castOn by mutableStateOf(true)
     /** Goes up when the home screen's card or the notification asks for the player. */
     private var showPlayer by mutableStateOf(0)
@@ -117,6 +124,10 @@ class MainActivity : ComponentActivity() {
         city = prefs.getString("city", "") ?: ""
         videoHeight = prefs.getInt("videoHeight", 720)
         fullStart = prefs.getBoolean("fullStart", false)
+        viz = prefs.getBoolean("viz", false)
+        vizFull = prefs.getBoolean("vizFull", false)
+        vizPack = PresetPack.of(prefs.getString("vizPack", null))
+        vizFps = prefs.getBoolean("vizFps", false)
         castOn = app.castEnabled
         if (savedInstanceState == null && intent.getBooleanExtra(EXTRA_PLAYING, false)) showPlayer++
         setContent {
@@ -162,6 +173,26 @@ class MainActivity : ComponentActivity() {
         prefs.edit().putBoolean("fullStart", on).apply()
     }
 
+    private fun chooseViz(on: Boolean) {
+        viz = on
+        prefs.edit().putBoolean("viz", on).apply()
+    }
+
+    private fun chooseVizFull(on: Boolean) {
+        vizFull = on
+        prefs.edit().putBoolean("vizFull", on).apply()
+    }
+
+    private fun chooseVizPack(pack: PresetPack) {
+        vizPack = pack
+        prefs.edit().putString("vizPack", pack.key).apply()
+    }
+
+    private fun chooseVizFps(on: Boolean) {
+        vizFps = on
+        prefs.edit().putBoolean("vizFps", on).apply()
+    }
+
     private fun chooseCast(on: Boolean) {
         castOn = on
         app.castEnabled = on
@@ -169,7 +200,7 @@ class MainActivity : ComponentActivity() {
 
     /** What the settings page shows. */
     private fun settings() = TvSettings(
-        deviceName, account.server, city, videoHeight, fullStart, castOn,
+        deviceName, account.server, city, videoHeight, fullStart, castOn, viz = viz, vizFull = vizFull, vizPack = vizPack.key, vizFps = vizFps,
         connect.state.value?.takeIf { !account.guest && app.signedIn }?.let {
             AccountSettings(account.user, it.fade, it.fadeCurve, it.fadeNext, !it.noYoutube, !it.noAutoDownload)
         },
@@ -188,6 +219,10 @@ class MainActivity : ComponentActivity() {
         chooseVideoHeight(wanted.videoHeight)
         chooseFullStart(wanted.fullVideo)
         chooseCast(wanted.cast)
+        chooseViz(wanted.viz)
+        chooseVizFull(wanted.vizFull)
+        chooseVizPack(PresetPack.of(wanted.vizPack))
+        chooseVizFps(wanted.vizFps)
         wanted.account?.let { a ->
             connect.command("fade") { put("sec", a.fade); put("mode", a.curve); put("on", a.fadeNext) }
             connect.command("youtube") { put("on", a.youtube) }
@@ -321,7 +356,7 @@ class MainActivity : ComponentActivity() {
                 videoOn = true
                 prefs.edit().putBoolean("video", true).apply()
                 full = true
-            }
+            } else if (!videoOn && viz && vizFull) full = true
             push(Screen.Playing)
         }
 
@@ -441,7 +476,7 @@ class MainActivity : ComponentActivity() {
                 val sent = now != 0L && now != heard && s?.by != connect.deviceId && there != Screen.Playing
                 // Set to full-screen video, every new song takes the screen again, but not from somebody searching or
                 // looking through lists or settings. A pause is not a new song.
-                val changed = now != 0L && now != song && fullStart && (there == Screen.Playing || there == Screen.Home)
+                val changed = now != 0L && now != song && (fullStart || (!videoOn && viz && vizFull)) && (there == Screen.Playing || there == Screen.Home)
                 if (sent || changed) showStarted()
                 if (now != 0L) song = now
                 heard = now
@@ -507,7 +542,8 @@ class MainActivity : ComponentActivity() {
                     Screen.Settings -> SettingsScreen(deviceName, city, account, connected, fade, { connect.command("fade") { put("on", it) } },
                         // A guest's settings would be every unpicked TV's, so it has none.
                         shared?.takeIf { !guest }?.let { !it.noYoutube }, { connect.command("youtube") { put("on", it) } },
-                        videoHeight, ::chooseVideoHeight, fullStart, ::chooseFullStart, castOn, ::chooseCast, setup) { app.leaveAccount() }
+                        videoHeight, ::chooseVideoHeight, fullStart, ::chooseFullStart, castOn, ::chooseCast,
+                        viz, ::chooseViz, vizFull, ::chooseVizFull, vizPack, ::chooseVizPack, vizFps, ::chooseVizFps, setup) { app.leaveAccount() }
                     is Screen.Artist -> {
                         LaunchedEffect(screen.key) { try { albums[screen.key] = client.artistAlbums(screen.card.id) } catch (e: Exception) { failure(e) } }
                         PlaylistsScreen(albums[screen.key], ::open)
@@ -546,7 +582,7 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                     }
-                    Screen.Playing -> PlayerScreen(player, connect, videoOn, { videoOn = it; prefs.edit().putBoolean("video", it).apply() }, full) { full = it }
+                    Screen.Playing -> PlayerScreen(player, connect, videoOn, { videoOn = it; prefs.edit().putBoolean("video", it).apply() }, full, { full = it }, viz, vizPack, vizFps)
                 }
             }
         }

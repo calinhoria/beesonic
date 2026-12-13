@@ -19,6 +19,10 @@ import kotlinx.coroutines.sync.withLock
 data class TvSettings(
     val name: String, val server: String, val city: String = "",
     val videoHeight: Int = 720, val fullVideo: Boolean = false, val cast: Boolean = true,
+    /** The MilkDrop visualizer in audio mode, and whether each song starts it over the whole screen. */
+    val viz: Boolean = false, val vizFull: Boolean = false,
+    /** The visualizer's preset pack ("classic" or "full"), and whether it shows its frame rate. */
+    val vizPack: String = "classic", val vizFps: Boolean = false,
     /** The settings of the account the TV plays for; null for a guest, or while the server has not said. */
     val account: AccountSettings? = null,
     /** Asked for: the account leaves this TV. */
@@ -31,6 +35,7 @@ data class AccountSettings(val user: String, val fade: Int, val curve: String, v
 private const val PORT = 8585
 private const val MAX_BODY = 16 * 1024
 private val HEIGHTS = listOf(480, 720, 1080)
+private val VIZ_PACKS = com.beesonic.tv.viz.PresetPack.entries.map { it.key to it.label }
 private val CURVES = listOf("equal_power" to "Equal power", "linear" to "Linear", "logarithmic" to "Logarithmic", "exponential" to "Exponential", "s_curve" to "S-curve")
 /** An address or a name on the home network: a page on the internet reaching this TV through its own name is refused. */
 private val HOME_NAME = Regex("(\\d{1,3}(\\.\\d{1,3}){3}|[A-Za-z0-9-]+(\\.local|\\.lan|\\.home)?)(:\\d+)?")
@@ -107,6 +112,10 @@ class LanServer private constructor(
         videoHeight = form["height"]?.toIntOrNull()?.takeIf { it in HEIGHTS } ?: now.videoHeight,
         fullVideo = "full" in form,
         cast = "cast" in form,
+        viz = "viz" in form,
+        vizFull = "vizFull" in form,
+        vizPack = form["vizPack"]?.takeIf { p -> VIZ_PACKS.any { it.first == p } } ?: now.vizPack,
+        vizFps = "vizFps" in form,
         // Only for the account the page was made for: another may have taken the TV since.
         account = now.account?.takeIf { it.user == form["account"] }?.let { a ->
             a.copy(
@@ -176,6 +185,10 @@ ${field("City for the temperature", "city", s.city, "maxlength=\"64\" placeholde
 <h2>VIDEO AND CASTING</h2>${choice("YouTube video, at most", "height", s.videoHeight, HEIGHTS.map { it to "${it}p" })}
 ${check("Full-screen video when a song starts or changes", "full", s.fullVideo)}
 ${check("Show this TV in the YouTube cast list", "cast", s.cast)}
+<h2>VISUALIZER</h2>${check("MilkDrop visualizer in audio mode", "viz", s.viz)}
+${check("Full-screen visualizer when a song starts or changes", "vizFull", s.vizFull)}
+${choice("Presets", "vizPack", s.vizPack, VIZ_PACKS)}
+${check("Show the frame rate", "vizFps", s.vizFps)}
 ${accountFields(s.account)}
 <button>Save</button>${s.account?.let { "<button class=\"quiet\" name=\"leave\" value=\"1\">Disconnect ${escape(it.user)} from this TV</button>" }.orEmpty()}</form></body></html>"""
 
