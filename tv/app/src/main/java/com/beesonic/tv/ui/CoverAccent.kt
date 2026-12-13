@@ -13,6 +13,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.graphics.ColorUtils
 import androidx.palette.graphics.Palette
@@ -46,6 +47,23 @@ fun rememberCoverColors(url: String?): CoverColors {
 /** The highlight colour of a cover alone. */
 @Composable
 fun rememberCoverAccent(url: String?): State<Color> = rememberCoverColors(url).accent
+
+/** A cover's accent and deep colours as ARGB, for the visualizer; null when it has no colour of its own. */
+fun coverColors(bitmap: Bitmap): Pair<Int, Int>? = pick(bitmap)?.let { it.accent.toArgb() to it.deep.toArgb() }
+
+/**
+ * The cover's main colours, most used first, made bright enough to glow on a dark picture: for the lyric videos' wave.
+ * Empty when the cover has no colour to speak of.
+ */
+fun coverSwatches(bitmap: Bitmap): List<Palette.Swatch> {
+    val palette = Palette.from(bitmap).generate()
+    return listOfNotNull(palette.vibrantSwatch, palette.lightVibrantSwatch, palette.mutedSwatch, palette.darkVibrantSwatch, palette.dominantSwatch)
+        .distinctBy { it.rgb }
+        .sortedByDescending { it.population }
+}
+
+fun coverPalette(swatches: List<Palette.Swatch>): List<Int> =
+    swatches.take(4).map { shade(it.hsl, 0.45f, 1f, 0.55f, 0.68f).toArgb() }
 
 /** The picture comes through the image loader, so a cover that is on screen is not downloaded again. */
 private suspend fun pickColors(context: Context, url: String?): Picked? {

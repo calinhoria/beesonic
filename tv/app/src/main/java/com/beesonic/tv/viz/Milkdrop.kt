@@ -27,6 +27,10 @@ object Milkdrop {
     @JvmStatic external fun nativeRender(handle: Long)
     @JvmStatic external fun nativeAddPcm(handle: Long, pcm: FloatArray, frames: Int)
     @JvmStatic external fun nativeLoad(handle: Long, text: String): Boolean
+    /** Song image [name] for presets' sampler_<name>: RGBA rows from the top, in a direct buffer. Keep one size per name. */
+    @JvmStatic external fun nativeSetTexture(handle: Long, name: String, width: Int, height: Int, rgba: java.nio.ByteBuffer)
+    /** Song values for presets, song1 to song16. */
+    @JvmStatic external fun nativeSetVars(handle: Long, values: FloatArray, count: Int)
 }
 
 /**
@@ -83,29 +87,68 @@ class PresetBag(private val size: Int, private val random: Random = Random.Defau
     }
 }
 
-/** The preset packs, by the name the settings keep: their folder in the app's assets, and what the settings call them. */
-enum class PresetPack(val key: String, val folder: String, val label: String) {
-    CLASSIC("classic", "milkdrop", "Classic (124)"),
-    FULL("full", "milkdrop-full", "Full (277)");
+/** The folder of the presets made from the song playing: its cover, title and lyrics. */
+const val SONG_FOLDER = "milkdrop-song"
+
+/**
+ * The preset packs, by the name the settings keep: their folders in the app's assets, taken in turn, and what the
+ * settings call them.
+ */
+enum class PresetPack(val key: String, val folders: List<String>, val label: String) {
+    CLASSIC("classic", listOf("milkdrop"), "Classic (124)"),
+    FULL("full", listOf("milkdrop-full"), "Full (277)"),
+    /** Made from the song playing, like a lyric video: its cover, title and timed lyrics. */
+    SONG("song", listOf(SONG_FOLDER), "Lyric videos");
+
+    /** It shows the song's cover, title and lyrics, so they have to be made for it. */
+    val usesSong: Boolean get() = SONG_FOLDER in folders
 
     companion object {
         fun of(key: String?) = entries.firstOrNull { it.key == key } ?: CLASSIC
     }
 }
 
-/** The .milk files of a pack, read once: names and contents (half a megabyte for the classic pack, 2.8 for the full one). */
+/** The .milk files of a folder, read once: names and contents (half a megabyte for the classic pack, 2.8 for the full one). */
 object Presets {
-    private val loaded = HashMap<PresetPack, List<Pair<String, String>>>()
+    private val loaded = HashMap<String, List<Pair<String, String>>>()
 
-    fun of(context: Context, pack: PresetPack): List<Pair<String, String>> = synchronized(this) {
-        loaded.getOrPut(pack) {
+    fun of(context: Context, folder: String): List<Pair<String, String>> = synchronized(this) {
+        loaded.getOrPut(folder) {
             runCatching {
                 val assets = context.assets
-                assets.list(pack.folder).orEmpty().filter { it.endsWith(".milk", ignoreCase = true) }.sorted().map { file ->
-                    file.removeSuffix(".milk") to assets.open("${pack.folder}/$file").use { String(it.readBytes()) }
+                assets.list(folder).orEmpty().filter { it.endsWith(".milk", ignoreCase = true) }.sorted().map { file ->
+                    file.removeSuffix(".milk") to assets.open("$folder/$file").use { String(it.readBytes()) }
                 }
             }.getOrElse { Log.w(TAG, "presets: ${it.message}"); emptyList() }
         }
+    }
+}
+
+/**
+ * Which preset comes next when a pack has several folders: the folders in turn, each one's presets from its own
+ * [PresetBag]. A folder with nothing in it is passed over.
+ */
+class PresetRotation(sizes: List<Int>, random: Random = Random.Default) {
+    private val bags = sizes.map { PresetBag(it, random) }
+    private val usable = sizes.indices.filter { sizes[it] > 0 }
+    private var turn = 0
+    private val shown = ArrayList<Pair<Int, Int>>()
+
+    /** The folder and the preset in it; null when the pack is empty. */
+    fun next(): Pair<Int, Int>? {
+        if (usable.isEmpty()) return null
+        val folder = usable[turn % usable.size]
+        turn++
+        return (folder to bags[folder].next()).also { shown.add(it) }
+    }
+
+    /** The one shown before the current; the current one when there is none. */
+    fun previous(): Pair<Int, Int>? {
+        if (shown.size >= 2) {
+            shown.removeAt(shown.lastIndex)
+            turn = maxOf(0, turn - 1)
+        }
+        return shown.lastOrNull()
     }
 }
 
@@ -114,6 +157,9 @@ object Presets {
  * [VizConfig.FPS] by the display's clock, not drawn continuously. Every new GL context gets a new engine: the old one's
  * GL objects went with the old context.
  */
+/** Whether [pack]'s preset changes every [VizConfig.PRESET_SECONDS] too, not only with the song. */
+fun switchesOnTimer(pack: PresetPack) = !pack.usesSong
+
 class MilkdropView(
     context: Context,
     /** The sound being heard; read on the GL thread. */
@@ -126,8 +172,14 @@ class MilkdropView(
 ) : GLSurfaceView(context) {
     /** Set from the main thread (the player can only be asked there). False while paused: projectM then hears silence. */
     @Volatile var playing = false
-    private val presets = Presets.of(context, pack)
-    private val bag = PresetBag(presets.size)
+    /** The song as presets see it (song1 to song16), set on the main thread; null until there is one. */
+    @Volatile var clock: SongClock? = null
+    /** Lyric videos change only with the song; the others also every [VizConfig.PRESET_SECONDS]. */
+    private val onTimer = switchesOnTimer(pack)
+    private val folders = pack.folders.map { Presets.of(context, it) }
+    private val rotation = PresetRotation(folders.map { it.size })
+    /** The song images the engine has, by name; sent again to each new engine. */
+    private val images = java.util.concurrent.ConcurrentHashMap<String, SongImage>()
     private val renderer = Renderer()
     private var running = false
     private var lastFrame = 0L
@@ -172,9 +224,24 @@ class MilkdropView(
         onPause()
     }
 
-    fun nextPreset() = queueEvent { renderer.show(bag.next(), forward = true) }
+    fun nextPreset() = queueEvent { renderer.show(rotation.next()) }
 
-    fun previousPreset() = queueEvent { renderer.show(bag.previous(), forward = false) }
+    fun previousPreset() = queueEvent { renderer.show(rotation.previous()) }
+
+    /** Whether the image [name] has been given, and not as a blank. */
+    fun hasImage(name: String) = images[name]?.blank == false
+
+    /** Gives presets a new song image (sampler_<name>); a loaded preset shows it from the next frame. */
+    fun setImage(image: SongImage) {
+        // The line before must be there when a preset loads, or the preset gets projectM's placeholder in its place,
+        // which shows as a box while a line fades: a blank one until there is a line before.
+        if (image.name == LYRIC && !images.containsKey(LYRIC_OLD)) {
+            val blank = java.nio.ByteBuffer.allocateDirect(image.width * image.height * 4).order(java.nio.ByteOrder.nativeOrder())
+            SongImage(LYRIC_OLD, image.width, image.height, blank, blank = true).let { images[it.name] = it; queueEvent { renderer.upload(it) } }
+        }
+        images[image.name] = image
+        queueEvent { renderer.change(image) }
+    }
 
     /**
      * For good. The engine is freed on the GL thread while its context is still there: queued before the pause, which
@@ -210,6 +277,8 @@ class MilkdropView(
         private var width = 0
         private var height = 0
         private var shownAt = 0L
+        private val vars = FloatArray(SONG_VARS)
+        private val smooth = SmoothPosition()
         // Health: on the screen each second when asked for, in the log every ten.
         private var frames = 0
         private var fed = 0
@@ -224,7 +293,10 @@ class MilkdropView(
             destroy()
             engine = Milkdrop.nativeCreate(maxOf(width, 2), maxOf(height, 2), VizConfig.MESH_W, VizConfig.MESH_H, VizConfig.FPS)
             if (engine == 0L) Log.w(TAG, "the engine did not start")
-            show(bag.next(), forward = true)
+            // Before any preset: a preset finds its images when it loads, and keeps what it found.
+            images.values.forEach(::upload)
+            lyricNow = images[LYRIC]
+            show(rotation.next())
         }
 
         override fun onSurfaceChanged(gl: GL10?, w: Int, h: Int) {
@@ -236,7 +308,11 @@ class MilkdropView(
         override fun onDrawFrame(gl: GL10?) {
             if (engine == 0L) return
             val began = System.nanoTime()
-            if (SystemClock.elapsedRealtime() - shownAt > VizConfig.PRESET_SECONDS * 1000L) show(bag.next(), forward = true)
+            if (onTimer && SystemClock.elapsedRealtime() - shownAt > VizConfig.PRESET_SECONDS * 1000L) show(rotation.next())
+            clock?.let {
+                songVars(it, SystemClock.elapsedRealtime(), vars, lyricFade, smooth)
+                Milkdrop.nativeSetVars(engine, vars, vars.size)
+            }
             val count = if (playing) tap().latest(pcm, VizConfig.PCM_FRAMES, VizConfig.LATENCY_MS) else 0
             if (count > 0) {
                 Milkdrop.nativeAddPcm(engine, pcm, count)
@@ -262,26 +338,52 @@ class MilkdropView(
                 secondFrames = 0; secondNs = 0; second = now
             }
             if (now - since >= 10_000) {
-                Log.i(TAG, "%.1f fps, %.1f ms a frame, sound in %d%% of frames, %dx%d".format(
-                    frames * 1000f / (now - since), busyNs / 1e6f / frames.coerceAtLeast(1), fed * 100 / frames.coerceAtLeast(1), width, height))
+                Log.i(TAG, "%.1f fps, %.1f ms a frame, sound in %d%% of frames, %dx%d, %s".format(
+                    frames * 1000f / (now - since), busyNs / 1e6f / frames.coerceAtLeast(1), fed * 100 / frames.coerceAtLeast(1), width, height, showing))
                 frames = 0; fed = 0; busyNs = 0; since = now
             }
         }
 
-        /** Shows the preset at [index], or the next working one that way when it is broken. */
-        fun show(index: Int, forward: Boolean) {
-            if (engine == 0L || index < 0) return
-            var at = index
+        /** Shows the preset [at] (folder, index), or the next working one when it is broken. */
+        fun show(at: Pair<Int, Int>?) {
+            if (engine == 0L) return
+            var pick = at
             repeat(VizConfig.TRIES) {
-                val (name, text) = presets[at]
+                val (folder, index) = pick ?: return
+                val (name, text) = folders[folder][index]
+                showing = name
                 if (Milkdrop.nativeLoad(engine, text)) {
                     shownAt = SystemClock.elapsedRealtime()
                     post { onPreset(name) }
                     return
                 }
-                at = if (forward) bag.next() else (at - 1 + presets.size) % presets.size
+                pick = rotation.next()
             }
             shownAt = SystemClock.elapsedRealtime()
+        }
+
+        /** The line image showing now; when a new one comes, it becomes the old one, fading out as the new fades in. */
+        private var lyricNow: SongImage? = null
+        /** The preset's name, for the log. */
+        private var showing = ""
+        private var lyricFade = LyricFade.NONE
+
+        fun change(image: SongImage) {
+            if (image.name == LYRIC) {
+                val before = lyricNow
+                if (before != null) {
+                    val old = SongImage(LYRIC_OLD, before.width, before.height, before.pixels, before.blank)
+                    images[LYRIC_OLD] = old
+                    upload(old)
+                }
+                lyricNow = image
+                lyricFade = LyricFade(SystemClock.elapsedRealtime(), !image.blank, before != null && !before.blank)
+            }
+            upload(image)
+        }
+
+        fun upload(image: SongImage) {
+            if (engine != 0L) Milkdrop.nativeSetTexture(engine, image.name, image.width, image.height, image.pixels)
         }
 
         fun destroy() {

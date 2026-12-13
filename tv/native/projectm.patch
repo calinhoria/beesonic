@@ -1,0 +1,352 @@
+diff --git a/src/api/CMakeLists.txt b/src/api/CMakeLists.txt
+index d3b1acd..ed69c20 100644
+--- a/src/api/CMakeLists.txt
++++ b/src/api/CMakeLists.txt
+@@ -4,6 +4,7 @@ target_sources(projectM_api
+         PRIVATE
+         "${PROJECTM_EXPORT_HEADER}"
+         include/projectM-4/audio.h
++        include/projectM-4/beesonic.h
+         include/projectM-4/callbacks.h
+         include/projectM-4/debug.h
+         include/projectM-4/memory.h
+diff --git a/src/api/include/projectM-4/beesonic.h b/src/api/include/projectM-4/beesonic.h
+new file mode 100644
+index 0000000..74c9951
+--- /dev/null
++++ b/src/api/include/projectM-4/beesonic.h
+@@ -0,0 +1,41 @@
++/**
++ * @file beesonic.h
++ * @brief BeeSonic additions to projectM: song images and song values for presets.
++ *
++ * Not part of upstream projectM. Both functions must be called with projectM's OpenGL context current.
++ */
++#pragma once
++
++#include "projectM-4/projectM_export.h"
++#include "projectM-4/types.h"
++
++#ifdef __cplusplus
++extern "C" {
++#endif
++
++/** The number of song values presets can read, as song1 to song48. */
++#define PROJECTM_BS_SONG_VARS 48
++
++/**
++ * @brief Sets the pixels of a texture presets can sample as sampler_<name>.
++ *
++ * projectM creates the texture on the first call and updates it in place after that, so a loaded preset sees new
++ * pixels at once. It is kept across texture resets and never purged. A call with another size makes a new texture,
++ * which presets loaded before then do not see: keep one size per name. Names should not have "_" as their third
++ * character, which projectM reads as a wrap/filter prefix.
++ *
++ * @param rgba width * height * 4 bytes, rows from the top.
++ */
++PROJECTM_EXPORT void projectm_bs_set_texture(projectm_handle instance, const char* name,
++                                             int width, int height, const unsigned char* rgba);
++
++/**
++ * @brief Sets the song values presets read in their per-frame code as song1 to song48, from the next frame on.
++ *
++ * Values past count are left as they are.
++ */
++PROJECTM_EXPORT void projectm_bs_set_vars(projectm_handle instance, const float* values, int count);
++
++#ifdef __cplusplus
++} // extern "C"
++#endif
+diff --git a/src/api/include/projectM-4/projectM.h b/src/api/include/projectM-4/projectM.h
+index 72a31ce..3e91f4d 100644
+--- a/src/api/include/projectM-4/projectM.h
++++ b/src/api/include/projectM-4/projectM.h
+@@ -25,6 +25,7 @@
+ #pragma once
+ 
+ #include "projectM-4/audio.h"
++#include "projectM-4/beesonic.h"
+ #include "projectM-4/callbacks.h"
+ #include "projectM-4/core.h"
+ #include "projectM-4/debug.h"
+diff --git a/src/libprojectM/Audio/FrameAudioData.hpp b/src/libprojectM/Audio/FrameAudioData.hpp
+index f905bb3..87f7c6b 100644
+--- a/src/libprojectM/Audio/FrameAudioData.hpp
++++ b/src/libprojectM/Audio/FrameAudioData.hpp
+@@ -32,6 +32,8 @@ public:
+ 
+     std::array<float, SpectrumSamples> spectrumLeft;
+     std::array<float, SpectrumSamples> spectrumRight;
++
++    std::array<float, 48> song{}; //!< BeeSonic: song values set by the app, read by presets as song1 to song48.
+ };
+ 
+ } // namespace Audio
+diff --git a/src/libprojectM/MilkdropPreset/PerFrameContext.cpp b/src/libprojectM/MilkdropPreset/PerFrameContext.cpp
+index a408e63..34eb6d5 100644
+--- a/src/libprojectM/MilkdropPreset/PerFrameContext.cpp
++++ b/src/libprojectM/MilkdropPreset/PerFrameContext.cpp
+@@ -62,6 +62,11 @@ void PerFrameContext::RegisterBuiltinVariables()
+     REG_VAR(wave_y);
+     REG_VAR(wave_mystery);
+     REG_VAR(wave_mode);
++    for (int v = 0; v < 48; v++)
++    {
++        std::string songVar = "song" + std::to_string(v + 1);
++        song_vars[v] = projectm_eval_context_register_variable(perFrameCodeContext, songVar.c_str());
++    }
+     for (int q = 0; q < QVarCount; q++)
+     {
+         std::string qvar = "q" + std::to_string(q + 1);
+@@ -169,6 +174,10 @@ void PerFrameContext::LoadStateVariables(PresetState& state)
+     *mid_att = static_cast<PRJM_EVAL_F>(state.audioData.midAtt);
+     *treb_att = static_cast<PRJM_EVAL_F>(state.audioData.trebAtt);
+     *frame = static_cast<PRJM_EVAL_F>(state.renderContext.frame);
++    for (int v = 0; v < 48; v++)
++    {
++        *song_vars[v] = static_cast<PRJM_EVAL_F>(state.audioData.song[v]);
++    }
+     for (int q = 0; q < QVarCount; q++)
+     {
+         *q_vars[q] = q_values_after_init_code[q];
+diff --git a/src/libprojectM/MilkdropPreset/PerFrameContext.hpp b/src/libprojectM/MilkdropPreset/PerFrameContext.hpp
+index aca786b..02cd459 100644
+--- a/src/libprojectM/MilkdropPreset/PerFrameContext.hpp
++++ b/src/libprojectM/MilkdropPreset/PerFrameContext.hpp
+@@ -95,6 +95,7 @@ public:
+     PRJM_EVAL_F* decay{};
+     PRJM_EVAL_F* frame{};
+     PRJM_EVAL_F* q_vars[QVarCount]{};
++    PRJM_EVAL_F* song_vars[48]{}; //!< BeeSonic: song1 to song48.
+     PRJM_EVAL_F* progress{};
+     PRJM_EVAL_F* ob_size{};
+     PRJM_EVAL_F* ob_r{};
+diff --git a/src/libprojectM/ProjectM.cpp b/src/libprojectM/ProjectM.cpp
+index 88fa014..4c9a4be 100644
+--- a/src/libprojectM/ProjectM.cpp
++++ b/src/libprojectM/ProjectM.cpp
+@@ -19,6 +19,7 @@
+ *
+ */
+ 
++#include "Renderer/Texture.hpp"
+ #include "ProjectM.hpp"
+ 
+ #include "Preset.hpp"
+@@ -83,11 +84,57 @@ void ProjectM::SetTexturePaths(std::vector<std::string> texturePaths)
+ {
+     m_textureSearchPaths = std::move(texturePaths);
+     m_textureManager = std::make_unique<Renderer::TextureManager>(m_textureSearchPaths);
++    for (const auto& song : m_songTextures)
++    {
++        m_textureManager->SetSongTexture(song.first, song.second);
++    }
+ }
+ 
+ void ProjectM::ResetTextures()
+ {
+     m_textureManager = std::make_unique<Renderer::TextureManager>(m_textureSearchPaths);
++    for (const auto& song : m_songTextures)
++    {
++        m_textureManager->SetSongTexture(song.first, song.second);
++    }
++}
++
++void ProjectM::SetSongTexture(const std::string& name, int width, int height, const unsigned char* rgba)
++{
++    if (name.empty() || width <= 0 || height <= 0 || rgba == nullptr)
++    {
++        return;
++    }
++    auto& texture = m_songTextures[name];
++    if (!texture || texture->Width() != width || texture->Height() != height)
++    {
++        texture = std::make_shared<Renderer::Texture>(name, width, height, GL_RGBA8, GL_RGBA, GL_UNSIGNED_BYTE, false);
++        if (m_textureManager)
++        {
++            m_textureManager->SetSongTexture(name, texture);
++        }
++    }
++    // In place, so presets that already hold the texture see the new pixels. OpenGL rows start at the bottom; the
++    // shaders' texture coordinates do too, so rows from the top are drawn the right way up.
++    GLint unpackAlignment = 4;
++    glGetIntegerv(GL_UNPACK_ALIGNMENT, &unpackAlignment);
++    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
++    glBindTexture(GL_TEXTURE_2D, texture->TextureID());
++    glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, rgba);
++    glBindTexture(GL_TEXTURE_2D, 0);
++    glPixelStorei(GL_UNPACK_ALIGNMENT, unpackAlignment);
++}
++
++void ProjectM::SetSongVars(const float* values, int count)
++{
++    if (values == nullptr)
++    {
++        return;
++    }
++    for (int i = 0; i < count && i < static_cast<int>(m_songVars.size()); i++)
++    {
++        m_songVars[i] = values[i];
++    }
+ }
+ 
+ void ProjectM::RenderFrame()
+@@ -104,6 +151,7 @@ void ProjectM::RenderFrame()
+     // Update and retrieve audio data
+     m_audioStorage.UpdateFrameAudioData(m_timeKeeper->SecondsSinceLastFrame(), m_frameCount);
+     auto audioData = m_audioStorage.GetFrameAudioData();
++    audioData.song = m_songVars;
+ 
+     // Check if the preset isn't locked, and we've not already notified the user
+     if (!m_presetChangeNotified)
+diff --git a/src/libprojectM/ProjectM.hpp b/src/libprojectM/ProjectM.hpp
+index b84e293..ee289bb 100644
+--- a/src/libprojectM/ProjectM.hpp
++++ b/src/libprojectM/ProjectM.hpp
+@@ -26,10 +26,18 @@
+ 
+ #include <Audio/PCM.hpp>
+ 
++#include <array>
++#include <map>
+ #include <memory>
+ #include <string>
+ #include <vector>
+ 
++namespace libprojectM {
++namespace Renderer {
++class Texture;
++} // namespace Renderer
++}
++
+ namespace libprojectM {
+ 
+ namespace Renderer {
+@@ -101,6 +109,12 @@ public:
+ 
+     void ResetTextures();
+ 
++    /** BeeSonic: creates or updates the song texture name with RGBA pixels. */
++    void SetSongTexture(const std::string& name, int width, int height, const unsigned char* rgba);
++
++    /** BeeSonic: sets song values 0..47 (song1..song48 in presets). */
++    void SetSongVars(const float* values, int count);
++
+     void RenderFrame();
+ 
+     void SetBeatSensitivity(float sensitivity);
+@@ -210,6 +224,8 @@ private:
+     std::unique_ptr<PresetFactoryManager> m_presetFactoryManager; //!< Provides access to all available preset factories.
+ 
+     Audio::PCM m_audioStorage;                                                    //!< Audio data buffer and analyzer instance.
++    std::map<std::string, std::shared_ptr<Renderer::Texture>> m_songTextures; //!< BeeSonic: textures set by the app, added again to each new texture manager.
++    std::array<float, 48> m_songVars{};                                          //!< BeeSonic: song values for presets.
+     std::unique_ptr<Renderer::TextureManager> m_textureManager;                   //!< The texture manager.
+     std::unique_ptr<Renderer::TransitionShaderManager> m_transitionShaderManager; //!< The transition shader manager.
+     std::unique_ptr<Renderer::CopyTexture> m_textureCopier;                       //!< Class that copies textures 1:1 to another texture or framebuffer.
+diff --git a/src/libprojectM/ProjectMCWrapper.cpp b/src/libprojectM/ProjectMCWrapper.cpp
+index d58f123..b192e85 100644
+--- a/src/libprojectM/ProjectMCWrapper.cpp
++++ b/src/libprojectM/ProjectMCWrapper.cpp
+@@ -133,6 +133,22 @@ void projectm_reset_textures(projectm_handle instance)
+     projectMInstance->ResetTextures();
+ }
+ 
++void projectm_bs_set_texture(projectm_handle instance, const char* name, int width, int height, const unsigned char* rgba)
++{
++    if (name == nullptr)
++    {
++        return;
++    }
++    auto projectMInstance = handle_to_instance(instance);
++    projectMInstance->SetSongTexture(name, width, height, rgba);
++}
++
++void projectm_bs_set_vars(projectm_handle instance, const float* values, int count)
++{
++    auto projectMInstance = handle_to_instance(instance);
++    projectMInstance->SetSongVars(values, count);
++}
++
+ void projectm_get_version_components(int* major, int* minor, int* patch)
+ {
+     if (major != nullptr)
+diff --git a/src/libprojectM/Renderer/TextureManager.cpp b/src/libprojectM/Renderer/TextureManager.cpp
+index 9def56c..44e295f 100644
+--- a/src/libprojectM/Renderer/TextureManager.cpp
++++ b/src/libprojectM/Renderer/TextureManager.cpp
+@@ -100,6 +100,12 @@ void TextureManager::Preload()
+     m_textures["noisevol_hq"] = MilkdropNoise::HighQualityVolume();
+ }
+ 
++void TextureManager::SetSongTexture(const std::string& name, const std::shared_ptr<Texture>& texture)
++{
++    // Not in m_textureStats: only file textures there are aged and purged.
++    m_textures[name] = texture;
++}
++
+ void TextureManager::PurgeTextures()
+ {
+     // Increment age of all textures
+diff --git a/src/libprojectM/Renderer/TextureManager.hpp b/src/libprojectM/Renderer/TextureManager.hpp
+index 388f722..7cc2c5f 100644
+--- a/src/libprojectM/Renderer/TextureManager.hpp
++++ b/src/libprojectM/Renderer/TextureManager.hpp
+@@ -58,6 +58,11 @@ public:
+      */
+     void PurgeTextures();
+ 
++    /**
++     * @brief BeeSonic: makes a texture created outside the manager available to presets under its name. Never purged.
++     */
++    void SetSongTexture(const std::string& name, const std::shared_ptr<Texture>& texture);
++
+ private:
+     /**
+      * Texture usage statistics. Used to determine when to purge a texture.
+diff --color -ruN a/src/libprojectM/Renderer/Shader.hpp b/src/libprojectM/Renderer/Shader.hpp
+--- a/src/libprojectM/Renderer/Shader.hpp	2026-10-06 11:47:07
++++ b/src/libprojectM/Renderer/Shader.hpp	2026-12-13 17:56:31
+@@ -15,6 +15,10 @@
+ #include <map>
+ #include <string>
+ 
++#ifdef __ANDROID__
++#include <android/log.h>
++#endif
++
+ namespace libprojectM {
+ namespace Renderer {
+ 
+@@ -27,6 +31,10 @@
+     inline ShaderException(std::string message)
+         : m_message(std::move(message))
+     {
++#ifdef __ANDROID__
++        // BeeSonic: say why a preset shader was dropped for the fallback; the source that follows is left out.
++        __android_log_print(ANDROID_LOG_WARN, "BeeSonicViz", "shader: %.1500s", m_message.substr(0, m_message.find("\nSource:")).c_str());
++#endif
+     }
+ 
+     virtual ~ShaderException() = default;
+diff --color -ruN a/vendor/hlslparser/src/Engine.cpp b/vendor/hlslparser/src/Engine.cpp
+--- a/vendor/hlslparser/src/Engine.cpp	2026-10-06 11:47:07
++++ b/vendor/hlslparser/src/Engine.cpp	2026-12-13 17:56:31
+@@ -1,3 +1,6 @@
++#ifdef __ANDROID__
++#include <android/log.h>
++#endif
+ 
+ #include "Engine.h"
+ #include <cctype>
+@@ -128,6 +131,10 @@
+ #if 1 // @@ Don't we need to do this?
+     va_list tmp;
+     va_copy(tmp, args);
++#ifdef __ANDROID__
++    // BeeSonic: parse errors in preset shaders go to logcat.
++    __android_log_vprint(ANDROID_LOG_WARN, "BeeSonicViz", format, tmp);
++#endif
+     vprintf( format, args );
+     va_end(tmp);
+ #else

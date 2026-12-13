@@ -95,6 +95,61 @@ import com.beesonic.tv.playback.VideoSurface
 import com.beesonic.tv.viz.Milkdrop
 import com.beesonic.tv.viz.MilkdropView
 import com.beesonic.tv.viz.PresetPack
+import com.beesonic.tv.viz.COVER_SIZE
+import com.beesonic.tv.viz.SongClock
+import com.beesonic.tv.viz.coverImage
+import com.beesonic.tv.viz.blurImage
+import com.beesonic.tv.viz.coverLight
+import com.beesonic.tv.viz.softImage
+import com.beesonic.tv.viz.loadLettering
+import com.beesonic.tv.viz.letteringFor
+import com.beesonic.tv.viz.Lettering
+import com.beesonic.tv.viz.Align
+import com.beesonic.tv.viz.StoryBook
+import com.beesonic.tv.viz.StoryPlan
+import com.beesonic.tv.viz.STORY_A
+import com.beesonic.tv.viz.STORY_B
+import com.beesonic.tv.viz.STORY_ACTORS
+import com.beesonic.tv.viz.STORY_LINES
+import com.beesonic.tv.viz.LYRIC_W
+import com.beesonic.tv.viz.LYRIC_H
+import com.beesonic.tv.viz.blankImage
+import com.beesonic.tv.viz.sceneImage
+import com.beesonic.tv.viz.actorsImage
+import com.beesonic.tv.viz.storyTones
+import com.beesonic.tv.viz.paletteImage
+import com.beesonic.tv.viz.MOVER_SIZE
+import com.beesonic.tv.viz.LiquidPlan
+import com.beesonic.tv.viz.chorusStarts
+import com.beesonic.tv.viz.phrases
+import com.beesonic.tv.viz.KINETIC_WORDS
+import com.beesonic.tv.viz.KINETIC_CHUNKS
+import com.beesonic.tv.viz.STRIP_W
+import com.beesonic.tv.viz.STRIP_H
+import com.beesonic.tv.viz.KineticLine
+import com.beesonic.tv.viz.KineticPlan
+import com.beesonic.tv.viz.kineticImage
+import com.beesonic.tv.viz.kineticTones
+import com.beesonic.tv.viz.PAINT_CARDS
+import com.beesonic.tv.viz.PAINT_H
+import com.beesonic.tv.viz.PAINT_LINES
+import com.beesonic.tv.viz.PAINT_MOVERS
+import com.beesonic.tv.viz.PAINT_W
+import com.beesonic.tv.viz.PREPARE_MS
+import com.beesonic.tv.viz.PaintArt
+import com.beesonic.tv.viz.PaintBook
+import com.beesonic.tv.viz.PaintPlan
+import com.beesonic.tv.viz.paintTones
+import com.beesonic.tv.viz.lyricImage
+import com.beesonic.tv.viz.lyricIndex
+import com.beesonic.tv.viz.songSeed
+import com.beesonic.tv.viz.titleImage
+import com.beesonic.tv.viz.words
+import android.os.SystemClock
+import androidx.compose.ui.graphics.toArgb
+import coil.imageLoader
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.viewinterop.AndroidView
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -200,7 +255,7 @@ fun PlayerScreen(
                 Box(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(Color.White.copy(alpha = 0.08f))) {
                     StillCover(song.cover, Modifier.fillMaxSize())
                     video?.let { VideoSurface(it, Modifier.fillMaxSize()) }
-                    if (withViz) MilkdropVisualizer(player, queue.playing, queue.index, vizControl, Modifier.fillMaxSize())
+                    if (withViz) MilkdropVisualizer(player, queue, vizControl, Modifier.fillMaxSize())
                     // The picture's surface is not drawn by this window, so the cover that fades away over it is in a window of
                     // its own. It is there, with its image loaded, before the surface appears: made at that moment it
                     // would still be empty, and the picture would cut in instead of fading.
@@ -379,6 +434,8 @@ private fun FullVisualizer(player: Player, queue: Queue, position: Long, duratio
     }
     FullScreen(
         player, queue, position, duration, focus, coverAlpha = 0f, note = control.preset.takeIf { named },
+        // Lyric videos have the song on screen already.
+        quiet = control.pack.usesSong,
         keys = { key ->
             when (key) {
                 Key.DirectionUp -> { control.next(); asked = System.currentTimeMillis(); true }
@@ -387,7 +444,7 @@ private fun FullVisualizer(player: Player, queue: Queue, position: Long, duratio
             }
         },
     ) {
-        MilkdropVisualizer(player, queue.playing, queue.index, control, Modifier.fillMaxSize())
+        MilkdropVisualizer(player, queue, control, Modifier.fillMaxSize())
     }
 }
 
@@ -402,6 +459,8 @@ private fun FullScreen(
     coverAlpha: Float,
     /** A line shown at the top for a moment, such as the preset's name. */
     note: String? = null,
+    /** No faint artist and title at the bottom once the details hide. */
+    quiet: Boolean = false,
     keys: (Key) -> Boolean = { false },
     picture: @Composable () -> Unit,
 ) {
@@ -439,7 +498,7 @@ private fun FullScreen(
                 modifier = Modifier.align(Alignment.TopStart).fillMaxWidth(0.6f).padding(start = 48.dp, top = 32.dp),
             )
             // With the rest hidden, only who and what is playing stays, quietly.
-            Text(
+            if (!quiet) Text(
                 listOf(song.artist, song.title).filter { it.isNotBlank() }.joinToString("  ·  "), fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 style = TextStyle(color = Color.White.copy(alpha = 0.6f), shadow = shadow),
                 modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth(0.6f).padding(start = 48.dp, bottom = 24.dp).graphicsLayer { this.alpha = 1f - alpha },
@@ -463,7 +522,7 @@ private fun FullScreen(
 }
 
 /** What the screen asks of the visualizer: other presets. The preset showing is [preset]. */
-class VizControl(val pack: PresetPack, val showFps: Boolean) {
+class VizControl(val pack: PresetPack, val showFps: Boolean, val lyrics: Boolean = true) {
     internal var view: MilkdropView? = null
     var preset by mutableStateOf("")
         internal set
@@ -493,15 +552,43 @@ private fun FpsBadge(fps: Float, ms: Float) {
 
 /** The MilkDrop visualizer on the sound this TV makes; a new preset with each new song. */
 @Composable
-private fun MilkdropVisualizer(player: Player, playing: Boolean, song: Int, control: VizControl, modifier: Modifier) {
+private fun MilkdropVisualizer(player: Player, queue: Queue, control: VizControl, modifier: Modifier) {
+    val context = LocalContext.current
     // Another pack is another view: the pack is read when it is made.
     key(control) {
         AndroidView(
             factory = { context ->
                 MilkdropView(context, { player.tap }, control.pack, { control.preset = it }, { fps, ms -> if (control.showFps) control.stats = fps to ms })
-                    .also { control.view = it; it.start() }
+                    .also { view ->
+                        control.view = view
+                        // Lyric videos find their images when they load: blank ones until the song's are made.
+                        if (control.pack.usesSong) {
+                            loadLettering(context)
+                            view.setImage(coverImage(null, android.graphics.Color.DKGRAY, android.graphics.Color.BLACK))
+                            view.setImage(blurImage(null, android.graphics.Color.DKGRAY, android.graphics.Color.BLACK))
+                            view.setImage(softImage(null, android.graphics.Color.DKGRAY, android.graphics.Color.BLACK))
+                            view.setImage(paletteImage(emptyList()))
+                            view.setImage(titleImage("", ""))
+                            view.setImage(lyricImage(""))
+                            // The story's scenes and actors are large: blank ones of their size, filled when the story shows.
+                            StoryBook.of(context)?.let { book ->
+                                view.setImage(blankImage(STORY_A, book.sceneWidth, book.sceneHeight))
+                                view.setImage(blankImage(STORY_B, book.sceneWidth, book.sceneHeight))
+                                view.setImage(blankImage(STORY_ACTORS, book.atlas, book.atlas))
+                                STORY_LINES.forEach { view.setImage(blankImage(it, LYRIC_W, LYRIC_H)) }
+                            }
+                            // The painted preset's cards, and its paper, which never changes.
+                            PaintBook.of(context)?.let {
+                                view.setImage(PaintArt(context).paper())
+                                (PAINT_CARDS + PAINT_LINES).forEach { view.setImage(blankImage(it, PAINT_W, PAINT_H)) }
+                                PAINT_MOVERS.forEach { view.setImage(blankImage(it, MOVER_SIZE, MOVER_SIZE)) }
+                            }
+                            view.setImage(blankImage(KINETIC_WORDS, STRIP_W, STRIP_H * KINETIC_CHUNKS))
+                        }
+                        view.start()
+                    }
             },
-            update = { it.playing = playing },
+            update = { it.playing = queue.playing },
             onRelease = { view ->
                 view.release()
                 if (control.view === view) control.view = null
@@ -510,9 +597,149 @@ private fun MilkdropVisualizer(player: Player, playing: Boolean, song: Int, cont
         )
     }
     if (control.showFps) control.stats?.let { (fps, ms) -> FpsBadge(fps, ms) }
-    var seen by remember { mutableStateOf(song) }
-    LaunchedEffect(song) { if (song != seen) { seen = song; control.next() } }
+    var seen by remember { mutableStateOf(queue.index) }
+    LaunchedEffect(queue.index) { if (queue.index != seen) { seen = queue.index; control.next() } }
+    if (control.pack.usesSong) SongFeed(context, player, queue, control)
 }
+
+/**
+ * What lyric videos show of the song playing: its cover, title and colours when it starts, then the line being sung,
+ * and ten times a second where the song is, which the visualizer moves on by itself between two of them.
+ */
+@Composable
+private fun SongFeed(context: android.content.Context, player: Player, queue: Queue, control: VizControl) {
+    val song = queue.current ?: return
+    val playing by rememberUpdatedState(queue.playing)
+    LaunchedEffect(control, queue.index, song.songId, song.videoId, song.title) {
+        val view = control.view ?: return@LaunchedEffect
+        val cover = if (song.cover.isBlank()) null else runCatching {
+            val request = coil.request.ImageRequest.Builder(context).data(largeCover(song.cover)).size(COVER_SIZE).allowHardware(false).build()
+            (context.imageLoader.execute(request).drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap
+        }.getOrNull()
+        val (accent, deep) = withContext(Dispatchers.Default) { cover?.let(::coverColors) } ?: (DefaultAccent.toArgb() to 0xFF1B2A3A.toInt())
+        val seed = songSeed(song.title, song.artist)
+        val swatches = withContext(Dispatchers.Default) { cover?.let(::coverSwatches).orEmpty() }
+        val palette = coverPalette(swatches)
+        withContext(Dispatchers.Default) {
+            view.setImage(coverImage(cover, accent, deep))
+            view.setImage(blurImage(cover, accent, deep))
+            view.setImage(softImage(cover, accent, deep))
+            view.setImage(paletteImage(palette, coverLight(cover)))
+            view.setImage(lyricImage(""))
+        }
+        val lines = if (control.lyrics) player.lyrics(song) else emptyList()
+        val book = StoryBook.of(context)
+        val plan = book?.let { StoryPlan(it, seed, lines, player.duration()) }
+        // The scene each of storya and storyb holds, by its index in the book.
+        val held = intArrayOf(-1, -1)
+        // The story paints in the cover's main and second colour; it gets them where the others get accent and deep.
+        val tones = storyTones(palette)
+        // The line each of the story's line textures holds; for the painted preset, the card in each of its two slots.
+        val ring = IntArray(STORY_LINES.size) { -1 }
+        val art = PaintArt(context)
+        val paintPlan = PaintBook.of(context)?.let { PaintPlan(it, seed, lines, player.duration(), song.title, song.artist) }
+        val paint = paintTones(swatches.map { it.rgb })
+        val posters = kineticTones(palette)
+        val kineticPlan = KineticPlan(lines, seed)
+        var words: KineticLine? = null
+        val liquidPlan = LiquidPlan(chorusStarts(lines))
+        // The liquid preset shows long lines a phrase at a time.
+        val phrased = phrases(lines)
+        var lettering: Lettering? = null
+        var shown = -2
+        while (true) {
+            val position = player.position()
+            // The preset says how its words are written; it changes a moment after the song does.
+            val now = letteringFor(control.preset)
+            val sheet = if (now == Lettering.LIQUID) phrased else lines
+            val found = lyricIndex(sheet, position)
+            // The last line goes after a while, as the song's own end would take it.
+            val index = if (found == sheet.lastIndex && found >= 0 && position > sheet[found].startMs + LAST_LINE_MS) sheet.size else found
+            val line = sheet.getOrNull(index)?.takeIf { it.text.isNotBlank() }
+            val story = if (now == Lettering.STORY) plan else null
+            val painted = if (now == Lettering.PAINT) paintPlan else null
+            if (now != lettering) {
+                lettering = now
+                shown = -2
+                ring.fill(-1)
+                words = null
+                view.setImage(withContext(Dispatchers.Default) { titleImage(song.title, song.artist, now) })
+            }
+            if (index != shown) {
+                shown = index
+                if (story == null && painted == null && now != Lettering.KINETIC) view.setImage(withContext(Dispatchers.Default) { lyricImage(line?.text.orEmpty(), now) })
+            }
+            fun clock() = SongClock(
+                position, SystemClock.elapsedRealtime(), player.duration(), playing,
+                lineStartMs = line?.startMs ?: -1,
+                lineEndMs = if (line == null) -1 else sheet.getOrNull(index + 1)?.startMs ?: (line.startMs + LAST_LINE_MS),
+                words = line?.let { words(it.text).size } ?: 0,
+                accent = when { story != null -> tones[0]; painted != null -> paint[0]; now == Lettering.KINETIC -> posters[0]; else -> accent },
+                deep = when { story != null -> tones[1]; painted != null -> paint[1]; now == Lettering.KINETIC -> posters[1]; else -> deep },
+                seed = seed,
+                ring = ring.copyOf(),
+                story = story,
+                painted = painted,
+                kinetic = if (now == Lettering.KINETIC) kineticPlan else null,
+                kineticLine = words,
+                liquid = if (now == Lettering.LIQUID) liquidPlan else null,
+            )
+            if (story != null && book != null) {
+                // Each line in its own texture, kept while it may still be on the screen.
+                val slot = if (line != null) story.slotOf(index) else -1
+                if (slot >= 0 && ring[slot] != index) {
+                    val image = withContext(Dispatchers.Default) { lyricImage(line!!.text, now, story.align(index), STORY_LINES[slot]) }
+                    // The line that was in this texture goes first: else for a moment the new words show in its place.
+                    ring[slot] = -1
+                    view.clock = clock()
+                    view.setImage(image)
+                    ring[slot] = index
+                }
+                if (!view.hasImage(STORY_ACTORS)) view.setImage(withContext(Dispatchers.Default) { actorsImage(context, book) })
+                val wanted = story.slots(position)
+                for (slot in 0..1) {
+                    val scene = wanted[slot]
+                    if (scene >= 0 && scene != held[slot]) {
+                        held[slot] = scene
+                        view.setImage(withContext(Dispatchers.Default) { sceneImage(context, book, scene, if (slot == 0) STORY_A else STORY_B) })
+                    }
+                }
+            }
+            if (now == Lettering.KINETIC) {
+                val on = kineticPlan.lineAt(position)
+                if (on >= 0 && ring[0] != on) {
+                    val (image, halves) = withContext(Dispatchers.Default) { kineticImage(lines[on].text) }
+                    // The words before go first: else for a moment the new ones show in their places.
+                    ring[0] = -1
+                    view.clock = clock()
+                    view.setImage(image)
+                    words = kineticPlan.line(on, halves)
+                    ring[0] = on
+                }
+            }
+            if (painted != null) {
+                // The card on now; then, once it has painted in, the next one into the slot the wipe has left, so it is
+                // there the moment its line starts.
+                val on = painted.cardAt(position)
+                val next = on + 1 < painted.cards.size && position - painted.cards[on].startMs > PREPARE_MS
+                for (k in if (next) listOf(on, on + 1) else listOf(on)) {
+                    val slot = k % 2
+                    if (ring[slot] == k) continue
+                    val images = withContext(Dispatchers.Default) { art.draw(painted.cards[k], song.title, song.artist, slot) }
+                    ring[slot] = -1
+                    view.clock = clock()
+                    images.forEach(view::setImage)
+                    ring[slot] = k
+                }
+            }
+            view.clock = clock()
+            delay(100)
+        }
+    }
+}
+
+/** How long the last lyric line counts as being sung. */
+private const val LAST_LINE_MS = 5000L
 
 /**
  * Content in a window of its own over the whole screen, above the video's surface, which the main window cannot draw

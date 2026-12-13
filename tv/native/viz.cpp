@@ -96,4 +96,27 @@ JNIEXPORT jboolean JNICALL Java_com_beesonic_tv_viz_Milkdrop_nativeLoad(JNIEnv *
     return e->failed ? JNI_FALSE : JNI_TRUE;
 }
 
+/** The pixels of song image [name] (RGBA, rows from the top, in a direct buffer), for presets' sampler_<name>. */
+JNIEXPORT void JNICALL Java_com_beesonic_tv_viz_Milkdrop_nativeSetTexture(
+        JNIEnv *env, jclass, jlong h, jstring name, jint width, jint height, jobject rgba) {
+    Engine *e = engine(h);
+    if (!e) return;
+    auto *pixels = static_cast<const unsigned char *>(env->GetDirectBufferAddress(rgba));
+    if (!pixels || env->GetDirectBufferCapacity(rgba) < static_cast<jlong>(width) * height * 4) return;
+    const char *n = env->GetStringUTFChars(name, nullptr);
+    if (!n) return;
+    projectm_bs_set_texture(e->pm, n, width, height, pixels);
+    env->ReleaseStringUTFChars(name, n);
+}
+
+/** Song values for presets: song1 to song48. */
+JNIEXPORT void JNICALL Java_com_beesonic_tv_viz_Milkdrop_nativeSetVars(JNIEnv *env, jclass, jlong h, jfloatArray values, jint count) {
+    Engine *e = engine(h);
+    if (!e || count <= 0) return;
+    jfloat buffer[PROJECTM_BS_SONG_VARS];
+    const jint n = count < PROJECTM_BS_SONG_VARS ? count : PROJECTM_BS_SONG_VARS;
+    env->GetFloatArrayRegion(values, 0, n, buffer);
+    projectm_bs_set_vars(e->pm, buffer, n);
+}
+
 } // extern "C"

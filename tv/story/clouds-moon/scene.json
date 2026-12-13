@@ -1,0 +1,20 @@
+{
+  "tone": "main",
+  "sky": "night",
+  "moon": true,
+  "rain": true,
+  "move": "sink",
+  "text": [
+    "upper-left",
+    "centre",
+    "lower"
+  ],
+  "enter": [
+    "pan-up",
+    "dolly"
+  ],
+  "next": [
+    "forest-red",
+    "forest-dark"
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "tone": "main",
+  "sky": "night",
+  "rain": true,
+  "fog": 0.3,
+  "windows": "mid",
+  "move": "push",
+  "text": [
+    "huge",
+    "centre"
+  ],
+  "actors": [
+    "birds"
+  ],
+  "enter": [
+    "dolly"
+  ],
+  "next": [
+    "clouds-moon"
+  ]
+}

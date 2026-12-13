@@ -1,0 +1,191 @@
+{
+ "sceneWidth": 1024,
+ "sceneHeight": 683,
+ "atlas": 1024,
+ "actorsFile": "story/actors.rgba.z",
+ "scenes": [
+  {
+   "name": "city-night",
+   "file": "story/city-night.rgba.z",
+   "start": false,
+   "tone": "main",
+   "sky": "night",
+   "moon": false,
+   "rain": true,
+   "fog": 0.3,
+   "glow": true,
+   "kaleido": false,
+   "move": "push",
+   "text": [
+    "huge",
+    "centre"
+   ],
+   "actors": [
+    "birds"
+   ],
+   "enter": [
+    "dolly"
+   ],
+   "next": [
+    "clouds-moon"
+   ]
+  },
+  {
+   "name": "clouds-moon",
+   "file": "story/clouds-moon.rgba.z",
+   "start": false,
+   "tone": "main",
+   "sky": "night",
+   "moon": true,
+   "rain": true,
+   "fog": 0.0,
+   "glow": false,
+   "kaleido": false,
+   "move": "sink",
+   "text": [
+    "upper-left",
+    "centre",
+    "lower"
+   ],
+   "actors": [],
+   "enter": [
+    "pan-up",
+    "dolly"
+   ],
+   "next": [
+    "forest-red",
+    "forest-dark"
+   ]
+  },
+  {
+   "name": "forest-dark",
+   "file": "story/forest-dark.rgba.z",
+   "start": false,
+   "tone": "second",
+   "sky": "dusk",
+   "moon": false,
+   "rain": false,
+   "fog": 0.3,
+   "glow": false,
+   "kaleido": false,
+   "move": "drift",
+   "text": [
+    "centre",
+    "lower",
+    "upper-left"
+   ],
+   "actors": [
+    "birds"
+   ],
+   "enter": [
+    "pan-right",
+    "dolly",
+    "cut"
+   ],
+   "next": [
+    "kaleido-branches",
+    "forest-red"
+   ]
+  },
+  {
+   "name": "forest-edge",
+   "file": "story/forest-edge.rgba.z",
+   "start": true,
+   "tone": "second",
+   "sky": "dusk",
+   "moon": true,
+   "rain": false,
+   "fog": 0.0,
+   "glow": false,
+   "kaleido": false,
+   "move": "push",
+   "text": [
+    "centre"
+   ],
+   "actors": [
+    "birds"
+   ],
+   "enter": [
+    "cut"
+   ],
+   "next": [
+    "city-night"
+   ]
+  },
+  {
+   "name": "forest-red",
+   "file": "story/forest-red.rgba.z",
+   "start": false,
+   "tone": "second",
+   "sky": "dusk",
+   "moon": false,
+   "rain": false,
+   "fog": 0.6,
+   "glow": false,
+   "kaleido": false,
+   "move": "right",
+   "text": [
+    "centre",
+    "upper-left",
+    "huge"
+   ],
+   "actors": [
+    "wolf",
+    "birds"
+   ],
+   "enter": [
+    "pan-down",
+    "pan-right",
+    "cut"
+   ],
+   "next": [
+    "forest-dark",
+    "kaleido-branches"
+   ]
+  },
+  {
+   "name": "kaleido-branches",
+   "file": "story/kaleido-branches.rgba.z",
+   "start": false,
+   "tone": "main",
+   "sky": "none",
+   "moon": false,
+   "rain": false,
+   "fog": 0.0,
+   "glow": false,
+   "kaleido": true,
+   "move": "drift",
+   "text": [
+    "centre",
+    "huge"
+   ],
+   "actors": [],
+   "enter": [
+    "kaleido"
+   ],
+   "next": [
+    "forest-red",
+    "clouds-moon",
+    "forest-edge"
+   ]
+  }
+ ],
+ "actors": [
+  {
+   "name": "birds",
+   "index": 0,
+   "frames": 2,
+   "path": "fly",
+   "speed": 0.06,
+   "size": 0.5
+  },
+  {
+   "name": "wolf",
+   "index": 2,
+   "frames": 1,
+   "path": "run",
+   "speed": 0.16,
+   "size": 0.42
+  }
+ ]
+}

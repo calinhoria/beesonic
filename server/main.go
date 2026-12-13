@@ -43,6 +43,8 @@ func main() {
 	memMiB, _ := strconv.Atoi(env("BEESONIC_MEMLIMIT_MIB", "192"))
 	mem := flag.Int("mem-limit-mib", memMiB, "soft memory limit for the Go runtime in MiB")
 	version := flag.Bool("version", false, "print the version and exit")
+	onlineLyrics := flag.Bool("online-lyrics", env("BEESONIC_ONLINE_LYRICS", "1") != "0",
+		"find lyrics on lrclib.net for songs that have none of their own (sends the song's artist, title, album and length)")
 	flag.Parse()
 	if *version {
 		fmt.Println(api.ServerVersion)
@@ -132,6 +134,7 @@ func main() {
 	}
 	sc.Init()
 	apiSrv := api.New(st, h, sc, roots, filepath.Join(*data, "cache"))
+	apiSrv.OnlineLyrics = *onlineLyrics
 	apiSrv.Emit = h.BroadcastAll
 	web := ui.New(st, h, sc, apiSrv)
 	apiSrv.CookieAuth = web.Session

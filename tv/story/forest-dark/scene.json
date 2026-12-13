@@ -1,0 +1,23 @@
+{
+  "tone": "second",
+  "sky": "dusk",
+  "fog": 0.3,
+  "move": "drift",
+  "text": [
+    "centre",
+    "lower",
+    "upper-left"
+  ],
+  "actors": [
+    "birds"
+  ],
+  "enter": [
+    "pan-right",
+    "dolly",
+    "cut"
+  ],
+  "next": [
+    "kaleido-branches",
+    "forest-red"
+  ]
+}

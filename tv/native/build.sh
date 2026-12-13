@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Builds the MilkDrop visualizer's native library, libbeesonicviz.so (projectM + the app's JNI bridge), for the TV app.
+# Builds the MilkDrop visualizer's native library, libbeesonicviz.so (projectM with projectm.patch applied, and the
+# app's JNI bridge), for the TV app.
 # The result is committed under app/src/main/jniLibs, so building the app itself needs no NDK; run this only to change
 # the projectM version or viz.cpp.
 #
@@ -28,8 +29,11 @@ if [ ! -f "$tarball" ]; then
   curl -fsSL -o "$tarball" "https://github.com/projectM-visualizer/projectm/releases/download/v$PROJECTM_VERSION/libprojectM-$PROJECTM_VERSION.tar.gz"
 fi
 echo "$PROJECTM_SHA256  $tarball" | shasum -a 256 -c - >/dev/null || { echo "projectM tarball checksum mismatch" >&2; rm -f "$tarball"; exit 1; }
+# A fresh copy each time, with BeeSonic's changes (projectm.patch: song images and values for presets) on top.
 src="$work/libprojectM-$PROJECTM_VERSION"
-[ -d "$src" ] || tar -xzf "$tarball" -C "$work"
+rm -rf "$src"
+tar -xzf "$tarball" -C "$work"
+patch -d "$src" -p1 --forward --silent < "$here/projectm.patch" || { echo "projectm.patch does not apply to projectM $PROJECTM_VERSION" >&2; exit 1; }
 
 for abi in "${ABIS[@]}"; do
   build="$work/build-$abi"

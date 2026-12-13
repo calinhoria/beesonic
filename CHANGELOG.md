@@ -15,6 +15,8 @@
 - Favorite playlists on the web, phone and TV: Home shows your playlists as Favorites (the default when you have some), Added or Last played.
 - Phone: the offline download notification goes away when saving is done.
 - TV: a MilkDrop visualizer (projectM, classic presets) for audio mode, in the player or full screen, with an option to start each song in it, a choice of two preset packs (classic 124, full 277), and an optional frame-rate readout.
+- Lyrics: the server fetches timed lyrics from LRCLIB for songs that have none of their own, keeps them, and serves them to the apps (`-online-lyrics=false` turns it off).
+- TV: a "Lyric videos" visualizer pack of five presets, one for each song, with the cover's colours: **Lyric video** (brush capitals over the blurred cover), **Liquid Canvas** (the cover as wet paint in a gilded frame, the words painted into it), **Kinetic Typography** (each line composed differently, the cover moving inside the letters, a kaleidoscope between lines), **Painted Lyrics** (brush strokes on painted paper, with pictures that match the words) and **Parallax Story Lyrics** (a camera journey through illustrated scenes). It changes only with the song, and the artist and title line at the bottom stays hidden.
 - TV: a QR code on the setup screen and in Settings opens the TV's settings page on your phone.
 
 ## 1.0.1-beta

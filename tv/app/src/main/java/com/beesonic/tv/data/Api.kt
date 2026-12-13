@@ -159,6 +159,15 @@ class Api(@Volatile var account: Account, private val cacheDir: File) {
         return Song(o.optString("title"), o.optString("artist"), cover, id, video, o.optInt("duration"), file, file.startsWith(".radio_"), o.optString("album"))
     }
 
+    /** The timed lyrics of a library song (the server finds them online when the song has none of its own); empty when there are none or they are not timed. */
+    suspend fun lyrics(id: Long): List<com.beesonic.tv.viz.Lyric> {
+        val sets = call("getLyricsBySongId", "id" to "tr_$id").optJSONObject("lyricsList")?.optJSONArray("structuredLyrics").objects()
+        val timed = sets.firstOrNull { it.optBoolean("synced") } ?: return emptyList()
+        return timed.optJSONArray("line").objects().filter { it.has("start") }
+            .map { com.beesonic.tv.viz.Lyric(it.getLong("start"), it.optString("value")) }
+            .sortedBy { it.startMs }
+    }
+
     suspend fun song(id: Long): Song = librarySong(call("getSong", "id" to "tr_$id").getJSONObject("song"))
 
     suspend fun playlists(): List<Card> = call("getPlaylists").optJSONObject("playlists")?.optJSONArray("playlist").objects().map {

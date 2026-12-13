@@ -450,6 +450,11 @@ class Player(context: Context, private val api: () -> Api, private val connect: 
         connect.command("repeat") { put("mode", when (_queue.value.repeat) { "off" -> "all"; "all" -> "one"; else -> "off" }) }
     }
 
+    /** The timed lyrics of a library song; empty for others, or when they cannot be had. */
+    suspend fun lyrics(song: Song): List<com.beesonic.tv.viz.Lyric> =
+        if (song.songId == 0L || song.radio) emptyList()
+        else try { api().lyrics(song.songId) } catch (e: CancellationException) { throw e } catch (e: Exception) { emptyList() }
+
     fun position(): Long = if (loaded != 0L && loading?.isActive != true) audio.currentPosition else connect.position()
     fun duration(): Long =
         audio.duration.takeIf { loaded != 0L && it > 0 } ?: ((connect.state.value?.durationSec ?: 0) * 1000L)

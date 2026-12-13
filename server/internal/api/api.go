@@ -17,6 +17,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -44,6 +45,9 @@ type Server struct {
 	rs radioState
 	// Emit broadcasts a JSON event to every connected device (set by main to the hub).
 	Emit func(any)
+	// OnlineLyrics lets songs without lyrics of their own get them from LRCLIB (on unless turned off in main).
+	OnlineLyrics bool
+	lyricsMu     sync.Mutex
 
 	ffmpeg   string
 	transSem chan struct{}

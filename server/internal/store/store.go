@@ -134,6 +134,7 @@ func Open(dir string) (*Store, error) {
 	migrateYT(db)
 	s := &Store{DB: db}
 	s.ensureSearches()
+	s.ensureLyrics()
 	if err := s.removeLegacyCatalogRevision(); err != nil {
 		db.Close()
 		return nil, err

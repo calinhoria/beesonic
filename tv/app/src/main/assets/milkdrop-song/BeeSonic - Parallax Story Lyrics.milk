@@ -1,0 +1,311 @@
+MILKDROP_PRESET_VERSION=201
+PSVERSION=2
+PSVERSION_WARP=2
+PSVERSION_COMP=2
+[preset00]
+fRating=3.0
+fGammaAdj=1.0
+fDecay=1.0
+fVideoEchoAlpha=0.0
+nWaveMode=0
+fWaveAlpha=0.0
+fWaveScale=0.1
+bTexWrap=0
+zoom=1.0
+rot=0.0
+warp=0.0
+ob_size=0.0
+ib_size=0.0
+mv_a=0.0
+per_frame_1=q1 = song17; q2 = song18; q3 = song19;
+per_frame_2=q6 = song22; q7 = song23; q8 = song24; q9 = song25; q10 = song26; q11 = song27;
+per_frame_3=q15 = song28; q16 = song29;
+per_frame_4=q12 = song30; q13 = song31; q14 = song32; q18 = song33; q19 = song34; q22 = song35;
+per_frame_5=lk = song20;
+per_frame_6=skyn = lk - 4*int(lk/4); lk = int(lk/4);
+per_frame_7=moonn = lk - 2*int(lk/2); lk = int(lk/2);
+per_frame_8=rainn = lk - 2*int(lk/2); lk = int(lk/2);
+per_frame_9=tonen = lk - 2*int(lk/2); lk = int(lk/2);
+per_frame_10=glown = lk - 2*int(lk/2); lk = int(lk/2);
+per_frame_11=kn = lk - 2*int(lk/2); lk = int(lk/2);
+per_frame_12=fogn = (lk - 4*int(lk/4))/3; tilen = int(lk/4);
+per_frame_13=lk = song21;
+per_frame_14=skyo = lk - 4*int(lk/4); lk = int(lk/8);
+per_frame_15=lk = int(lk/2);
+per_frame_16=toneo = lk - 2*int(lk/2); lk = int(lk/2);
+per_frame_17=glowo = lk - 2*int(lk/2); lk = int(lk/2);
+per_frame_18=ko = lk - 2*int(lk/2); lk = int(lk/2); tileo = int(lk/4);
+per_frame_19=q4 = if(tonen, song7, song4); q5 = if(tonen, song8, song5); q21 = if(tonen, song9, song6);
+per_frame_20=q23 = if(toneo, song7, song4); q24 = if(toneo, song8, song5); q25 = if(toneo, song9, song6);
+per_frame_21=q17 = skyn; q26 = skyo; q27 = kn + 2*tilen; q28 = ko + 2*tileo; q29 = glown; q30 = glowo; q31 = moonn; q32 = fogn*0.99 + 2*rainn;
+per_frame_22=tgt = below(song13, 0.5)*below(song12, 30)*below(song16, 0.05);
+per_frame_23=gap = gap + (tgt - gap)*if(tgt, 0.03, 0.25);
+per_frame_24=q20 = gap;
+warp_1=`shader_body
+warp_2=`{
+warp_3=`ret = 0;
+warp_4=`}
+comp_1=`sampler sampler_fw_storya;
+comp_2=`sampler sampler_fw_storyb;
+comp_3=`sampler sampler_fc_storyactors;
+comp_4=`sampler sampler_fc_storyline0;
+comp_5=`sampler sampler_fc_storyline1;
+comp_6=`sampler sampler_fc_storyline2;
+comp_7=`sampler sampler_fc_songtitle;
+comp_8=`float inbox(float2 p) { return step(0,p.x)*step(p.x,1)*step(0,p.y)*step(p.y,1); }
+comp_9=`float2 place(float2 p, float2 c, float w, float ratio) { float ar = texsize.x*texsize.w; return float2((p.x - c.x)/w + 0.5, (p.y - c.y)/(w*ar/ratio) + 0.5); }
+comp_10=`float2 scenept(float2 at) { float ar = texsize.x*texsize.w; return float2(at.x, 0.5 + (at.y - 0.5)*1.5/ar); }
+comp_11=`float2 wrap(float2 p, float tile) { return float2(1 - abs(2*frac(p.x*0.5) - 1), tile > 0.5 ? 1 - abs(2*frac(p.y*0.5) - 1) : saturate(p.y)); }
+comp_12=`float2 fold(float2 at, float d) {
+comp_13=`  float ar = texsize.x*texsize.w;
+comp_14=`  float2 v = (at - 0.5)*float2(ar, 1);
+comp_15=`  float r = length(v);
+comp_16=`  float seg = 0.7854;
+comp_17=`  float a = atan2(v.y, v.x) + time*(0.03 + 0.02*d);
+comp_18=`  a = abs(a - seg*floor(a/seg) - seg*0.5);
+comp_19=`  return float2(r*(0.5 + 0.22*d) + 0.02, 0.5 + a*(1.1 + 0.25*d));
+comp_20=`}
+comp_21=`float4 masksa(float2 at, float zoom, float px, float py, float4 zx, float4 sx, float4 sy, float kal) {
+comp_22=`  float4 m;
+comp_23=`  if (kal > 0.5 && kal < 1.5) {
+comp_24=`    m.x = tex2D(sampler_fw_storya, fold(at, 0.15)).x;
+comp_25=`    m.y = tex2D(sampler_fw_storya, fold(at, 0.4)).y;
+comp_26=`    m.z = tex2D(sampler_fw_storya, fold(at, 0.8)).z;
+comp_27=`    m.w = tex2D(sampler_fw_storya, fold(at, 1.6)).w;
+comp_28=`  } else {
+comp_29=`    float2 sp = scenept(at);
+comp_30=`    float tile = step(1.5, kal);
+comp_31=`    m.x = tex2D(sampler_fw_storya, wrap(0.5 + (sp - 0.5)/(1 + zoom*0.15 + zx.x) + float2(px, py)*0.15 + float2(sx.x, sy.x), tile)).x;
+comp_32=`    m.y = tex2D(sampler_fw_storya, wrap(0.5 + (sp - 0.5)/(1 + zoom*0.4 + zx.y) + float2(px, py)*0.4 + float2(sx.y, sy.y), tile)).y;
+comp_33=`    m.z = tex2D(sampler_fw_storya, wrap(0.5 + (sp - 0.5)/(1 + zoom*0.8 + zx.z) + float2(px, py)*0.8 + float2(sx.z, sy.z), tile)).z;
+comp_34=`    m.w = tex2D(sampler_fw_storya, wrap(0.5 + (sp - 0.5)/(1 + zoom*1.6 + zx.w) + float2(px, py)*1.6 + float2(sx.w, sy.w), tile)).w;
+comp_35=`  }
+comp_36=`  return m;
+comp_37=`}
+comp_38=`float4 masksb(float2 at, float zoom, float px, float py, float4 zx, float4 sx, float4 sy, float kal) {
+comp_39=`  float4 m;
+comp_40=`  if (kal > 0.5 && kal < 1.5) {
+comp_41=`    m.x = tex2D(sampler_fw_storyb, fold(at, 0.15)).x;
+comp_42=`    m.y = tex2D(sampler_fw_storyb, fold(at, 0.4)).y;
+comp_43=`    m.z = tex2D(sampler_fw_storyb, fold(at, 0.8)).z;
+comp_44=`    m.w = tex2D(sampler_fw_storyb, fold(at, 1.6)).w;
+comp_45=`  } else {
+comp_46=`    float2 sp = scenept(at);
+comp_47=`    float tile = step(1.5, kal);
+comp_48=`    m.x = tex2D(sampler_fw_storyb, wrap(0.5 + (sp - 0.5)/(1 + zoom*0.15 + zx.x) + float2(px, py)*0.15 + float2(sx.x, sy.x), tile)).x;
+comp_49=`    m.y = tex2D(sampler_fw_storyb, wrap(0.5 + (sp - 0.5)/(1 + zoom*0.4 + zx.y) + float2(px, py)*0.4 + float2(sx.y, sy.y), tile)).y;
+comp_50=`    m.z = tex2D(sampler_fw_storyb, wrap(0.5 + (sp - 0.5)/(1 + zoom*0.8 + zx.z) + float2(px, py)*0.8 + float2(sx.z, sy.z), tile)).z;
+comp_51=`    m.w = tex2D(sampler_fw_storyb, wrap(0.5 + (sp - 0.5)/(1 + zoom*1.6 + zx.w) + float2(px, py)*1.6 + float2(sx.w, sy.w), tile)).w;
+comp_52=`  }
+comp_53=`  return m;
+comp_54=`}
+comp_55=`float3 skyof(float sky, float3 base, float2 at) {
+comp_56=`  float3 c = base*0.8;
+comp_57=`  if (sky > 1.5) { c = lerp(base*0.22, base*0.62, saturate(at.y*1.3)); }
+comp_58=`  else if (sky > 0.5) { c = lerp(base*0.55, base*1.4, saturate(at.y*1.25 - 0.05)); }
+comp_59=`  return c;
+comp_60=`}
+comp_61=`shader_body
+comp_62=`{
+comp_63=`  float ar = texsize.x*texsize.w;
+comp_64=`  float3 cream = float3(0.94, 0.91, 0.82);
+comp_65=`  float3 bn = float3(q4, q5, q21);
+comp_66=`  float3 bo = float3(q23, q24, q25);
+comp_67=`  float kind = floor(q2);
+comp_68=`  float t = saturate((q2 - kind)/0.999);
+comp_69=`  // Where the camera has scrolled: down in a scene that repeats up and down, else to the right.
+comp_70=`  float2 scr = q27 > 1.5 ? float2(0, q3) : float2(q3, 0);
+comp_71=`  float e = t*t*(3 - 2*t);
+comp_72=`  float moving = step(0.5, kind);
+comp_73=`  float dn = q17 > 1.5 ? 0.6 : 1.0;
+comp_74=`  float dk = q26 > 1.5 ? 0.6 : 1.0;
+comp_75=`  float4 zero = 0;
+comp_76=`  float4 an = 1;
+comp_77=`  float4 ao = 0;
+comp_78=`  float4 zxo = 0;
+comp_79=`  float4 sxo = 0; float4 syo = 0; float4 sxn = 0; float4 syn = 0;
+comp_80=`  float zn = 0;
+comp_81=`  float wsky = 1;
+comp_82=`  float4 mn; float4 mo = 0;
+comp_83=`  if (moving > 0.5) {
+comp_84=`    if (kind < 1.5) {
+comp_85=`      // Dolly: the scene before flies past, its front first, and the new one is behind it.
+comp_86=`      zxo = e*e*float4(0.6, 1.5, 3.5, 7.0);
+comp_87=`      ao = 1 - float4(smoothstep(0.1, 0.55, t), smoothstep(0.2, 0.65, t), smoothstep(0.35, 0.8, t), smoothstep(0.5, 0.95, t));
+comp_88=`      zn = -0.1*(1 - e);
+comp_89=`      wsky = smoothstep(0.1, 0.55, t);
+comp_90=`    } else if (kind < 4.5) {
+comp_91=`      // Pan: one world, the new scene below (or to the right of) the old; far layers come a little later than near ones.
+comp_92=`      float4 b = 1 - pow(float4(e, e, e, e), float4(1.35, 1.2, 1.05, 0.9));
+comp_93=`      float pos = kind < 2.5 ? uv.y : (kind < 3.5 ? 1 - uv.y : uv.x);
+comp_94=`      ao = step(pos, b);
+comp_95=`      an = 1 - ao;
+comp_96=`      float wsk = 1 - pow(e, 1.5);
+comp_97=`      wsky = smoothstep(wsk - 0.15, wsk + 0.15, pos);
+comp_98=`      if (kind < 2.5) { syo = 0.844*(1 - b); syn = -0.844*b; }
+comp_99=`      else if (kind < 3.5) { syo = -0.844*(1 - b); syn = 0.844*b; }
+comp_100=`      else { sxo = 1 - b; sxn = -b; }
+comp_101=`    } else if (kind < 5.5) {
+comp_102=`      // Kaleidoscope: it opens from the middle.
+comp_103=`      float r = length((uv - 0.5)*float2(ar, 1));
+comp_104=`      float k = smoothstep(e*1.25, e*1.25 - 0.1, r);
+comp_105=`      an = k; ao = 1 - k; wsky = k;
+comp_106=`    } else {
+comp_107=`      // Cut, through the darkest tone.
+comp_108=`      an = step(0.5, t); ao = 1 - an; wsky = an.x;
+comp_109=`    }
+comp_110=`    if (q1 < 0.5) { mn = masksa(uv, q6 + zn, q7, q8, zero, sxn, syn, q27); mo = masksb(uv, q9, q10, q11, zxo, sxo, syo, q28); }
+comp_111=`    else { mn = masksb(uv, q6 + zn, q7, q8, zero, sxn, syn, q27); mo = masksa(uv, q9, q10, q11, zxo, sxo, syo, q28); }
+comp_112=`    mn *= an; mo *= ao;
+comp_113=`  } else {
+comp_114=`    if (q1 < 0.5) { mn = masksa(uv, q6, q7, q8, zero, zero, zero, q27); }
+comp_115=`    else { mn = masksb(uv, q6, q7, q8, zero, zero, zero, q27); }
+comp_116=`  }
+comp_117=`  // Sky and moon (the new scene's), far and middle layers, haze.
+comp_118=`  float3 col = skyof(q17, bn, uv);
+comp_119=`  if (moving > 0.5) { col = lerp(skyof(q26, bo, uv), col, wsky); }
+comp_120=`  if (q31 > 0.5) {
+comp_121=`    float2 v = (uv - float2(0.72 - q7*0.1, 0.3 - q8*0.1))*float2(ar, 1);
+comp_122=`    float d = length(v);
+comp_123=`    float mw = moving > 0.5 ? wsky : 1.0;
+comp_124=`    col += cream*0.35*mw*saturate(1 - (d - 0.12)*4)*saturate(1 - (d - 0.12)*4);
+comp_125=`    col = lerp(col, cream, smoothstep(0.124, 0.118, d)*mw);
+comp_126=`  }
+comp_127=`  col = lerp(col, bn*0.92*dn, mn.x);
+comp_128=`  col = lerp(col, bn*0.66*dn, mn.y);
+comp_129=`  if (moving > 0.5) { col = lerp(col, bo*0.92*dk, mo.x); col = lerp(col, bo*0.66*dk, mo.y); }
+comp_130=`  float fog = frac(q32*0.5)*2;
+comp_131=`  if (fog > 0.01) { float f = saturate(1 - abs(uv.y - 0.7)*6); col = lerp(col, bn*1.3, fog*0.5*f*f*(3 - 2*f)); }
+comp_132=`  // Near layer, or lit windows: dimmed behind the lines on the screen, so cream letters do not sit on cream lights.
+comp_133=`  float3 litn = cream*0.95;
+comp_134=`  float3 lito = cream*0.95;
+comp_135=`  if (q29 + q30 > 0.5) {
+comp_136=`    float behind = 0;
+comp_137=`    {
+comp_138=`      float bx = floor(q12/4096);
+comp_139=`      float bw = floor(q13/4096);
+comp_140=`      if (q13 - bw*4096 > 99.5) {
+comp_141=`        float2 bp = place(uv, float2(bx/400 - 2, (q12 - bx*4096)/400 - 2) - scr, bw/1000, 2.6667);
+comp_142=`        float2 edge = min(bp, 1 - bp)*float2(1, 0.375);
+comp_143=`        behind = max(behind, smoothstep(-0.06, 0.04, min(edge.x, edge.y)));
+comp_144=`      }
+comp_145=`    }
+comp_146=`    {
+comp_147=`      float bx = floor(q14/4096);
+comp_148=`      float bw = floor(q18/4096);
+comp_149=`      if (q18 - bw*4096 > 99.5) {
+comp_150=`        float2 bp = place(uv, float2(bx/400 - 2, (q14 - bx*4096)/400 - 2) - scr, bw/1000, 2.6667);
+comp_151=`        float2 edge = min(bp, 1 - bp)*float2(1, 0.375);
+comp_152=`        behind = max(behind, smoothstep(-0.06, 0.04, min(edge.x, edge.y)));
+comp_153=`      }
+comp_154=`    }
+comp_155=`    {
+comp_156=`      float bx = floor(q19/4096);
+comp_157=`      float bw = floor(q22/4096);
+comp_158=`      if (q22 - bw*4096 > 99.5) {
+comp_159=`        float2 bp = place(uv, float2(bx/400 - 2, (q19 - bx*4096)/400 - 2) - scr, bw/1000, 2.6667);
+comp_160=`        float2 edge = min(bp, 1 - bp)*float2(1, 0.375);
+comp_161=`        behind = max(behind, smoothstep(-0.06, 0.04, min(edge.x, edge.y)));
+comp_162=`      }
+comp_163=`    }
+comp_164=`    litn = lerp(litn, bn*0.55*dn, behind*0.8);
+comp_165=`    lito = lerp(lito, bo*0.55*dk, behind*0.8);
+comp_166=`  }
+comp_167=`  col = lerp(col, q29 > 0.5 ? litn : bn*0.42*dn, mn.z);
+comp_168=`  if (moving > 0.5) { col = lerp(col, q30 > 0.5 ? lito : bo*0.42*dk, mo.z); }
+comp_169=`  // An actor crossing: a wolf running along the ground, birds across the sky.
+comp_170=`  if (q16 >= 0) {
+comp_171=`    float two = step(640, q15);
+comp_172=`    float code = q15 - 640*two;
+comp_173=`    float fly = step(16, code - 32*floor(code/32));
+comp_174=`    float cell = code - 16*floor(code/16) + two*step(0.5, frac(time*3.5));
+comp_175=`    float h = max(floor(code/32), 1)/20;
+comp_176=`    float w = h/ar;
+comp_177=`    float x = lerp(-0.3, 1.3, q16);
+comp_178=`    float y = fly > 0.5 ? 0.18 + 0.06*sin(q16*7) : 0.9;
+comp_179=`    float2 ap = float2((uv.x - x)/w + 0.5, (uv.y - y)/h + 0.83);
+comp_180=`    if (inbox(ap) > 0) {
+comp_181=`      float c4 = cell - 4*floor(cell/4);
+comp_182=`      float2 at = float2(c4 - 2*floor(c4/2), floor(c4/2))*0.5 + ap*0.5;
+comp_183=`      float4 am = tex2D(sampler_fc_storyactors, at);
+comp_184=`      float ch = floor(cell/4);
+comp_185=`      float a = ch < 0.5 ? am.x : (ch < 1.5 ? am.y : (ch < 2.5 ? am.z : am.w));
+comp_186=`      col = lerp(col, bn*(fly > 0.5 ? 0.42 : 0.13)*dn, a);
+comp_187=`    }
+comp_188=`  }
+comp_189=`  // Huge words (one line alone, across the screen) go behind the front layer, the rest in front of it.
+comp_190=`  float huge = step(3686000, max(q13, max(q18, q22)));
+comp_191=`  if (huge < 0.5) {
+comp_192=`    col = lerp(col, bn*0.13*dn, mn.w);
+comp_193=`    if (moving > 0.5) { col = lerp(col, bo*0.13*dk, mo.w); }
+comp_194=`  }
+comp_195=`  // The title before the first words.
+comp_196=`  if (q20 > 0.02) {
+comp_197=`    float2 tp = place(uv, float2(0.5, 0.47), 0.72, 4);
+comp_198=`    if (inbox(tp) > 0) { col = lerp(col, cream, tex2D(sampler_fc_songtitle, tp).x*smoothstep(0.02, 0.6, q20)); }
+comp_199=`  }
+comp_200=`  // The lines on the screen, each where the director put it, its letters coming in one by one.
+comp_201=`  {
+comp_202=`    float wx = floor(q12/4096);
+comp_203=`    float ww = floor(q13/4096);
+comp_204=`    float aa = q13 - ww*4096;
+comp_205=`    float age = aa/100 - 1;
+comp_206=`    float left = aa > 4000.5 ? 1 - (aa - 4001)/94 : 1.0;
+comp_207=`    if (age >= 0) {
+comp_208=`      float2 lp = place(uv, float2(wx/400 - 2, (q12 - wx*4096)/400 - 2) - scr, ww/1000, 2.6667);
+comp_209=`      if (inbox(lp) > 0) {
+comp_210=`        float3 tx = tex2D(sampler_fc_storyline0, lp).xyz;
+comp_211=`        float r = saturate(age/0.6)*1.12;
+comp_212=`        col *= 1 - 0.3*tx.z*saturate(r*3)*left;
+comp_213=`        col = lerp(col, cream, saturate((r - tx.y/max(tx.x, 0.02))*20)*tx.x*left);
+comp_214=`      }
+comp_215=`    }
+comp_216=`  }
+comp_217=`  {
+comp_218=`    float wx = floor(q14/4096);
+comp_219=`    float ww = floor(q18/4096);
+comp_220=`    float aa = q18 - ww*4096;
+comp_221=`    float age = aa/100 - 1;
+comp_222=`    float left = aa > 4000.5 ? 1 - (aa - 4001)/94 : 1.0;
+comp_223=`    if (age >= 0) {
+comp_224=`      float2 lp = place(uv, float2(wx/400 - 2, (q14 - wx*4096)/400 - 2) - scr, ww/1000, 2.6667);
+comp_225=`      if (inbox(lp) > 0) {
+comp_226=`        float3 tx = tex2D(sampler_fc_storyline1, lp).xyz;
+comp_227=`        float r = saturate(age/0.6)*1.12;
+comp_228=`        col *= 1 - 0.3*tx.z*saturate(r*3)*left;
+comp_229=`        col = lerp(col, cream, saturate((r - tx.y/max(tx.x, 0.02))*20)*tx.x*left);
+comp_230=`      }
+comp_231=`    }
+comp_232=`  }
+comp_233=`  {
+comp_234=`    float wx = floor(q19/4096);
+comp_235=`    float ww = floor(q22/4096);
+comp_236=`    float aa = q22 - ww*4096;
+comp_237=`    float age = aa/100 - 1;
+comp_238=`    float left = aa > 4000.5 ? 1 - (aa - 4001)/94 : 1.0;
+comp_239=`    if (age >= 0) {
+comp_240=`      float2 lp = place(uv, float2(wx/400 - 2, (q19 - wx*4096)/400 - 2) - scr, ww/1000, 2.6667);
+comp_241=`      if (inbox(lp) > 0) {
+comp_242=`        float3 tx = tex2D(sampler_fc_storyline2, lp).xyz;
+comp_243=`        float r = saturate(age/0.6)*1.12;
+comp_244=`        col *= 1 - 0.3*tx.z*saturate(r*3)*left;
+comp_245=`        col = lerp(col, cream, saturate((r - tx.y/max(tx.x, 0.02))*20)*tx.x*left);
+comp_246=`      }
+comp_247=`    }
+comp_248=`  }
+comp_249=`  if (huge > 0.5) {
+comp_250=`    col = lerp(col, bn*0.13*dn, mn.w);
+comp_251=`    if (moving > 0.5) { col = lerp(col, bo*0.13*dk, mo.w); }
+comp_252=`  }
+comp_253=`  // Rain.
+comp_254=`  if (q32 > 1.5) {
+comp_255=`    float2 rp = float2((uv.x + uv.y*0.2)*110, uv.y*0.9 - time*1.6);
+comp_256=`    float lane = floor(rp.x);
+comp_257=`    float rnd = frac(lane*0.6180339 + floor(lane/7)*0.31);
+comp_258=`    float fx = frac(rp.x);
+comp_259=`    float drop = step(0.55, rnd)*step(abs(fx - 0.5), 0.07)*step(frac(rp.y + rnd*9), 0.14);
+comp_260=`    col = lerp(col, cream*0.8, drop*0.2);
+comp_261=`  }
+comp_262=`  if (kind > 5.5) { float dip = 1 - abs(t*2 - 1); col *= 1 - 0.9*dip*dip; }
+comp_263=`  ret = col;
+comp_264=`}

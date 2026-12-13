@@ -1,0 +1,21 @@
+{
+  "start": true,
+  "tone": "second",
+  "sky": "dusk",
+  "moon": true,
+  "rain": false,
+  "fog": 0.0,
+  "move": "push",
+  "text": [
+    "centre"
+  ],
+  "actors": [
+    "birds"
+  ],
+  "enter": [
+    "cut"
+  ],
+  "next": [
+    "city-night"
+  ]
+}

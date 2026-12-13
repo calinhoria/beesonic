@@ -1,0 +1,192 @@
+MILKDROP_PRESET_VERSION=201
+PSVERSION=2
+PSVERSION_WARP=2
+PSVERSION_COMP=2
+[preset00]
+fRating=3.0
+fGammaAdj=1.0
+fDecay=1.0
+fVideoEchoAlpha=0.0
+nWaveMode=0
+fWaveAlpha=0.0
+fWaveScale=0.1
+bTexWrap=0
+zoom=1.0
+rot=0.0
+warp=0.0
+ob_size=0.0
+ib_size=0.0
+mv_a=0.0
+per_frame_1=q1 = song17;
+per_frame_2=q2 = song18;
+per_frame_3=q3 = song19;
+per_frame_4=q4 = song20;
+per_frame_5=q5 = song21;
+per_frame_6=q6 = song22;
+per_frame_7=kick = max(min(1, max(0, bass - bass_att)), kick*0.82);
+per_frame_8=beat = 1 - 0.09*kick;
+per_frame_9=q7 = song23*beat;
+per_frame_10=q8 = song24*beat;
+per_frame_11=q9 = song25*beat;
+per_frame_12=q10 = song26*beat;
+per_frame_13=q11 = song27*beat;
+per_frame_14=q12 = song28*beat;
+per_frame_15=q13 = song29*beat;
+per_frame_16=q14 = song30*beat;
+per_frame_17=q15 = song31*beat;
+per_frame_18=q16 = song32*beat;
+per_frame_19=q17 = song33*beat;
+per_frame_20=q18 = song34*beat;
+per_frame_21=q19 = song35;
+per_frame_22=q20 = song36;
+per_frame_23=q21 = song37;
+per_frame_24=q22 = song4;
+per_frame_25=q23 = song5;
+per_frame_26=q24 = song6;
+per_frame_27=q25 = song7;
+per_frame_28=q26 = song8;
+per_frame_29=q27 = song9;
+per_frame_30=q28 = song38; q29 = song39; q30 = song40; q31 = song41; q32 = kick;
+warp_1=`sampler sampler_fc_songcover;
+warp_2=`sampler sampler_fc_songwords;
+warp_3=`float inbox(float2 p) { return step(0,p.x)*step(p.x,1)*step(0,p.y)*step(p.y,1); }
+warp_4=`float2 place(float2 p, float2 c, float w, float ratio) { float ar = texsize.x*texsize.w; return float2((p.x - c.x)/w + 0.5, (p.y - c.y)/(w*ar/ratio) + 0.5); }
+warp_5=`float3 accent() { float3 a = float3(q3,q4,q5); return a/max(max(a.x,a.y),max(a.z,0.2))*0.9 + 0.1; }
+warp_6=`float3 wordsAt(float2 at) {
+warp_7=`  float ar = texsize.x*texsize.w;
+warp_8=`  float3 acc = 0;
+warp_9=`  float2 c; float2 d; float2 l; float hw; float two;
+warp_10=`  two = q19;
+warp_11=`  hw = two - 1024*floor(two/1024);
+warp_12=`  if (hw > 0.5) {
+warp_13=`    c = float2(floor(q1/4096), q1 - 4096*floor(q1/4096))/1000 - 1.5;
+warp_14=`    d = (at - c)*float2(ar, 1);
+warp_15=`    l = float2(q7*d.x + q13*d.y, q7*d.y - q13*d.x);
+warp_16=`    if (abs(l.x) < hw && abs(l.y) < 99) { acc = max(acc, tex2D(sampler_fc_songwords, float2(0.5 + l.x/1024, (0 + 0.5 + l.y/200)/6)).xyz); }
+warp_17=`  }
+warp_18=`  two = q19;
+warp_19=`  hw = floor(two/1024);
+warp_20=`  if (hw > 0.5) {
+warp_21=`    c = float2(floor(q2/4096), q2 - 4096*floor(q2/4096))/1000 - 1.5;
+warp_22=`    d = (at - c)*float2(ar, 1);
+warp_23=`    l = float2(q8*d.x + q14*d.y, q8*d.y - q14*d.x);
+warp_24=`    if (abs(l.x) < hw && abs(l.y) < 99) { acc = max(acc, tex2D(sampler_fc_songwords, float2(0.5 + l.x/1024, (1 + 0.5 + l.y/200)/6)).xyz); }
+warp_25=`  }
+warp_26=`  two = q20;
+warp_27=`  hw = two - 1024*floor(two/1024);
+warp_28=`  if (hw > 0.5) {
+warp_29=`    c = float2(floor(q3/4096), q3 - 4096*floor(q3/4096))/1000 - 1.5;
+warp_30=`    d = (at - c)*float2(ar, 1);
+warp_31=`    l = float2(q9*d.x + q15*d.y, q9*d.y - q15*d.x);
+warp_32=`    if (abs(l.x) < hw && abs(l.y) < 99) { acc = max(acc, tex2D(sampler_fc_songwords, float2(0.5 + l.x/1024, (2 + 0.5 + l.y/200)/6)).xyz); }
+warp_33=`  }
+warp_34=`  two = q20;
+warp_35=`  hw = floor(two/1024);
+warp_36=`  if (hw > 0.5) {
+warp_37=`    c = float2(floor(q4/4096), q4 - 4096*floor(q4/4096))/1000 - 1.5;
+warp_38=`    d = (at - c)*float2(ar, 1);
+warp_39=`    l = float2(q10*d.x + q16*d.y, q10*d.y - q16*d.x);
+warp_40=`    if (abs(l.x) < hw && abs(l.y) < 99) { acc = max(acc, tex2D(sampler_fc_songwords, float2(0.5 + l.x/1024, (3 + 0.5 + l.y/200)/6)).xyz); }
+warp_41=`  }
+warp_42=`  two = q21;
+warp_43=`  hw = two - 1024*floor(two/1024);
+warp_44=`  if (hw > 0.5) {
+warp_45=`    c = float2(floor(q5/4096), q5 - 4096*floor(q5/4096))/1000 - 1.5;
+warp_46=`    d = (at - c)*float2(ar, 1);
+warp_47=`    l = float2(q11*d.x + q17*d.y, q11*d.y - q17*d.x);
+warp_48=`    if (abs(l.x) < hw && abs(l.y) < 99) { acc = max(acc, tex2D(sampler_fc_songwords, float2(0.5 + l.x/1024, (4 + 0.5 + l.y/200)/6)).xyz); }
+warp_49=`  }
+warp_50=`  two = q21;
+warp_51=`  hw = floor(two/1024);
+warp_52=`  if (hw > 0.5) {
+warp_53=`    c = float2(floor(q6/4096), q6 - 4096*floor(q6/4096))/1000 - 1.5;
+warp_54=`    d = (at - c)*float2(ar, 1);
+warp_55=`    l = float2(q12*d.x + q18*d.y, q12*d.y - q18*d.x);
+warp_56=`    if (abs(l.x) < hw && abs(l.y) < 99) { acc = max(acc, tex2D(sampler_fc_songwords, float2(0.5 + l.x/1024, (5 + 0.5 + l.y/200)/6)).xyz); }
+warp_57=`  }
+warp_58=`  return acc;
+warp_59=`}
+warp_60=`float2 turn(float2 p, float angle) {
+warp_61=`  float c = cos(angle);
+warp_62=`  float s = sin(angle);
+warp_63=`  return float2(c*p.x - s*p.y, s*p.x + c*p.y);
+warp_64=`}
+warp_65=`float3 coverAt(float2 at, float zoom) {
+warp_66=`  float2 pan = 0.14*float2(sin(time*0.23 + q28*6), cos(time*0.19 + q28*4));
+warp_67=`  return tex2D(sampler_fc_songcover, saturate(0.5 + (at - 0.5)*float2(0.9, 0.55)*zoom + pan)).xyz;
+warp_68=`}
+warp_69=`shader_body
+warp_70=`{
+warp_71=`  float trail = tex2D(sampler_main, 0.5 + (uv - 0.5)*0.988 + float2(0.0008, -0.0011)).x;
+warp_72=`  float3 w = wordsAt(uv);
+warp_73=`  ret = float3(max(trail*0.89 - 0.012, w.x), w.x, w.y);
+warp_74=`}
+comp_1=`sampler sampler_fc_songcover;
+comp_2=`sampler sampler_fc_songtitle;
+comp_3=`float inbox(float2 p) { return step(0,p.x)*step(p.x,1)*step(0,p.y)*step(p.y,1); }
+comp_4=`float2 place(float2 p, float2 c, float w, float ratio) { float ar = texsize.x*texsize.w; return float2((p.x - c.x)/w + 0.5, (p.y - c.y)/(w*ar/ratio) + 0.5); }
+comp_5=`float3 accent() { float3 a = float3(q3,q4,q5); return a/max(max(a.x,a.y),max(a.z,0.2))*0.9 + 0.1; }
+comp_6=`float2 turn(float2 p, float angle) {
+comp_7=`  float c = cos(angle);
+comp_8=`  float s = sin(angle);
+comp_9=`  return float2(c*p.x - s*p.y, s*p.x + c*p.y);
+comp_10=`}
+comp_11=`float3 coverAt(float2 at, float zoom) {
+comp_12=`  float2 pan = 0.14*float2(sin(time*0.23 + q28*6), cos(time*0.19 + q28*4));
+comp_13=`  return tex2D(sampler_fc_songcover, saturate(0.5 + (at - 0.5)*float2(0.9, 0.55)*zoom + pan)).xyz;
+comp_14=`}
+comp_15=`shader_body
+comp_16=`{
+comp_17=`  float ar = texsize.x*texsize.w;
+comp_18=`  float2 p = (uv - 0.5)*float2(ar, 1);
+comp_19=`  float3 inkA = float3(q22, q23, q24);
+comp_20=`  float3 inkB = float3(q25, q26, q27);
+comp_21=`  float3 bg = lerp(inkA, inkB, q31);
+comp_22=`  float3 other = lerp(inkB, inkA, q31);
+comp_23=`  float3 col = bg;
+comp_24=`  // A large shape in the other colour, a different one from line to line.
+comp_25=`  float shape = floor(q28*4);
+comp_26=`  float mask = 0;
+comp_27=`  if (shape < 0.5) { mask = smoothstep(-0.004, 0.004, p.y + p.x*(0.38 - 0.76*step(0.5, frac(q28*7)))); }
+comp_28=`  else if (shape < 1.5) { mask = 1 - smoothstep(0.50, 0.508, length(p - float2(0.55 - 1.1*step(0.5, frac(q28*7)), 0.12)) - 0.04*q32); }
+comp_29=`  else if (shape < 2.5) { mask = step(0.5, frac((p.x*0.8 + p.y)*3.2 - time*0.12))*smoothstep(0.1, 0.62, abs(p.y)); }
+comp_30=`  else { mask = 1 - smoothstep(0.215, 0.222, abs(p.y + p.x*0.09) - 0.04*q32); }
+comp_31=`  col = lerp(col, other, mask*(shape > 1.5 && shape < 2.5 ? 0.55 : 1.0));
+comp_32=`  // Between lines: the cover folded into a kaleidoscope of facets.
+comp_33=`  if (q29 > 0.002) {
+comp_34=`    float angle = atan2(p.y, p.x) + time*0.17;
+comp_35=`    float seg = 0.5236;
+comp_36=`    float folded = abs(angle - seg*floor(angle/seg) - seg*0.5);
+comp_37=`    float radius = length(p);
+comp_38=`    float ring = floor(radius*5 - time*0.35);
+comp_39=`    float2 tile = float2(cos(folded), sin(folded))*radius;
+comp_40=`    float2 cuv = turn(tile, time*0.11 + ring*0.7)*(1.25 + 0.2*q32) + float2(0.2, 0.1);
+comp_41=`    float3 glass = tex2D(sampler_fc_songcover, abs(frac(cuv*0.5)*2 - 1)).xyz;
+comp_42=`    glass = glass*1.1 + lerp(bg, other, frac(ring*0.5)*2)*0.25 - 0.08;
+comp_43=`    float facet = abs(frac(radius*5 - time*0.35) - 0.5);
+comp_44=`    float lead = max(smoothstep(0.47, 0.495, facet), 1 - smoothstep(0.004, 0.009, folded*radius));
+comp_45=`    glass = lerp(glass, float3(0.99, 0.96, 0.88), lead*0.55);
+comp_46=`    col = lerp(col, glass, q29);
+comp_47=`  }
+comp_48=`  col *= 1 - 0.3*smoothstep(0.45, 1.05, length(p));
+comp_49=`  float3 kept = tex2D(sampler_main, uv).xyz;
+comp_50=`  // The cover inside the letters; the trails are the same picture, paler.
+comp_51=`  float3 art = coverAt(uv, 0.85);
+comp_52=`  float lum = dot(art, float3(0.3, 0.59, 0.11));
+comp_53=`  float3 ivory = float3(1.0, 0.97, 0.9);
+comp_54=`  col = lerp(col, lerp(art, ivory, 0.45), saturate(kept.x - kept.y)*0.55);
+comp_55=`  // The words: shadow, ivory rim, and the cover moving inside the letters.
+comp_56=`  col *= 1 - 0.55*tex2D(sampler_main, uv - float2(0.006, 0.011)).z;
+comp_57=`  col = lerp(col, ivory, kept.z);
+comp_58=`  // Inside the letters the cover is made strong and kept darker than the rim, so the shapes read.
+comp_59=`  float3 fill = saturate((art - lum)*1.5 + lum*0.82 + bg*0.3);
+comp_60=`  col = lerp(col, fill, saturate(kept.y*2 - 1));
+comp_61=`  // The title in the breaks.
+comp_62=`  float2 tp = place(uv, float2(0.5, 0.5), 0.74, 4);
+comp_63=`  if (q29 > 0.02 && inbox(tp) > 0) {
+comp_64=`    float3 tt = tex2D(sampler_fc_songtitle, tp).xyz;
+comp_65=`    col *= 1 - 0.75*saturate(tt.z*2.2)*q29;
+comp_66=`    col = lerp(col, ivory, tt.x*smoothstep(0.3, 0.9, q29));
+comp_67=`  }
+comp_68=`  ret = col;
+comp_69=`}

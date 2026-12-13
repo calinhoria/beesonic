@@ -1,0 +1,24 @@
+{
+  "tone": "second",
+  "sky": "dusk",
+  "fog": 0.6,
+  "move": "right",
+  "text": [
+    "centre",
+    "upper-left",
+    "huge"
+  ],
+  "actors": [
+    "wolf",
+    "birds"
+  ],
+  "enter": [
+    "pan-down",
+    "pan-right",
+    "cut"
+  ],
+  "next": [
+    "forest-dark",
+    "kaleido-branches"
+  ]
+}

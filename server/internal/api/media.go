@@ -47,17 +47,31 @@ func (s *Server) registerMedia() {
 			return err
 		}
 		l := &Lyrics{Artist: c.S1("artist"), Title: title}
+		var matching []*store.Song
 		for _, sg := range songs {
-			if a := c.S1("artist"); a != "" && !strings.EqualFold(a, sg.Artist) {
-				continue
+			if a := c.S1("artist"); a == "" || strings.EqualFold(a, sg.Artist) {
+				matching = append(matching, sg)
 			}
+		}
+		show := func(sg *store.Song, lines []LyricLine) {
+			var b strings.Builder
+			for _, ln := range lines {
+				b.WriteString(ln.Value + "\n")
+			}
+			l.Artist, l.Title, l.Value = sg.Artist, sg.Title, strings.TrimSpace(b.String())
+		}
+		found := false
+		for _, sg := range matching {
 			if lines, _ := loadLyrics(sg.Path); len(lines) > 0 {
-				var b strings.Builder
-				for _, ln := range lines {
-					b.WriteString(ln.Value + "\n")
-				}
-				l.Artist, l.Title, l.Value = sg.Artist, sg.Title, strings.TrimSpace(b.String())
+				show(sg, lines)
+				found = true
 				break
+			}
+		}
+		// Online only for the best match: one request, not one for each song with that title.
+		if !found && len(matching) > 0 {
+			if lines, _ := parseLyrics(s.onlineLyrics(matching[0])); len(lines) > 0 {
+				show(matching[0], lines)
 			}
 		}
 		r.Lyrics = l
@@ -73,7 +87,7 @@ func (s *Server) registerMedia() {
 			return notFound("Song")
 		}
 		out := &LyricsList{}
-		if lines, synced := loadLyrics(sg.Path); len(lines) > 0 {
+		if lines, synced := s.songLyrics(sg); len(lines) > 0 {
 			out.Structured = append(out.Structured, StructuredLyrics{DisplayArtist: sg.Artist, DisplayTitle: sg.Title,
 				Lang: "xxx", Synced: synced, Line: lines})
 		}
@@ -221,6 +235,11 @@ func loadLyrics(songPath string) ([]LyricLine, bool) {
 			f.Close()
 		}
 	}
+	return parseLyrics(text)
+}
+
+// parseLyrics reads lyrics text: timed (LRC) lines, sorted, and true; or plain lines and false.
+func parseLyrics(text string) ([]LyricLine, bool) {
 	if text == "" {
 		return nil, false
 	}
