@@ -7,6 +7,8 @@ import com.beesonic.tv.viz.letteringFor
 import com.beesonic.tv.viz.storyHuge
 import com.beesonic.tv.viz.PresetPack
 import com.beesonic.tv.viz.PresetRotation
+import com.beesonic.tv.viz.PresetOrder
+import com.beesonic.tv.viz.VizPlan
 import com.beesonic.tv.viz.SONG_FOLDER
 import com.beesonic.tv.viz.SONG_VARS
 import com.beesonic.tv.viz.SongClock
@@ -15,7 +17,10 @@ import com.beesonic.tv.viz.boxBlur
 import com.beesonic.tv.viz.brushHas
 import com.beesonic.tv.viz.paletteRow
 import com.beesonic.tv.viz.pictureBounds
-import com.beesonic.tv.viz.switchesOnTimer
+import com.beesonic.tv.viz.secondsFor
+import com.beesonic.tv.viz.CYCLE_AUTO
+import com.beesonic.tv.viz.CYCLE_OFF
+import com.beesonic.tv.viz.CYCLE_SONG
 import com.beesonic.tv.viz.withoutMissing
 import com.beesonic.tv.viz.songSeed
 import com.beesonic.tv.viz.songVars
@@ -118,9 +123,27 @@ class SongPresetsTest {
 
     @Test
     fun lyricVideosChangeOnlyWithTheSong() {
-        assertFalse(switchesOnTimer(PresetPack.SONG))
-        assertTrue(switchesOnTimer(PresetPack.CLASSIC))
-        assertTrue(switchesOnTimer(PresetPack.FULL))
+        assertEquals(0, secondsFor("lyrics", CYCLE_AUTO, setOf("lyrics")))
+        assertEquals(45, secondsFor("classic", CYCLE_AUTO, setOf("lyrics")))
+        assertEquals(30, secondsFor("lyrics", 30, setOf("lyrics")))
+        assertEquals(0, secondsFor("classic", CYCLE_SONG, setOf("lyrics")))
+        assertEquals(0, secondsFor("classic", CYCLE_OFF, setOf("lyrics")))
+
+        val folders = mapOf("milkdrop" to listOf("a", "b"), "milkdrop-full" to listOf("b", "c"), SONG_FOLDER to listOf("lyrics"))
+        fun groups(plan: VizPlan) = plan.groups({ folders.getValue(it) }, { it })
+        assertEquals(listOf(listOf("a", "b")), groups(VizPlan()))
+        assertEquals(3, groups(VizPlan(order = PresetOrder.ALL)).size)
+        assertEquals(listOf(listOf("b", "lyrics")), groups(VizPlan(order = PresetOrder.FAVORITES, favorites = setOf("b", "lyrics"))))
+        // With nothing starred, the pack's.
+        assertEquals(listOf(listOf("a", "b")), groups(VizPlan(order = PresetOrder.FAVORITES)))
+        assertTrue(VizPlan(order = PresetOrder.FAVORITES, favorites = setOf("lyrics")).usesSong(listOf("lyrics")))
+        assertFalse(VizPlan().usesSong(listOf("lyrics")))
+
+        val inOrder = PresetRotation(listOf(3), Random(1), inOrder = true)
+        assertEquals(listOf(0, 1, 2, 0), List(4) { inOrder.next()!!.second })
+        assertEquals(2, inOrder.previous()!!.second)
+        inOrder.jump(0 to 1)
+        assertEquals(2, inOrder.next()!!.second)
     }
 
     @Test
@@ -144,6 +167,10 @@ class SongPresetsTest {
         assertEquals(Lettering.PAINT, letteringFor("BeeSonic - Painted Lyrics"))
         assertEquals(Lettering.KINETIC, letteringFor("BeeSonic - Kinetic Typography"))
         assertEquals(Lettering.LIQUID, letteringFor("BeeSonic - Liquid Canvas"))
+        assertEquals(Lettering.TILE, letteringFor("BeeSonic - Tiled Floor"))
+        assertEquals(Lettering.BLACK, letteringFor("BeeSonic - Black Tiles"))
+        assertEquals(Lettering.POOL, letteringFor("BeeSonic - Water"))
+        assertEquals(Lettering.SUNSET, letteringFor("BeeSonic - Bee Nation"))
         // Every preset writes in a face of its own.
         val names = File("src/main/assets/$SONG_FOLDER").list().orEmpty().map { it.removeSuffix(".milk") }
         assertEquals(names.size, names.map(::letteringFor).toSet().size)
@@ -200,16 +227,20 @@ class SongPresetsTest {
     fun templatesUseOnlySongImagesAndValues() {
         val files = File("src/main/assets/$SONG_FOLDER").listFiles { f -> f.name.endsWith(".milk") }.orEmpty()
         assertEquals(listOf(
+            "BeeSonic - Bee Nation.milk",
+            "BeeSonic - Black Tiles.milk",
             "BeeSonic - Kinetic Typography.milk",
             "BeeSonic - Liquid Canvas.milk",
             "BeeSonic - Lyric video.milk",
             "BeeSonic - Painted Lyrics.milk",
             "BeeSonic - Parallax Story Lyrics.milk",
+            "BeeSonic - Tiled Floor.milk",
+            "BeeSonic - Water.milk",
         ), files.map { it.name }.sorted())
         for (file in files) {
             val text = file.readText()
             val samplers = Regex("sampler_([a-z0-9_]+)").findAll(text).map { it.groupValues[1] }.toSet()
-            assertTrue("${file.name}: $samplers", samplers.all { it in setOf("main", "noise_lq") || it.substring(3) in setOf("songcover", "songblur", "songpalette", "songtitle", "songlyric", "songlyricold", "songsoft", "storya", "storyb", "storyactors", "storyline0", "storyline1", "storyline2", "paintpaper", "paintcard0", "paintcard1", "paintline0", "paintline1", "paintmove0", "paintmove1", "songwords") })
+            assertTrue("${file.name}: $samplers", samplers.all { it in setOf("main", "noise_lq") || it.substring(3) in setOf("songcover", "songblur", "songpalette", "songtitle", "songlyric", "songlyricold", "songsoft", "storya", "storyb", "storyactors", "storyline0", "storyline1", "storyline2", "paintpaper", "paintcard0", "paintcard1", "paintline0", "paintline1", "paintmove0", "paintmove1", "songwords", "tilemap", "tileitems", "tileart", "tileline0", "tileline1", "tileline2", "noise_lq", "poolitems", "poolgarden") })
             val vars = Regex("song(\\d+)").findAll(text).map { it.groupValues[1].toInt() }.toSet()
             assertTrue("${file.name}: $vars", vars.all { it in 1..SONG_VARS })
             assertTrue(file.name, "shader_body" in text && "MILKDROP_PRESET_VERSION=201" in text)

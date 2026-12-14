@@ -38,7 +38,8 @@ import java.nio.ByteOrder
  *   song6  accent colour, blue            song14  words sung so far (line progress x words)
  *   song7  deep colour, red               song15  1 while playing, else 0
  *   song8  deep colour, green             song16  the previous line's image (songlyricold): its opacity (fades out)
- *   song17..song48: the story preset's journey and camera (Story.kt), or the painted preset's cards (Painted.kt)
+ *   song17..song48: the story preset's journey and camera (Story.kt), the painted preset's cards (Painted.kt)
+ *                  or the tiled floor's camera and words (Tiles.kt)
  */
 
 /** song1..song16 here, song17..song48 the story preset's (Story.kt). */
@@ -108,6 +109,8 @@ class SongClock(
     val kineticLine: KineticLine? = null,
     /** The liquid preset's choruses, when it is the one showing. */
     val liquid: LiquidPlan? = null,
+    /** The tiled floor's walk, when it is the one showing; [ring] then says which stop each of its pictures holds. */
+    val tiles: TilePlan? = null,
 )
 
 /**
@@ -153,12 +156,13 @@ fun songVars(c: SongClock, nowMs: Long, out: FloatArray, fade: LyricFade = Lyric
     out[13] = if (sung) lineProgress * c.words else 0f
     out[14] = if (c.playing) 1f else 0f
     out[15] = if (fade.before) 1f - ease(k * 2) else 0f
-    if (c.story == null && c.painted == null && c.kinetic == null && c.liquid == null) return
+    if (c.story == null && c.painted == null && c.kinetic == null && c.liquid == null && c.tiles == null) return
     val smoothed = smooth?.at(position, nowMs, c.playing) ?: position
     c.story?.vars(smoothed, c.ring, out)
     c.painted?.vars(smoothed, c.ring, out)
     c.kinetic?.vars(smoothed, c.kineticLine, c.ring, out)
     c.liquid?.vars(smoothed, out)
+    c.tiles?.vars(smoothed, c.ring, out)
 }
 
 /** The line being sung at [positionMs]: its index, or -1 before the first. */
@@ -257,7 +261,15 @@ enum class Lettering(
     /** Anton, heavy tall capitals, each word drawn by itself for the kinetic preset to move. */
     KINETIC("fonts/Anton-Regular.ttf", ANTON_CHARS, 1.34f),
     /** Yanone Kaffeesatz, a narrow sans in bold, for the liquid preset: sentence case, from the left. */
-    LIQUID("fonts/YanoneKaffeesatz.ttf", YANONE_CHARS, 1.12f, upper = false, weight = 700);
+    LIQUID("fonts/YanoneKaffeesatz.ttf", YANONE_CHARS, 1.12f, upper = false, weight = 700),
+    /** Jost, a geometric sans in extra bold, for the tiled floor. */
+    TILE("fonts/Jost.ttf", JOST_CHARS, 1.08f, weight = 800),
+    /** Oswald, a tall narrow sans, for the black tiles. */
+    BLACK("fonts/Oswald.ttf", OSWALD_CHARS, 1.22f, weight = 600),
+    /** Baloo 2, round and cheerful, for the pool. */
+    POOL("fonts/Baloo2.ttf", BALOO_CHARS, 1.14f, weight = 800),
+    /** Montserrat, a wide geometric sans in extra bold, for Bee Nation. */
+    SUNSET("fonts/Montserrat.ttf", MONTSERRAT_CHARS, 1.14f, weight = 800);
 
     @Volatile var typeface: Typeface? = null
         private set
@@ -291,6 +303,10 @@ fun letteringFor(preset: String): Lettering = preset.lowercase().let {
         "painted" in it -> Lettering.PAINT
         "kinetic typography" in it -> Lettering.KINETIC
         "liquid" in it -> Lettering.LIQUID
+        "tiled floor" in it -> Lettering.TILE
+        "black tiles" in it -> Lettering.BLACK
+        "water" in it -> Lettering.POOL
+        "bee nation" in it -> Lettering.SUNSET
         else -> Lettering.BRUSH
     }
 }
@@ -327,6 +343,18 @@ private const val ANTON_CHARS = "¡¢£¤¥¦§¨©ª«¬®¯°±²³´µ¶·¸�
 
 /** Every character past ASCII that Yanone Kaffeesatz has. */
 private const val YANONE_CHARS = "¡¢£¤¥¦§¨©ª«¬®¯°±²³´µ¶·¸¹º»¼½¾¿ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖ×ØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõö÷øùúûüýþÿĀāĂăĄąĆćĊċČčĎďĐđĒēĖėĘęĚěĞğĠġĢģĦħĨĩĪīĮįİıĲĳĶķĹĺĻļĽľĿŀŁłŃńŅņŇňŉŌōŐőŒœŔŕŖŗŘřŚśŞşŠšŢţŤťŨũŪūŮůŰűŲųŴŵŶŷŸŹźŻżŽžſƒƠơƯưȘșȚțȷˆˇˉ˘˙˚˛˜˝̵̧̨̛̣̦̀́̂̃̄̆̇̈̉̊̋̌ΓΔΠΩμπЀЁЂЃЄЅІЇЈЉЊЋЌЍЎЏАБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдежзийклмнопрстуфхцчшщъыьэюяѐёђѓєѕіїјљњћќѝўџѢѣѪѫѴѵҐґҚқҜҝҢңҰұҸҹӘәẀẁẂẃẄẅẞẠạẢảẤấẦầẨẩẪẫẬậẮắẰằẲẳẴẵẶặẸẹẺẻẼẽẾếỀềỂểỄễỆệỈỉỊịỌọỎỏỐốỒồỔổỖỗỘộỚớỜờỞởỠỡỢợỤụỦủỨứỪừỬửỮữỰựỲỳỴỵỶỷỸỹ–—‘’‚“”„†‡•…‰‹›⁄⁴€₮₴₸ℓ№™Ω℮∂∆∏∑−∕∙√∞∫≈≠≤≥◊ﬁﬂ"
+
+/** Every character past ASCII that Jost has. */
+private const val JOST_CHARS = "¡¢£¤¥¦§¨©ª«¬®¯°±²³´µ¶·¸¹º»¼½¾¿ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖ×ØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõö÷øùúûüýþÿĀāĂăĄąĆćĈĉĊċČčĎďĐđĒēĔĕĖėĘęĚěĜĝĞğĠġĢģĤĥĦħĨĩĪīĬĭĮįİıĲĳĴĵĶķĸĹĺĻļĽľĿŀŁłŃńŅņŇňŉŊŋŌōŎŏŐőŒœŔŕŖŗŘřŚśŜŝŞşŠšŢţŤťŦŧŨũŪūŬŭŮůŰűŲųŴŵŶŷŸŹźŻżŽžƒȒȓȘșȚțȷˆˇ˘˙˚˛˜˝̧̨̦̀́̂̃̄̆̇̈̊̋̌̒ΔΩμπЀЁЃЌЍЎАБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдежзийклмнопрстуфхцчшщъыьэюяѐёѓќѝўẀẁẂẃẄẅẆẇẈẉẞỲỳ‐‒–—‘’‚“”„†‡•…‰‱‹›‽⁄⁰⁴⁵⁶⁷⁸⁹₀₁₂₃₄₅₆₇₈₉€₽™⅐⅑⅒⅓⅔⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞∂∅∏∑−∕∙√∞∫≈≠≤≥◊０１２３４５６７８９"
+
+/** Every character past ASCII that Oswald has. */
+private const val OSWALD_CHARS = "¡¢£¤¥¦§¨©ª«¬®¯°±²³´µ¶·¸¹º»¼½¾¿ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖ×ØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõö÷øùúûüýþÿĀāĂăĄąĆćĈĉĊċČčĎďĐđĒēĔĕĖėĘęĚěĜĝĞğĠġĢģĤĥĦħĨĩĪīĬĭĮįİıĲĳĴĵĶķĸĹĺĻļĽľĿŀŁłŃńŅņŇňŉŊŋŌōŎŏŐőŒœŔŕŖŗŘřŚśŜŝŞşŠšŢţŤťŦŧŨũŪūŬŭŮůŰűŲųŴŵŶŷŸŹźŻżŽžſƏƒƠơƯưƷǄǅǆǇǈǉǊǋǌǍǎǓǔǤǥǦǧǨǩǪǫǮǯǱǲǳǴǵǺǻǼǽǾǿȀȁȂȃȄȅȆȇȈȉȊȋȌȍȎȏȐȑȒȓȔȕȖȗȘșȚțȞȟȪȫȬȭȰȱȲȳȷəʒʻʼˆˇˉ˘˙˚˛˜˝̵̧̨̛̣̤̦̮̱̀́̂̃̄̆̇̈̉̊̋̌̏̑̒ΠπЀЁЂЃЄЅІЇЈЉЊЋЌЍЎЏАБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдежзийклмнопрстуфхцчшщъыьэюяѐёђѓєѕіїјљњћќѝўџѢѣѪѫѲѳѴѵҊҋҌҍҎҏҐґҒғҔҕҖҗҘҙҚқҜҝҞҟҠҡҢңҤҥҦҧҨҩҪҫҬҭҮүҰұҲҳҴҵҶҷҸҹҺһҼҽҾҿӀӁӂӃӄӅӆӇӈӉӊӋӌӍӎӏӐӑӒӓӔӕӖӗӘәӚӛӜӝӞӟӠӡӢӣӤӥӦӧӨөӪӫӬӭӮӯӰӱӲӳӴӵӶӷӸӹӺӻӼӽӾӿԐԑԒԓԜԝԤԥԦԧԨԩԮԯḂḃḊḋḞḟṀṁṖṗṠṡṪṫẀẁẂẃẄẅẞẠạẢảẤấẦầẨẩẪẫẬậẮắẰằẲẳẴẵẶặẸẹẺẻẼẽẾếỀềỂểỄễỆệỈỉỊịỌọỎỏỐốỒồỔổỖỗỘộỚớỜờỞởỠỡỢợỤụỦủỨứỪừỬửỮữỰựỲỳỴỵỶỷỸỹ‐–—‘’‚“”„†‡•…‰′″‹›⁄⁒⁴₡₣₤₦₧₩₫€₭₮₱₲₴₵₸₹₺₼₽ℓ№™KÅ℮∂∅∏∑−∕∙√∞∫≈≠≤≥◊⟨⟩ﬁﬂ"
+
+/** The characters past ASCII that Baloo 2 has, Indian scripts aside. */
+private const val BALOO_CHARS = "¡¢£¤¥¦§¨©ª«¬®¯°±²³´µ¶·¸¹º»¼½¾¿ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖ×ØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõö÷øùúûüýþÿĀāĂăĄąĆćĈĉĊċČčĎďĐđĒēĔĕĖėĘęĚěĜĝĞğĠġĢģĤĥĦħĨĩĪīĬĭĮįİıĲĳĴĵĶķĸĹĺĻļĽľĿŀŁłŃńŅņŇňŉŊŋŌōŎŏŐőŒœŔŕŖŗŘřŚśŜŝŞşŠšŢţŤťŦŧŨũŪūŬŭŮůŰűŲųŴŵŶŷŸŹźŻżŽžƏƒƠơƯưǄǅǆǇǈǉǊǋǌǍǎǏǐǑǒǓǔǕǖǗǘǙǚǛǜǦǧǪǫǺǻǼǽǾǿȀȁȂȃȄȅȆȇȈȉȊȋȌȍȎȏȐȑȒȓȔȕȖȗȘșȚțȪȫȬȭȰȱȲȳȷɑəɡʻʼʾʿˆˇˈˉˊˋˌ˘˙˚˛˜˝̧̨̛̣̤̦̮̱̀́̂̃̄̆̇̈̉̊̋̌̏̑̒πḈḉḌḍḎḏḔḕḖḗḜḝḠḡḤḥḪḫḮḯḶḷḸḹḺḻṂṃṄṅṆṇṈṉṌṍṎṏṐṑṒṓṚṛṜṝṞṟṠṡṢṣṤṥṦṧṨṩṬṭṮṯṸṹṺṻẀẁẂẃẄẅẎẏẒẓẗẞẠạẢảẤấẦầẨẩẪẫẬậẮắẰằẲẳẴẵẶặẸẹẺẻẼẽẾếỀềỂểỄễỆệỈỉỊịỌọỎỏỐốỒồỔổỖỗỘộỚớỜờỞởỠỡỢợỤụỦủỨứỪừỬửỮữỰựỲỳỴỵỶỷỸỹ‐‒–—―‘’‚“”„†‡•…‰′″‹›⁄⁰⁴⁵⁶⁷⁸⁹⁽⁾ⁿ₀₁₂₃₄₅₆₇₈₉₍₎₡₣₤₦₧₩₪₫€₭₮₱₲₵₹₺₼₽ℓ№℗℠™Ω℮⅓⅔⅛⅜⅝⅞←↑→↓∂∅∆∏∑−∕∙√∞∫≈≠≤≥"
+
+/** Every character past ASCII that Montserrat has. */
+private const val MONTSERRAT_CHARS = "¡¢£¤¥¦§¨©ª«¬®¯°±²³´µ¶·¸¹º»¼½¾¿ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖ×ØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõö÷øùúûüýþÿĀāĂăĄąĆćĈĉĊċČčĎďĐđĒēĔĕĖėĘęĚěĜĝĞğĠġĢģĤĥĦħĨĩĪīĬĭĮįİıĲĳĴĵĶķĸĹĺĻļĽľĿŀŁłŃńŅņŇňŉŊŋŌōŎŏŐőŒœŔŕŖŗŘřŚśŜŝŞşŠšŢţŤťŦŧŨũŪūŬŭŮůŰűŲųŴŵŶŷŸŹźŻżŽžſƀƁƂƃƆƇƈƉƊƋƌƎƏƐƑƒƓƔƖƗƘƙƚƛƜƝƞƟƠơƤƥƦƩƬƭƮƯưƱƲƳƴƵƶƷƸƹǀǁǂǃǄǅǆǇǈǉǊǋǌǍǎǏǐǑǒǓǔǕǖǗǘǙǚǛǜǝǞǟǠǡǢǣǤǥǦǧǨǩǪǫǬǭǮǯǰǱǲǳǴǵǸǹǺǻǼǽǾǿȀȁȂȃȄȅȆȇȈȉȊȋȌȍȎȏȐȑȒȓȔȕȖȗȘșȚțȜȝȞȟȠȢȣȦȧȨȩȪȫȬȭȮȯȰȱȲȳȷȺȻȼȽȾɁɂɃɄɅɆɇɈɉɊɋɌɍɎɏɐɑɓɔɖɗɘəɛɜɟɠɣɤɥɦɨɩɪɫɬɯɱɲɴɵɽɾʀʃʇʈʉʊʋʌʎʒʔʕʘʝʰʷʸʹʺʻʼʽʾʿˀˁˆˇˈˉˊˋˌ˗˘˙˚˛˜˝ˬˮ˻˼̴̵̶̷̸̧̨̛̠̣̤̥̦̩̭̮̯̰̱̲̀́̂̃̄̆̇̈̉̊̋̌̍̏̐̑̒̓̕͏͘͜͟͢͝͡ΔΛΧΩλμπχЀЁЂЃЄЅІЇЈЉЊЋЌЍЎЏАБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдежзийклмнопрстуфхцчшщъыьэюяѐёђѓєѕіїјљњћќѝўџѢѣѪѫѲѳѴѵҊҋҌҍҎҏҐґҒғҔҕҖҗҘҙҚқҜҝҞҟҠҡҢңҤҥҦҧҨҩҪҫҬҭҮүҰұҲҳҴҵҶҷҸҹҺһҼҽҾҿӀӁӂӃӄӅӆӇӈӉӊӋӌӍӎӏӐӑӒӓӔӕӖӗӘәӚӛӜӝӞӟӠӡӢӣӤӥӦӧӨөӪӫӬӭӮӯӰӱӲӳӴӵӶӷӸӹӺӻӼӽӾӿԐԑԒԓԚԛԜԝԤԥԦԧԨԩԮԯᴺᵃᵉᵋᵒᵓᵘᵛᵻᵽᵾᶑᶤᶶᶻᶿ᷊᷄᷅᷆᷇᷈᷉ḀḁḂḃḄḅḆḇḈḉḊḋḌḍḎḏḐḑḒḓḔḕḖḗḘḙḚḛḜḝḞḟḠḡḢḣḤḥḦḧḨḩḪḫḬḭḮḯḰḱḲḳḴḵḶḷḸḹḺḻḼḽḾḿṀṁṂṃṄṅṆṇṈṉṊṋṌṍṎṏṐṑṒṓṔṕṖṗṘṙṚṛṜṝṞṟṠṡṢṣṤṥṦṧṨṩṪṫṬṭṮṯṰṱṲṳṴṵṶṷṸṹṺṻṼṽṾṿẀẁẂẃẄẅẆẇẈẉẊẋẌẍẎẏẐẑẒẓẔẕẖẗẘẙẚẛẞẠạẢảẤấẦầẨẩẪẫẬậẮắẰằẲẳẴẵẶặẸẹẺẻẼẽẾếỀềỂểỄễỆệỈỉỊịỌọỎỏỐốỒồỔổỖỗỘộỚớỜờỞởỠỡỢợỤụỦủỨứỪừỬửỮữỰựỲỳỴỵỶỷỸỹ‐‒–—―‘’‚“”„†‡•…‰′″‹›⁄⁒⁰ⁱ⁴⁵⁶⁷⁸⁹ⁿ₀₁₂₃₄₅₆₇₈₉₡₣₤₦₧₩₫€₭₮₱₲₴₵₸₹₺₼₽₿ℓ№™ΩKÅ℮⅄⅓⅔⅛⅜⅝⅞Ↄↄ←↑→↓↔↕↖↗↘↙∂∅∆∏∑−∕∙√∞∫≈≠≤≥Ⓐⓐ■□▲△▶▷▼▽◀◁◆◇◊◌⟨⟩ⱠⱡⱢⱣⱤⱥⱦⱭⱮⱯⱲⱳꜗꜘꜙꜚꜦꜧꝀꝁ꞉꞊ꞋꞌꞍꞒꞓꞨꞩꞪꞫꞭꞮꞱꞲꞳꞴꞵꞶꞷꞸꞹꟇꟈꟋꟌꟍꟚꟛꟜꭓ"
 
 /** Whether the brush font draws [s] itself. */
 fun brushHas(s: String): Boolean = Lettering.BRUSH.has(s)
@@ -459,6 +487,9 @@ fun lyricImage(line: String, lettering: Lettering = Lettering.BRUSH, align: Alig
         val (rows, size) = when {
             lettering == Lettering.BRUSH -> layout(lettering, all, LYRIC_W - 56f, LYRIC_H - 24f, 5, LYRIC_MAX_SIZE, LYRIC_MIN_SIZE)
             lettering == Lettering.LIQUID -> layout(lettering, all, LYRIC_W - 72f, LYRIC_H - 30f, 2, 132f, 100f)
+            lettering == Lettering.BLACK -> layout(lettering, all, LYRIC_W - 80f, LYRIC_H - 40f, 3, 150f, 96f)
+            lettering == Lettering.POOL -> layout(lettering, all, LYRIC_W - 90f, LYRIC_H - 40f, 3, 150f, 96f)
+            lettering == Lettering.SUNSET -> layout(lettering, all, LYRIC_W - 80f, LYRIC_H - 36f, 3, 132f, 84f)
             storyHuge(all) -> layout(lettering, all, LYRIC_W - 40f, LYRIC_H - 16f, 1, STORY_HUGE_SIZE)
             else -> layout(lettering, all, LYRIC_W - 64f, LYRIC_H - 24f, 3, STORY_MAX_SIZE, STORY_MIN_SIZE)
         }

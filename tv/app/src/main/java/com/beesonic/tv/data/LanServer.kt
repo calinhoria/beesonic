@@ -23,6 +23,14 @@ data class TvSettings(
     val viz: Boolean = false, val vizFull: Boolean = false,
     /** The visualizer's preset pack ("classic" or "full"), and whether it shows its frame rate. */
     val vizPack: String = "classic", val vizFps: Boolean = false,
+    /** The preset chosen from that pack's list; kept to when [vizOrder] is "one". */
+    val vizPreset: String = "",
+    /** Which preset comes with a new song (viz.PresetOrder). */
+    val vizOrder: String = "pack",
+    /** The starred presets, and the one showing: the page changes these on its own, not with Save. */
+    val vizFavorites: Set<String> = emptySet(), val vizNow: String = "",
+    /** Seconds a preset stays; -1 as the pack would have it, 0 the whole song (viz.secondsFor). */
+    val vizCycle: Int = -1,
     /** The settings of the account the TV plays for; null for a guest, or while the server has not said. */
     val account: AccountSettings? = null,
     /** Asked for: the account leaves this TV. */
@@ -33,8 +41,13 @@ data class TvSettings(
 data class AccountSettings(val user: String, val fade: Int, val curve: String, val fadeNext: Boolean, val youtube: Boolean, val autoDownload: Boolean)
 
 private const val PORT = 8585
+/** The form itself, and the preset list's two buttons. */
+private val POSTS = listOf("/", "/play", "/favorite", "/viz")
+private val VIZ_CYCLES = listOf(-1 to "Auto (45 s, lyric videos the whole song)", -2 to "Disabled", 0 to "With the song only", 15 to "15 seconds", 30 to "30 seconds",
+    45 to "45 seconds", 60 to "1 minute", 120 to "2 minutes", 300 to "5 minutes")
 private const val MAX_BODY = 16 * 1024
 private val HEIGHTS = listOf(480, 720, 1080)
+private val VIZ_ORDERS = com.beesonic.tv.viz.PresetOrder.entries.map { it.key to it.label }
 private val VIZ_PACKS = com.beesonic.tv.viz.PresetPack.entries.map { it.key to it.label }
 private val CURVES = listOf("equal_power" to "Equal power", "linear" to "Linear", "logarithmic" to "Logarithmic", "exponential" to "Exponential", "s_curve" to "S-curve")
 /** An address or a name on the home network: a page on the internet reaching this TV through its own name is refused. */
@@ -50,6 +63,13 @@ class LanServer private constructor(
     private val current: () -> TvSettings,
     /** Returns null when it worked, otherwise why not. */
     private val save: suspend (TvSettings) -> String?,
+    /** Each pack's presets, by name. */
+    private val presets: Map<String, List<String>>,
+    /** Show a pack's preset now. */
+    private val play: suspend (pack: String, name: String) -> Unit,
+    private val favorite: suspend (name: String, on: Boolean) -> Unit,
+    /** Apply the visualizer's pack, preset, order and cycle time. */
+    private val playlist: suspend (TvSettings) -> Unit,
 ) : Closeable {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val one = Mutex()
@@ -89,11 +109,27 @@ class LanServer private constructor(
         }
         val text = String(body)
         when {
-            request[0] == "POST" && request[1] == "/" && (!HOME_NAME.matches(asked) || (origin != null && origin != "http://$asked")) ->
+            request[0] == "POST" && request[1] in POSTS && (!HOME_NAME.matches(asked) || (origin != null && origin != "http://$asked")) ->
                 reply(client, "text/plain", "only from this page", "403 Forbidden")
-            request[0] == "POST" && request[1] == "/" -> one.withLock {
+            request[0] == "POST" && request[1] in POSTS -> one.withLock {
                 val form = text.split('&').filter { '=' in it }.associate {
                     URLDecoder.decode(it.substringBefore('='), "UTF-8") to URLDecoder.decode(it.substringAfter('='), "UTF-8")
+                }
+                if (request[1] == "/viz") {
+                    playlist(read(form, current()))
+                    reply(client, "text/plain", "ok")
+                    return@withLock
+                }
+                if (request[1] != "/") {
+                    val name = form["name"].orEmpty()
+                    val pack = form["pack"].orEmpty()
+                    val known = if (request[1] == "/play") name in presets[pack].orEmpty() else presets.values.any { name in it }
+                    if (!known) reply(client, "text/plain", "no such preset", "404 Not Found")
+                    else {
+                        if (request[1] == "/play") play(pack, name) else favorite(name, form["on"] == "1")
+                        reply(client, "text/plain", "ok")
+                    }
+                    return@withLock
                 }
                 val wanted = read(form, current())
                 val problem = save(wanted)
@@ -116,6 +152,13 @@ class LanServer private constructor(
         vizFull = "vizFull" in form,
         vizPack = form["vizPack"]?.takeIf { p -> VIZ_PACKS.any { it.first == p } } ?: now.vizPack,
         vizFps = "vizFps" in form,
+        // One of the chosen pack's; a page that did not ask keeps the one set, unless the pack changes.
+        vizPreset = (form["vizPack"] ?: now.vizPack).let { pack ->
+            (form["vizPreset"] ?: now.vizPreset).takeIf { it in presets[pack].orEmpty() }.orEmpty()
+        },
+        vizOrder = form["vizOrder"]?.takeIf { o -> VIZ_ORDERS.any { it.first == o } } ?: now.vizOrder,
+        vizFavorites = now.vizFavorites, vizNow = now.vizNow,
+        vizCycle = form["vizCycle"]?.toIntOrNull()?.takeIf { c -> VIZ_CYCLES.any { it.first == c } } ?: now.vizCycle,
         // Only for the account the page was made for: another may have taken the TV since.
         account = now.account?.takeIf { it.user == form["account"] }?.let { a ->
             a.copy(
@@ -159,6 +202,35 @@ class LanServer private constructor(
             options.joinToString("") { (v, text) -> "<option value=\"$v\"${if (v == value) " selected" else ""}>$text</option>" } +
             "</select></label>"
 
+    /** [s] as a script's string; "<" too, so no name can end the script. */
+    private fun quoted(s: String) = "\"" + s.map { c ->
+        if (c == '"' || c == '\\') "\\$c" else if (c < ' ' || c == '<') "\\u%04x".format(c.code) else c.toString()
+    }.joinToString("") + "\""
+
+    /** The chosen pack's presets: a tap starts one on the TV, the star keeps it as a favorite. */
+    private fun presetList(s: TvSettings): String {
+        val packs = presets.entries.joinToString(",", "{", "}") { (key, names) -> quoted(key) + ":[" + names.joinToString(",", transform = ::quoted) + "]" }
+        val stars = s.vizFavorites.joinToString(",", "[", "]", transform = ::quoted)
+        return """<label>Preset (tap to start it)<input id="find" type="search" placeholder="search" autocomplete="off"></label>
+<input type="hidden" name="vizPreset" id="preset" value="${escape(s.vizPreset)}"><div id="list"></div>
+<script>(function(){var packs=$packs,stars=new Set($stars),now=${quoted(s.vizNow.ifEmpty { s.vizPreset })};
+var pick=document.querySelector('[name=vizPack]'),list=document.getElementById('list'),find=document.getElementById('find'),chosen=document.getElementById('preset');
+function send(url,data){return fetch(url,{method:'POST',body:new URLSearchParams(data)}).then(function(r){if(!r.ok)throw 0})}
+function button(cls,text,tap){var b=document.createElement('button');b.type='button';b.className=cls;b.textContent=text;b.onclick=tap;return b}
+function draw(){var q=find.value.toLowerCase();list.textContent='';(packs[pick.value]||[]).forEach(function(n){
+if(n.toLowerCase().indexOf(q)<0)return;var row=document.createElement('div');row.className=n===now?'row on':'row';
+var star=button('star',stars.has(n)?'\u2605':'\u2606',function(){var on=!stars.has(n);send('/favorite',{name:n,on:on?1:0}).then(function(){on?stars.add(n):stars.delete(n);draw()})});
+star.setAttribute('aria-label','Favorite');
+row.append(button('name',n,function(){send('/play',{pack:pick.value,name:n}).then(function(){now=n;chosen.value=n;document.querySelector('[name=viz]').checked=true;draw()})}),star);
+list.append(row)})}
+var order=document.querySelector('[name=vizOrder]'),cycle=document.querySelector('[name=vizCycle]'),said=document.getElementById('said');
+function apply(){var names=packs[pick.value]||[];if(order.value==='one'&&names.indexOf(chosen.value)<0){chosen.value=names.indexOf(now)>=0?now:names[0]||'';now=chosen.value;draw()}
+send('/viz',{vizPack:pick.value,vizPreset:chosen.value,vizOrder:order.value,vizCycle:cycle.value}).then(function(){said.textContent='Applied.'},function(){said.textContent='The TV did not answer.'})}
+document.addEventListener('DOMContentLoaded',function(){order=document.querySelector('[name=vizOrder]');cycle=document.querySelector('[name=vizCycle]');said=document.getElementById('said');order.onchange=cycle.onchange=apply});
+pick.onchange=function(){chosen.value='';find.value='';draw();apply()};find.oninput=draw;
+find.onkeydown=function(e){if(e.key==='Enter')e.preventDefault()};draw();var on=list.querySelector('.on');if(on)list.scrollTop=on.offsetTop-list.offsetTop})()</script>"""
+    }
+
     private fun accountFields(a: AccountSettings?) = if (a == null) "" else """<h2>ACCOUNT: ${escape(a.user)} (all devices)</h2>
 <input type="hidden" name="account" value="${escape(a.user)}">
 ${choice("Crossfade", "fade", a.fade, listOf(0 to "Off") + (3..12).map { it to "$it seconds" })}
@@ -171,10 +243,13 @@ ${check("Save played YouTube songs to the library", "autoDownload", a.autoDownlo
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>BeeSonic TV settings</title><style>
 body{font:16px system-ui,sans-serif;background:#0b0b0e;color:#f4f4f5;margin:0;padding:24px}
 form{max-width:420px;margin:auto}h1{font-size:22px}h2{font-size:14px;color:#a1a1aa;margin:28px 0 0}
-label{display:block;margin-top:14px;font-size:14px;color:#a1a1aa}
+label{display:block;margin-top:14px;font-size:14px;color:#a1a1aa}small{display:block;margin-top:6px;color:#a1a1aa}
 input,select{display:block;box-sizing:border-box;width:100%;margin-top:6px;padding:12px;font-size:16px;border-radius:8px;border:1px solid #3f3f46;background:#18181d;color:#fff}
 .check{display:flex;align-items:center;gap:10px;color:#f4f4f5}.check input{width:20px;height:20px;margin:0;accent-color:#8b5cf6}
 button.quiet{background:#27272a;margin-top:18px}
+#list{max-height:300px;overflow-y:auto;margin-top:6px;border:1px solid #3f3f46;border-radius:8px;background:#18181d}
+.row{display:flex;border-bottom:1px solid #27272a}.row.on{background:#3b2a66}
+#list button{margin:0;background:none;border-radius:0;padding:11px 12px;font-size:14px}#list .name{flex:1;text-align:left;overflow-wrap:anywhere}#list .star{width:48px;font-size:20px;color:#facc15}
 button{margin-top:24px;width:100%;padding:13px;font-size:16px;border:0;border-radius:8px;background:#8b5cf6;color:#fff}
 p{padding:10px 12px;border-radius:8px;background:#18181d}.ok{color:#86efac}.bad{color:#fca5a5}</style></head><body>
 <form method="post" action="/"><h1>BeeSonic TV settings</h1>
@@ -187,7 +262,11 @@ ${check("Full-screen video when a song starts or changes", "full", s.fullVideo)}
 ${check("Show this TV in the YouTube cast list", "cast", s.cast)}
 <h2>VISUALIZER</h2>${check("MilkDrop visualizer in audio mode", "viz", s.viz)}
 ${check("Full-screen visualizer when a song starts or changes", "vizFull", s.vizFull)}
-${choice("Presets", "vizPack", s.vizPack, VIZ_PACKS)}
+${choice("Preset pack", "vizPack", s.vizPack, VIZ_PACKS)}
+${presetList(s)}
+${choice("Play", "vizOrder", s.vizOrder, VIZ_ORDERS)}
+${choice("Change preset", "vizCycle", s.vizCycle, VIZ_CYCLES)}
+<small id="said">These apply as you change them.</small>
 ${check("Show the frame rate", "vizFps", s.vizFps)}
 ${accountFields(s.account)}
 <button>Save</button>${s.account?.let { "<button class=\"quiet\" name=\"leave\" value=\"1\">Disconnect ${escape(it.user)} from this TV</button>" }.orEmpty()}</form></body></html>"""
@@ -203,11 +282,15 @@ ${accountFields(s.account)}
             current: () -> TvSettings,
             save: suspend (TvSettings) -> String?,
             host: String? = lanIp(),
+            presets: Map<String, List<String>> = emptyMap(),
+            play: suspend (String, String) -> Unit = { _, _ -> },
+            favorite: suspend (String, Boolean) -> Unit = { _, _ -> },
+            playlist: suspend (TvSettings) -> Unit = {},
         ): LanServer? = runCatching {
             if (host == null) return null
             // The same port each time, so the address can be bookmarked.
             val socket = runCatching { ServerSocket(PORT) }.getOrElse { ServerSocket(0) }
-            LanServer(socket, host, current, save).also { it.serve() }
+            LanServer(socket, host, current, save, presets, play, favorite, playlist).also { it.serve() }
         }.getOrNull()
 
         private fun lanIp(): String? = runCatching {

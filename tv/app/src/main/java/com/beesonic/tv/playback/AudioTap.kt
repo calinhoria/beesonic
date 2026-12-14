@@ -65,13 +65,11 @@ class AudioTap : TeeAudioProcessor.AudioBufferSink {
         val end = written - delayMs.toLong() * rate / 1000
         val count = minOf(frames.toLong(), end, CAPACITY.toLong() - (written - end), (out.size / 2).toLong()).toInt()
         if (count <= 0) return 0
-        var frame = end - count
-        for (i in 0 until count) {
-            val at = ((frame % CAPACITY) * 2).toInt()
-            out[i * 2] = ring[at]
-            out[i * 2 + 1] = ring[at + 1]
-            frame++
-        }
+        // In one piece, or two where it wraps round the ring: the audio thread waits on this lock.
+        val from = ((end - count) % CAPACITY).toInt()
+        val first = minOf(count, CAPACITY - from)
+        ring.copyInto(out, 0, from * 2, (from + first) * 2)
+        ring.copyInto(out, first * 2, 0, (count - first) * 2)
         count
     }
 

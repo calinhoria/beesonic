@@ -1,0 +1,143 @@
+MILKDROP_PRESET_VERSION=201
+PSVERSION=2
+PSVERSION_WARP=2
+PSVERSION_COMP=2
+[preset00]
+fRating=3.0
+fGammaAdj=1.0
+fDecay=1.0
+fVideoEchoAlpha=0.0
+nWaveMode=0
+fWaveAlpha=0.0
+fWaveScale=0.1
+bTexWrap=0
+zoom=1.0
+rot=0.0
+warp=0.0
+ob_size=0.0
+ib_size=0.0
+mv_a=0.0
+per_frame_1=q1 = song17;
+per_frame_2=q2 = song18;
+per_frame_3=q3 = song19;
+per_frame_4=q4 = song20; q5 = song21; q6 = song22; q7 = song23;
+per_frame_5=q8 = song24; q9 = song25; q10 = song26; q11 = song27;
+per_frame_6=q12 = song28; q13 = song29; q14 = song30; q15 = song31;
+per_frame_7=q16 = song11;
+warp_1=`shader_body
+warp_2=`{
+warp_3=`ret = 0;
+warp_4=`}
+comp_1=`sampler sampler_pw_tilemap;
+comp_2=`sampler sampler_pw_tileitems;
+comp_3=`sampler sampler_fc_tileart;
+comp_4=`sampler sampler_fc_tileline0;
+comp_5=`sampler sampler_fc_tileline1;
+comp_6=`sampler sampler_fc_tileline2;
+comp_7=`sampler sampler_noise_lq;
+comp_8=`sampler sampler_pw_noise_lq;
+comp_9=`
+comp_10=`float inbox(float2 p) { return step(0,p.x)*step(p.x,1)*step(0,p.y)*step(p.y,1); }
+comp_11=`float4 thing(float2 cell, float2 part, out float shade) {
+comp_12=`  float4 it = tex2D(sampler_pw_tileitems, (cell + 0.5)/128)*255;
+comp_13=`  float4 col = float4(0, 0, 0, 0);
+comp_14=`  shade = 0;
+comp_15=`  if (it.x > 0.5) {
+comp_16=`    float v = floor(it.x - 0.5);
+comp_17=`    float pick = v - 16*floor(v/16);
+comp_18=`    float size = floor(v/16) + 2;
+comp_19=`    float2 off = float2(floor(it.y + 0.5) - 128, floor(it.z + 0.5) - 128) + part - 0.5;
+comp_20=`    float turn = it.w*0.02464;
+comp_21=`    float c = cos(turn);
+comp_22=`    float s = sin(turn);
+comp_23=`    float2 at = float2(pick - 4*floor(pick/4), floor(pick/4));
+comp_24=`    float2 low = off - float2(0.14, 0.2);
+comp_25=`    float2 su = float2(low.x*c + low.y*s, low.y*c - low.x*s)/size + 0.5;
+comp_26=`    if (inbox(su) > 0) { shade = tex2D(sampler_fc_tileart, (at + su)*0.25).w; }
+comp_27=`    float2 u = float2(off.x*c + off.y*s, off.y*c - off.x*s)/size + 0.5;
+comp_28=`    if (inbox(u) > 0) { col = tex2D(sampler_fc_tileart, (at + u)*0.25); }
+comp_29=`  }
+comp_30=`  return col;
+comp_31=`}
+comp_32=`float3 written(float3 col, float4 slot, float2 rel, float3 t, float2 tu) {
+comp_33=`  float3 ink = slot.z < 0 ? float3(0.11, 0.09, 0.10) : float3(0.99, 0.96, 0.89);
+comp_34=`  float inside = inbox(tu);
+comp_35=`  col *= 1 - 0.3*t.z*inside*step(0.0, slot.z);
+comp_36=`  return lerp(col, ink, t.x*inside);
+comp_37=`}
+comp_38=`float2 wordsAt(float4 slot, float2 rel) {
+comp_39=`  float w = max(abs(slot.z), 0.001);
+comp_40=`  float h = max(slot.w, 0.001);
+comp_41=`  float across = max(w, h*2.66667);
+comp_42=`  return (rel - slot.xy)/float2(across, across/2.66667) + 0.5;
+comp_43=`}
+comp_44=`shader_body
+comp_45=`{
+comp_46=`  float ar = texsize.x*texsize.w;
+comp_47=`  float2 rel = (uv - 0.5)*float2(q3, q3/ar);
+comp_48=`  float2 world = float2(q1, q2) + rel;
+comp_49=`  float2 cell = floor(world);
+comp_50=`  float2 part = world - cell;
+comp_51=`  float2 at = cell - 128*floor(cell/128);
+comp_52=`  float4 m = tex2D(sampler_pw_tilemap, (at + 0.5)/128);
+comp_53=`  float3 col = m.xyz;
+comp_54=`  float sides = floor(m.w*255/16);
+comp_55=`  float eL = step(0.25, frac(sides*0.5));
+comp_56=`  float eR = step(0.25, frac(floor(sides*0.5)*0.5));
+comp_57=`  float eT = step(0.25, frac(floor(sides*0.25)*0.5));
+comp_58=`  float eB = step(0.25, frac(floor(sides*0.125)*0.5));
+comp_59=`  // How far into the tile from its edges, in cells: from the lit ones and from those in shadow.
+comp_60=`  float lit = min(lerp(9, part.x, eL), lerp(9, part.y, eT));
+comp_61=`  float dim = min(lerp(9, 1 - part.x, eR), lerp(9, 1 - part.y, eB));
+comp_62=`  float edge = min(lit, dim);
+comp_63=`  // Every tile lies a little its own way, so each mirrors the room differently.
+comp_64=`  float tilt = frac(dot(col, float3(17.3, 41.7, 29.1)));
+comp_65=`  float2 ripple = tex2D(sampler_noise_lq, world*0.021).xy - 0.5;
+comp_66=`  // Glaze: faint clouds in the colour and fine speckle.
+comp_67=`  float speck = tex2D(sampler_noise_lq, world*0.23).x - 0.5;
+comp_68=`  col *= 1 + 0.05*speck + 0.09*ripple.x;
+comp_69=`  // The bevel round each tile.
+comp_70=`  col += 0.20*saturate(1 - (lit - 0.05)*9);
+comp_71=`  col *= 1 - 0.30*saturate(1 - (dim - 0.05)*9);
+comp_72=`  // The words are on the glaze, under the shine.
+comp_73=`  float4 s0 = float4(q4, q5, q6, q7);
+comp_74=`  float4 s1 = float4(q8, q9, q10, q11);
+comp_75=`  float4 s2 = float4(q12, q13, q14, q15);
+comp_76=`  if (abs(s0.z) > 0.5) { float2 tu = wordsAt(s0, rel); col = written(col, s0, rel, tex2D(sampler_fc_tileline0, tu).xyz, tu); }
+comp_77=`  if (abs(s1.z) > 0.5) { float2 tu = wordsAt(s1, rel); col = written(col, s1, rel, tex2D(sampler_fc_tileline1, tu).xyz, tu); }
+comp_78=`  if (abs(s2.z) > 0.5) { float2 tu = wordsAt(s2, rel); col = written(col, s2, rel, tex2D(sampler_fc_tileline2, tu).xyz, tu); }
+comp_79=`  // Grout between the tiles.
+comp_80=`  float grout = 1 - smoothstep(0.045, 0.065, edge);
+comp_81=`  col = lerp(col, float3(0.13, 0.115, 0.11)*(1 + 0.5*speck), grout);
+comp_82=`  // The room mirrored in the glaze: a window's panes and the glare of a lamp, moving as the camera does.
+comp_83=`  float2 room = (uv - 0.5)*float2(ar, 1) + float2(q1, q2)*0.045 + (tilt - 0.5)*0.12 + ripple*0.035;
+comp_84=`  float2 pane = abs(frac(room*float2(0.55, 0.75) + float2(0.31, 0.22)) - 0.5);
+comp_85=`  float window = smoothstep(0.17, 0.13, pane.x)*smoothstep(0.27, 0.22, pane.y)*smoothstep(0.008, 0.018, pane.x)*smoothstep(0.012, 0.028, pane.y);
+comp_86=`  float2 lamp = (uv - float2(0.27, 0.22))*float2(ar, 1) + ripple*0.12 + (tilt - 0.5)*0.2;
+comp_87=`  float glare = saturate(1 - length(lamp)*1.25);
+comp_88=`  col += (window*0.085 + glare*glare*0.17 + 0.012*bass_att)*(1 - grout*0.85);
+comp_89=`  // Drops of water, here and there: darker toward the light, bright where it gathers beyond, a point of shine.
+comp_90=`  float4 rnd = tex2D(sampler_pw_noise_lq, (at + 0.5)/256);
+comp_91=`  if (rnd.x > 0.9) {
+comp_92=`    float size = 0.09 + 0.12*rnd.w;
+comp_93=`    float2 d = (part - 0.25 - 0.5*rnd.yz)/size;
+comp_94=`    d += ripple*0.5;
+comp_95=`    float far = length(d);
+comp_96=`    float fall = length(d - float2(0.3, 0.38));
+comp_97=`    col *= 1 - 0.28*smoothstep(1.35, 0.8, fall)*step(1.0, far);
+comp_98=`    if (far < 1) {
+comp_99=`      float through = dot(d, float2(0.55, 0.65));
+comp_100=`      col = col*(0.93 + 0.34*through) + 0.04;
+comp_101=`      col *= 1 - 0.35*smoothstep(0.7, 1.0, far)*saturate(0.6 - through);
+comp_102=`      col += saturate(1 - length(d - float2(-0.34, -0.4))*3.4)*0.95;
+comp_103=`    }
+comp_104=`  }
+comp_105=`  // What lies on the floor, and its shadow.
+comp_106=`  float shade;
+comp_107=`  float4 it = thing(at, part, shade);
+comp_108=`  col *= 1 - 0.42*shade*(1 - it.w);
+comp_109=`  col = lerp(col, it.xyz*(1 + 0.12*saturate(0.5 - length(lamp))), it.w);
+comp_110=`  // Softer toward the corners.
+comp_111=`  col *= 1 - 0.28*smoothstep(0.55, 1.15, length((uv - 0.5)*float2(ar, 1)));
+comp_112=`  ret = col;
+comp_113=`}

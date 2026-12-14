@@ -65,6 +65,10 @@ import com.beesonic.tv.ui.LocalTemperature
 import com.beesonic.tv.ui.Pill
 import com.beesonic.tv.ui.PlayerScreen
 import com.beesonic.tv.viz.PresetPack
+import com.beesonic.tv.viz.presetNames
+import com.beesonic.tv.viz.PresetOrder
+import com.beesonic.tv.viz.CYCLE_AUTO
+import com.beesonic.tv.viz.CYCLE_OFF
 import com.beesonic.tv.ui.NowPlayingPill
 import com.beesonic.tv.ui.PlaylistsScreen
 import com.beesonic.tv.ui.SearchActions
@@ -113,6 +117,14 @@ class MainActivity : ComponentActivity() {
     /** Which preset pack the visualizer plays, and whether it shows its frame rate. */
     private var vizPack by mutableStateOf(PresetPack.CLASSIC)
     private var vizFps by mutableStateOf(false)
+    /** The one preset the visualizer keeps to; empty: any of the pack's. */
+    private var vizPreset by mutableStateOf("")
+    private var vizOrder by mutableStateOf(PresetOrder.PACK)
+    private var vizFavorites by mutableStateOf(emptySet<String>())
+    private var vizCycle by mutableStateOf(CYCLE_AUTO)
+    /** The preset the settings page asked for, until it shows, and the one showing. */
+    private var vizAsked by mutableStateOf<String?>(null)
+    private var vizNow = ""
     private var castOn by mutableStateOf(true)
     /** Goes up when the home screen's card or the notification asks for the player. */
     private var showPlayer by mutableStateOf(0)
@@ -128,6 +140,10 @@ class MainActivity : ComponentActivity() {
         vizFull = prefs.getBoolean("vizFull", false)
         vizPack = PresetPack.of(prefs.getString("vizPack", null))
         vizFps = prefs.getBoolean("vizFps", false)
+        vizPreset = prefs.getString("vizPreset", "") ?: ""
+        vizOrder = PresetOrder.of(prefs.getString("vizOrder", null))
+        vizFavorites = prefs.getStringSet("vizFavorites", null).orEmpty().toSet()
+        vizCycle = prefs.getInt("vizCycle", CYCLE_AUTO)
         castOn = app.castEnabled
         if (savedInstanceState == null && intent.getBooleanExtra(EXTRA_PLAYING, false)) showPlayer++
         setContent {
@@ -183,7 +199,47 @@ class MainActivity : ComponentActivity() {
         prefs.edit().putBoolean("vizFull", on).apply()
     }
 
+    private fun chooseVizOrder(order: PresetOrder) {
+        vizOrder = order
+        prefs.edit().putString("vizOrder", order.key).apply()
+    }
+
+    /** The settings page starred or unstarred a preset. */
+    private suspend fun favorite(name: String, on: Boolean) = withContext(Dispatchers.Main) {
+        vizFavorites = if (on) vizFavorites + name else vizFavorites - name
+        prefs.edit().putStringSet("vizFavorites", vizFavorites).apply()
+    }
+
+    /** The settings page asked for a preset now: the visualizer goes on and the player comes up with it. */
+    private suspend fun playPreset(pack: String, name: String) = withContext(Dispatchers.Main) {
+        chooseViz(true)
+        chooseVizPack(PresetPack.of(pack))
+        chooseVizPreset(name)
+        vizAsked = name
+        showPlayer++
+    }
+
+    private fun chooseVizCycle(seconds: Int) {
+        vizCycle = seconds
+        prefs.edit().putInt("vizCycle", seconds).apply()
+    }
+
+    /** The settings page changed what the visualizer plays: at once, without Save. */
+    private suspend fun playlist(wanted: TvSettings) = withContext(Dispatchers.Main) {
+        chooseVizPack(PresetPack.of(wanted.vizPack))
+        chooseVizPreset(wanted.vizPreset)
+        chooseVizOrder(PresetOrder.of(wanted.vizOrder))
+        chooseVizCycle(wanted.vizCycle)
+    }
+
+    private fun chooseVizPreset(name: String) {
+        vizPreset = name
+        prefs.edit().putString("vizPreset", name).apply()
+    }
+
     private fun chooseVizPack(pack: PresetPack) {
+        // A preset belongs to its pack.
+        if (pack != vizPack) chooseVizPreset("")
         vizPack = pack
         prefs.edit().putString("vizPack", pack.key).apply()
     }
@@ -200,7 +256,7 @@ class MainActivity : ComponentActivity() {
 
     /** What the settings page shows. */
     private fun settings() = TvSettings(
-        deviceName, account.server, city, videoHeight, fullStart, castOn, viz = viz, vizFull = vizFull, vizPack = vizPack.key, vizFps = vizFps,
+        deviceName, account.server, city, videoHeight, fullStart, castOn, viz = viz, vizFull = vizFull, vizPack = vizPack.key, vizFps = vizFps, vizPreset = vizPreset, vizOrder = vizOrder.key, vizFavorites = vizFavorites, vizNow = vizNow, vizCycle = vizCycle,
         connect.state.value?.takeIf { !account.guest && app.signedIn }?.let {
             AccountSettings(account.user, it.fade, it.fadeCurve, it.fadeNext, !it.noYoutube, !it.noAutoDownload)
         },
@@ -223,6 +279,9 @@ class MainActivity : ComponentActivity() {
         chooseVizFull(wanted.vizFull)
         chooseVizPack(PresetPack.of(wanted.vizPack))
         chooseVizFps(wanted.vizFps)
+        chooseVizPreset(wanted.vizPreset)
+        chooseVizOrder(PresetOrder.of(wanted.vizOrder))
+        chooseVizCycle(wanted.vizCycle)
         wanted.account?.let { a ->
             connect.command("fade") { put("sec", a.fade); put("mode", a.curve); put("on", a.fadeNext) }
             connect.command("youtube") { put("on", a.youtube) }
@@ -273,6 +332,10 @@ class MainActivity : ComponentActivity() {
             val server = LanServer.start(
                 current = ::settings,
                 save = ::save,
+                play = ::playPreset,
+                favorite = ::favorite,
+                playlist = ::playlist,
+                presets = PresetPack.entries.associate { it.key to presetNames(this@MainActivity, it) },
             )
             lan = server
                 onDispose { server?.close() }
@@ -582,7 +645,9 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                     }
-                    Screen.Playing -> PlayerScreen(player, connect, videoOn, { videoOn = it; prefs.edit().putBoolean("video", it).apply() }, full, { full = it }, viz, vizPack, vizFps)
+                    Screen.Playing -> PlayerScreen(player, connect, videoOn, { videoOn = it; prefs.edit().putBoolean("video", it).apply() }, full, { full = it }, viz, vizPack, vizFps, vizPreset, vizOrder, vizFavorites, vizCycle,
+                        // With changing off, a visualizer made again starts where the last one was.
+                        vizAsked ?: vizNow.takeIf { vizCycle == CYCLE_OFF && it.isNotEmpty() }, { vizNow = it; if (it == vizAsked) vizAsked = null })
                 }
             }
         }

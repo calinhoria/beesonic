@@ -1,0 +1,171 @@
+MILKDROP_PRESET_VERSION=201
+PSVERSION=2
+PSVERSION_WARP=2
+PSVERSION_COMP=2
+[preset00]
+fRating=3.0
+fGammaAdj=1.0
+fDecay=1.0
+fVideoEchoAlpha=0.0
+nWaveMode=0
+fWaveAlpha=0.0
+fWaveScale=0.1
+bTexWrap=0
+zoom=1.0
+rot=0.0
+warp=0.0
+ob_size=0.0
+ib_size=0.0
+mv_a=0.0
+per_frame_1=drift = drift + 0.18/max(fps, 10)*song15;
+per_frame_2=tgt = below(song11 + song16, 0.05);
+per_frame_3=gap = gap + (tgt - gap)*if(tgt, 0.025, 0.25);
+per_frame_4=q1 = song3;
+per_frame_5=q2 = song11;
+per_frame_6=q3 = song16;
+per_frame_7=q4 = gap;
+per_frame_8=q5 = song17;
+per_frame_9=q6 = drift;
+per_frame_10=grow = min(1, song12/1.4);
+per_frame_11=q8 = grow*grow*(3 - 2*grow);
+warp_1=`shader_body
+warp_2=`{
+warp_3=`ret = 0;
+warp_4=`}
+comp_1=`sampler sampler_fc_songlyric;
+comp_2=`sampler sampler_fc_songlyricold;
+comp_3=`sampler sampler_fc_songtitle;
+comp_4=`sampler sampler_noise_lq;
+comp_5=`
+comp_6=`float inbox(float2 p) { return step(0,p.x)*step(p.x,1)*step(0,p.y)*step(p.y,1); }
+comp_7=`float2 place(float2 p, float2 c, float w, float ratio) { float ar = texsize.x*texsize.w; return float2((p.x - c.x)/w + 0.5, (p.y - c.y)/(w*ar/ratio) + 0.5); }
+comp_8=`// The dusk sky without its clouds (colours sampled from the video): e is the height above the horizon, m the
+comp_9=`// distance from the middle.
+comp_10=`float3 dusk(float m, float e) {
+comp_11=`  float3 col = lerp(float3(0.82, 0.52, 0.46), float3(0.86, 0.63, 0.55), smoothstep(0.03, 0.14, e));
+comp_12=`  col = lerp(col, float3(0.69, 0.59, 0.59), smoothstep(0.14, 0.24, e));
+comp_13=`  col = lerp(col, float3(0.45, 0.45, 0.56), smoothstep(0.23, 0.38, e));
+comp_14=`  col = lerp(col, float3(0.24, 0.33, 0.51), smoothstep(0.36, 0.50, e));
+comp_15=`  col = lerp(col, float3(0.16, 0.29, 0.48), smoothstep(0.49, 0.62, e));
+comp_16=`  float sun = saturate(1 - length(float2(m*0.75, e*2.3))*1.5);
+comp_17=`  return col + float3(1.0, 0.70, 0.42)*sun*sun*(0.85 + 0.2*q5);
+comp_18=`}
+comp_19=`// Noise with soft corners: plain stretched noise shows its grid as diamonds.
+comp_20=`float4 puff(float2 at) {
+comp_21=`  float2 g = at*256 + 0.5;
+comp_22=`  float2 f = frac(g);
+comp_23=`  f = f*f*(3 - 2*f);
+comp_24=`  return tex2D(sampler_noise_lq, (floor(g) + f - 0.5)/256);
+comp_25=`}
+comp_26=`shader_body
+comp_27=`{
+comp_28=`  float ar = texsize.x*texsize.w;
+comp_29=`  float hor = 0.62;
+comp_30=`  float x = (uv.x - 0.5)*ar;
+comp_31=`  float3 col;
+comp_32=`  // Behind the app's disc nothing is seen: no sky to work out there.
+comp_33=`  if (length(float2(x, uv.y - 0.365)) < (0.2222 + 0.0556*q5)*q8) ret = 0;
+comp_34=`  else {
+comp_35=`  float e = hor - uv.y;
+comp_36=`  float2 ripple = float2(0, 0);
+comp_37=`  float shine = 0;
+comp_38=`  if (e < 0) {
+comp_39=`    // The water: two sets of waves coming in, seen in perspective; it mirrors the sky above, broken by their slopes.
+comp_40=`    float d = -e;
+comp_41=`    float2 wp = float2(x*0.5, 0.35)/(d + 0.045);
+comp_42=`    float2 w1 = tex2D(sampler_noise_lq, wp*float2(0.022, 0.055) + float2(q6*0.006, q6*0.021)).xy;
+comp_43=`    float2 w2 = tex2D(sampler_noise_lq, wp*float2(0.055, 0.14) + float2(-q6*0.011, q6*0.047)).xy;
+comp_44=`    ripple = w1 + w2 - 1;
+comp_45=`    shine = saturate(w2.x*1.4 - w1.y*0.4);
+comp_46=`    e = d*0.85 + ripple.y*(0.012 + d*0.28);
+comp_47=`    e = abs(e);
+comp_48=`    x += ripple.x*(0.008 + d*0.07);
+comp_49=`  }
+comp_50=`  // Clouds, on a ceiling in perspective, so they come slowly out from the horizon; layers of noise at their own
+comp_51=`  // speeds, so their shapes change as they go. The sun is low: where a cloud thins out towards it, that underside
+comp_52=`  // is lit; the rest of it is in shade.
+comp_53=`  float m = abs(x);
+comp_54=`  col = dusk(m, e);
+comp_55=`  float low = e - 0.028 - 0.05*e;
+comp_56=`  float2 cp = float2(x, 1)/(e + 0.17);
+comp_57=`  float4 big = puff(cp*float2(0.010, 0.014) + float2(q6*0.0012, q6*0.0035));
+comp_58=`  float4 fine = puff(cp*float2(0.027, 0.038) + float2(0.37 - q6*0.002, 0.11 + q6*0.007));
+comp_59=`  float4 tiny = float4(0.5, 0.5, 0.75, 0.5);
+comp_60=`  float under = big.x;
+comp_61=`  if (uv.y < hor) {
+comp_62=`    tiny = tex2D(sampler_noise_lq, cp*float2(0.075, 0.10) + float2(0.71 + q6*0.004, 0.53 + q6*0.014));
+comp_63=`    under = puff(float2(x, 1)/(low + 0.17)*float2(0.010, 0.014) + float2(q6*0.0012, q6*0.0035)).x;
+comp_64=`  }
+comp_65=`  float cloud = big.x*0.55 + fine.y*0.30 + abs(tiny.z*2 - 1)*0.11 + tiny.w*0.08 - 0.02;
+comp_66=`  float thick = smoothstep(0.43, 0.61, cloud)*smoothstep(0.01, 0.08, e);
+comp_67=`  float rim = saturate((big.x - under)*2.8 + 0.45 + (fine.z - 0.5)*0.9);
+comp_68=`  float high = smoothstep(0.08, 0.40, e);
+comp_69=`  float3 lit = lerp(float3(1.00, 0.72, 0.50), float3(0.97, 0.76, 0.72), high);
+comp_70=`  float3 dim = lerp(float3(0.56, 0.34, 0.45), float3(0.42, 0.43, 0.60), high);
+comp_71=`  float3 body = lerp(dim, lit, rim);
+comp_72=`  body = lerp(body, lerp(float3(0.86, 0.55, 0.55), float3(0.66, 0.63, 0.76), high), 0.25*smoothstep(0.54, 0.72, cloud));
+comp_73=`  col = lerp(col, body, thick*0.93);
+comp_74=`  if (uv.y > hor) {
+comp_75=`    float d = uv.y - hor;
+comp_76=`    col = col*float3(0.56, 0.65, 0.79) + float3(0.0, 0.02, 0.05);
+comp_77=`    col *= 1 + ripple.y*saturate(d*9)*0.55;
+comp_78=`    // The sun's path on the water.
+comp_79=`    col += float3(1.0, 0.72, 0.45)*shine*saturate(1 - m*(5 - d*7))*saturate(d*40)*(0.5 + 0.35*q5);
+comp_80=`    // Surf: two breakers, each rolling in from far off and spreading as it nears.
+comp_81=`    for (int k = 0; k < 2; k++) {
+comp_82=`      float fk = float(k);
+comp_83=`      float run = frac(q6*0.45 + fk*0.5);
+comp_84=`      float front = 0.05 + run*run*0.34;
+comp_85=`      float wide = 0.004 + run*0.03;
+comp_86=`      float off = d - front + ripple.x*0.03 + sin(x*9 + fk*3.1)*0.008;
+comp_87=`      float foam = saturate(1 - abs(off)/wide)*saturate(run*4)*saturate((1 - run)*3);
+comp_88=`      foam *= saturate(0.5 + ripple.y*2.2);
+comp_89=`      col = lerp(col, float3(0.90, 0.84, 0.86), foam*0.8);
+comp_90=`      col *= 1 - 0.25*saturate(1 - abs(off - wide*1.8)/wide)*saturate(run*3);
+comp_91=`    }
+comp_92=`  }
+comp_93=`  // Islands along the horizon, the middle one with the sun behind it.
+comp_94=`  float isle = 0.03*saturate(1 - m*m*90) + 0.008*saturate(1 - abs(m - 0.36)*9) + 0.006*saturate(1 - abs(m - 0.66)*7);
+comp_95=`  if (isle > 0.001 && uv.y < hor + 0.003 && uv.y > hor - isle) col = float3(0.09, 0.07, 0.12);
+comp_96=`  // Rocks along the near edge, with water washing over their feet.
+comp_97=`  if (uv.y > 0.86) {
+comp_98=`    float n = tex2D(sampler_noise_lq, float2(x*0.047, 0.31)).x*0.65 + tex2D(sampler_noise_lq, float2(x*0.19, 0.77)).x*0.35;
+comp_99=`    float top = 1.035 - n*n*0.22 - smoothstep(0.3, 0.85, m)*0.045;
+comp_100=`    if (uv.y > top) {
+comp_101=`      float grain = tex2D(sampler_noise_lq, float2(x, uv.y)*0.21).y;
+comp_102=`      col = float3(0.045, 0.045, 0.085) + grain*0.05 + float3(0.45, 0.25, 0.22)*saturate(1 - (uv.y - top)*55)*grain;
+comp_103=`    } else {
+comp_104=`      col = lerp(col, float3(0.85, 0.80, 0.85), saturate(1 - (top - uv.y)*45)*saturate(0.4 + 0.5*sin(q6*6 + x*14)));
+comp_105=`    }
+comp_106=`  }
+comp_107=`  // The circle and the particles are the app's, drawn over this picture (Emblem.kt).
+comp_108=`  // The words, under the circle: each new line settles down onto its place.
+comp_109=`  if (q3 > 0.01) {
+comp_110=`    float2 op = place(uv, float2(0.5, 0.80), 0.37, 2.6667);
+comp_111=`    if (inbox(op) > 0) {
+comp_112=`      float3 t = tex2D(sampler_fc_songlyricold, op).xyz;
+comp_113=`      col = lerp(col, float3(0.04, 0.05, 0.14), saturate(t.z*1.7)*q3);
+comp_114=`      col = lerp(col, float3(1, 1, 1), t.x*q3);
+comp_115=`    }
+comp_116=`  }
+comp_117=`  if (q2 > 0.01) {
+comp_118=`    float land = saturate(1 - q1*3.5);
+comp_119=`    float2 lp = place(uv, float2(0.5, 0.80), 0.37*(1 + 0.08*land*land + 0.015*q5), 2.6667);
+comp_120=`    if (inbox(lp) > 0) {
+comp_121=`      float3 t = tex2D(sampler_fc_songlyric, lp).xyz;
+comp_122=`      col = lerp(col, float3(0.04, 0.05, 0.14), saturate(t.z*1.7)*q2);
+comp_123=`      col = lerp(col, float3(1, 1, 1), t.x*q2);
+comp_124=`    }
+comp_125=`  }
+comp_126=`  if (q4 > 0.6) {
+comp_127=`    float2 tp = place(uv, float2(0.5, 0.78), 0.44, 4);
+comp_128=`    if (inbox(tp) > 0) {
+comp_129=`      float3 t = tex2D(sampler_fc_songtitle, tp).xyz;
+comp_130=`      float show = smoothstep(0.6, 1, q4);
+comp_131=`      col = lerp(col, float3(0.04, 0.05, 0.14), saturate(t.z*1.7)*show);
+comp_132=`      col = lerp(col, float3(1, 1, 1), t.x*show);
+comp_133=`    }
+comp_134=`  }
+comp_135=`  ret = saturate(col);
+comp_136=`  }
+comp_137=`}

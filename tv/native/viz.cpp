@@ -119,4 +119,16 @@ JNIEXPORT void JNICALL Java_com_beesonic_tv_viz_Milkdrop_nativeSetVars(JNIEnv *e
     projectm_bs_set_vars(e->pm, buffer, n);
 }
 
+/** Whether a frame ends on the screen (the default), or only in [nativeOutputTexture] for the app to draw. */
+JNIEXPORT void JNICALL Java_com_beesonic_tv_viz_Milkdrop_nativeSetPresent(JNIEnv *, jclass, jlong h, jboolean present) {
+    Engine *e = engine(h);
+    if (e) projectm_bs_set_present(e->pm, present ? 1 : 0);
+}
+
+/** The texture holding the last frame; 0 with none. */
+JNIEXPORT jint JNICALL Java_com_beesonic_tv_viz_Milkdrop_nativeOutputTexture(JNIEnv *, jclass, jlong h) {
+    Engine *e = engine(h);
+    return e ? static_cast<jint>(projectm_bs_output_texture(e->pm)) : 0;
+}
+
 } // extern "C"

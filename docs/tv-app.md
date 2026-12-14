@@ -48,6 +48,12 @@ No password is ever typed on the TV.
 
 ## Visualizer
 
+The settings page also lists the chosen pack's presets: a tap starts one on the TV at once, and the star keeps it as a
+favorite. **Play** says which comes with a new song: in order, random from the pack (the default), from all packs or from
+the favorites, or only the chosen one (Up and Down still try others until the next song). **Change preset** is how long one stays: by itself (45 seconds, lyric
+videos the whole song), only with the song, 15 seconds to 5 minutes, or **Disabled**, which leaves the preset
+on screen until another is asked for. These apply as they are changed, without Save.
+
 Turn on **Visualizer** in Settings, or on the TV's settings page in a browser (`http://<tv address>:8585`). In audio
 mode, while the TV is the device playing, MilkDrop pictures move with the music where the cover was. **Full screen**
 shows them over the whole screen, with the same clock, song details and next-song card as full-screen video.
@@ -65,7 +71,7 @@ player, so it needs no microphone permission and moves the same at any volume. T
 
 ### Lyric videos
 
-The pack has five presets; each song gets one, and Up and Down change it in full screen.
+The pack has nine presets; each song gets one, and Up and Down change it in full screen.
 
 **Liquid Canvas** turns the cover into wet paint in a gilded frame: it smears through its own last frame, ripples on the
 bass, and comes partly back at a chorus (the lines the lyrics repeat), never quite clear. The line being sung is painted
@@ -83,6 +89,27 @@ one by one and bursting out, leaving fading trails. Between lines the cover beco
 **Parallax Story Lyrics** travels through scenes of flat silhouettes in layers (a forest, a city at night, clouds, a
 kaleidoscope), the lines staying where they were written as the camera moves on (Londrina Solid, which has no Ă, Ș or
 Ț). A scene is a folder in `tv/story` with its layers and a `scene.json`; `tools/story_pack.py` packs them.
+
+**Tiled Floor** is a glazed floor seen from above. Each line is on a tile of its own, sized to it (Jost); the camera
+slides up, down, left or right to the next and zooms to fit it. The tiles take muted colours from the cover's hues, their
+opposites and warm neutrals; things lie about between them, with drops of water here and there. The things are one
+sheet, `tv/tiles/items.png` (4 x 4 on flat green), packed by `tools/tiles_pack.py`.
+
+**Black Tiles** is a copy of martin's *reflections on black tiles* made for lyrics: the cover and the words go into its
+reflections, and for each line the view moves one of four ways and zooms in, the line coming with it (Oswald).
+
+**Water** is a sunny pool seen from above: the cover laid on its floor as a mosaic, caustic light, rings from bass hits and
+where each line lands (Baloo 2), floats drifting and a garden round the edge, arranged for each song. The art is
+`tv/pool/items.png` (4 x 4 on flat green) and `tv/pool/plants.png` (4 x 4 on flat magenta), packed by
+`tools/pool_pack.py`.
+
+**Bee Nation** is a sea at dusk: clouds that come slowly off the horizon and change shape, surf rolling in, rocks
+along the near edge, all drawn by the shader. A black and white Bee Nation emblem sits in a circle with eight coloured
+spectrum rings round it; it grows and shakes with the lowest notes (about 20 to 130 Hz). The line being sung is under it
+(Montserrat). The ring, the pulse, the shake and the particles are a port of [js.nation](https://github.com/caseif/js.nation)
+(`viz/Pulse.kt`,
+`viz/Specks.kt`). The circle and the particles are drawn over the preset
+(`viz/Emblem.kt`) at 720p, so they stay sharp while the sea is drawn small.
 
 **Lyric video** makes a picture from the song itself: its cover blurred and slowly drifting, with a brief smear
 now and then and a few seconds in focus now and then, a wave along the bottom in the cover's colours, the title when
@@ -102,7 +129,9 @@ Presets for it are MilkDrop presets that read what the app hands them, through a
   the word's number / 32) and `songlyricold` (the line before, while it fades out);
 - values `song1`…`song16` in per-frame code: song and line progress, the cover's colours, the song's own number (the
   same song always looks the same), whether a line is sung, words in it and sung so far, and the seconds to the next
-  line. `tv/app/src/main/java/com/beesonic/tv/viz/Song.kt` lists them all.
+  line. `tv/app/src/main/java/com/beesonic/tv/viz/Song.kt` lists them all;
+- the picture itself: with its own copy to the screen turned off, projectM leaves a frame in a texture, which the app
+  draws with its foreground over it (Bee Nation).
 
 `tv/tools/song_presets.py` writes the pack's presets into `tv/app/src/main/assets/milkdrop-song`, and
 `tv/tools/presetlint.sh` checks their shaders with projectM's own parser before they go to a TV (a shader projectM
