@@ -2,7 +2,7 @@
 # Writes the "Now playing" pack: python3 tools/now_presets.py app/src/main/assets/milkdrop-now
 # Then check the shaders with tools/presetlint.sh app/src/main/assets/milkdrop-now/*.milk.
 #
-# Each preset shows the song's cover and details with a classic visualization. They read songcover, songblur,
+# Each preset shows the song's cover and details with a visualization. They read songcover, songblur,
 # songpalette, songinfo, songtimes and songsound (the spectrum, wave and needles: viz/NowSound.kt).
 #
 # Layouts are drawn for a 16:9 screen, in screen heights: X from 0 to 1.778, Y from 0 (top) to 1. A narrower view
@@ -544,6 +544,150 @@ def christmas_room(out):
           ["fc_songroom", "pc_songbulbs", "fc_songcoals", "fc_songplaque", "noise_mq"], XMAS_FRAME)
 
 
+# ---- Moon Jellyfish: a painted tank (tv/aqua) brought to life. No progress bar: the song is part of the water. The
+# places below are measured on the paintings. ----
+
+# What both tanks have: bubbles rising in a thin stream.
+AQUA = """
+float bubbles(float2 p, float x, float seed) {
+  if (abs(p.x - x) > 0.035) return 0;
+  float2 q = p;
+  q.x += 0.006*sin(p.y*23 - time*2.1 + seed) - x;
+  q.y += time*0.095;
+  float id = floor(q.y/0.047);
+  float2 n = tex2D(sampler_noise_lq, (float2(id, seed*29) + 0.5)/256.0).xy;
+  float2 d = float2(q.x - (n.x - 0.5)*0.018, q.y - (id + 0.5)*0.047);
+  float r = 0.0035 + 0.0065*n.y*n.y;
+  float l = length(d);
+  float rim = smoothstep(r, r*0.75, l)*(0.25 + 0.75*smoothstep(r*0.35, r*0.9, l));
+  float glint = smoothstep(r*0.35, 0.0, length(d + float2(r, r)*0.35));
+  return saturate(rim + glint)*step(0.25, n.x + n.y*0.5);
+}"""
+
+# Moon Jellyfish: jellyfish that pulse with the beat, the cover afloat, and the song written in the light of plankton.
+JELLY_FRAME = """
+vol = (bass_att + mid_att + treb_att)/3;
+beat = above(bass, max(1.08, bass_att*1.12))*above(time - lastbeat, 0.28);
+lastbeat = if(beat, time, lastbeat);
+phase = phase + (0.55 + 0.45*min(vol, 1.8))/max(fps, 10);
+q22 = phase;
+q23 = max(0, 1 - (time - lastbeat)*2.5);
+glow = glow + (min(vol, 1.8) - glow)*0.1;
+q24 = glow;"""
+
+JELLY_HELPERS = AQUA + """
+// One jellyfish swimming gently up the screen and coming round again from below. Above all its bell pulses: opening
+// flat and wide, then drawing in to a tall dome; the arms trail after it in waves.
+float3 jelly(float3 under, float2 p, float x, float y, float w, float speed, float ph, float tint, float dim) {
+  float h = w*JELLY_RATIO;
+  float dx = p.x - x - 0.035*sin(time*0.31 + ph*3);
+  if (abs(dx) > w*0.68) return under;
+  float beat_ = q22*6.0 + ph;
+  float draw_ = 0.5 + 0.5*sin(beat_);
+  draw_ *= draw_;
+  float top = h*0.85;
+  float cy = frac((y + top - q22*speed)/(1.0 + h*1.05))*(1.0 + h*1.05) - top*0.15 - 0.014*draw_*w/0.3;
+  float2 t = float2(dx/w, (p.y - cy)/h);
+  if (t.y < -0.25 || t.y > 0.85) return under;
+  float bell = smoothstep(0.20, 0.06, t.y);
+  float tail = saturate(t.y - 0.14);
+  // Open, it is a quarter wider and a third flatter than painted; drawn in, narrower and taller.
+  t.x /= 1 + bell*(lerp(1.28, 0.80, draw_) - 1);
+  t.x *= 1 + tail*0.08*sin(beat_ - 1.5);
+  t.y /= 1 + bell*(lerp(0.66, 1.18, draw_) - 1);
+  t.x += sin(t.y*11 - q22*5 + ph)*0.065*tail;
+  float2 at = t + float2(0.5, JELLY_BELL);
+  if (inbox(at) <= 0) return under;
+  float3 s = max(tex2D(sampler_fc_songjelly, at).xyz - 0.025, 0);
+  s *= smoothstep(0.0, 0.06, at.x)*smoothstep(1.0, 0.94, at.x)*smoothstep(1.0, 0.90, at.y);
+  float lum = dot(s, float3(0.35, 0.5, 0.15));
+  s = lerp(s, tone(tint)*lum*1.35, 0.40);
+  s *= dim*(0.88 + 0.16*draw_ + 0.30*q23);
+  return under + s*(1 - under*0.75);
+}
+// The plankton's specks: each in a cell, rising slowly and twinkling.
+float plankton(float2 p, float cell, float rise, float size, float seed) {
+  float2 q = p + float2(0.012*sin(time*0.13 + p.y*7 + seed), time*rise);
+  float2 id = floor(q/cell);
+  float2 n = tex2D(sampler_noise_lq, (id + float2(seed*53, seed*91) + 0.5)/256.0).xy;
+  float2 d = q - (id + 0.25 + 0.5*n)*cell;
+  return smoothstep(size, size*0.2, length(d))*step(0.45, n.y)*(0.55 + 0.45*sin(time*(0.8 + 2*n.x) + n.x*40));
+}
+// The words: x the letters, y the light around them. A long row goes round and round.
+float2 glyphs(float2 p, float x, float y, float w) {
+  float2 t = boxat(p, x, y, w, w*0.375);
+  if (inbox(t) <= 0) return float2(0, 0);
+  float upper = step(t.y, 0.6);
+  float period = lerp(q20, q19, upper);
+  float u = t.x*1024;
+  float soft = 1;
+  if (period > 0) {
+    u = frac((u + lerp(q18, q17, upper))/period)*period;
+    float left = lerp(1.0, smoothstep(0.0, 0.045, t.x), step(0.5, lerp(q18, q17, upper)));
+    soft = left*smoothstep(1.0, 0.93, t.x);
+  }
+  float2 d = float2(7.0/4096.0, 0.018);
+  float2 at = float2(u/4096.0, t.y);
+  float3 s = tex2D(sampler_fc_songinfo, at).xyz;
+  float wide = tex2D(sampler_fc_songinfo, at + d).z + tex2D(sampler_fc_songinfo, at - d).z
+    + tex2D(sampler_fc_songinfo, at + float2(d.x, -d.y)).z + tex2D(sampler_fc_songinfo, at - float2(d.x, -d.y)).z;
+  return float2(s.x, saturate(s.z*0.7 + wide*0.3))*soft;
+}"""
+
+JELLY_BODY = """
+  float2 p = design(uv);
+  ret = tex2D(sampler_fc_songdeep, float2(p.x/1.7778, p.y)).xyz;
+  // Light wavering down from the surface.
+  if (p.y < 0.62) {
+    float shaft = tex2D(sampler_noise_mq, float2((p.x - p.y*0.25)*0.6 + time*0.007, time*0.010)).x;
+    ret += float3(0.05, 0.14, 0.22)*saturate(shaft - 0.42)*(1 - p.y*1.6);
+  }
+  ret += float3(0.45, 0.75, 1.0)*plankton(p, 0.085, 0.018, 0.0030, 1.0)*0.45;
+  ret = jelly(ret, p, 0.30, 0.09, 0.15, 0.040, 1.7, 0.45, 0.50);
+  ret = jelly(ret, p, 1.36, 0.80, 0.14, 0.050, 4.4, 0.80, 0.45);
+  ret = jelly(ret, p, 1.71, 0.55, 0.11, 0.035, 2.9, 0.20, 0.55);
+  ret = jelly(ret, p, 1.57, 0.20, 0.32, 0.072, 0.0, 0.10, 1.0);
+  ret = jelly(ret, p, 0.73, 0.78, 0.26, 0.090, 3.1, 0.30, 1.0);
+  // The cover, afloat, with a soft light round it.
+  float2 centre = float2(0.375 + 0.004*sin(time*0.23), 0.47 + 0.010*sin(time*0.41));
+  float edge = rbox(p, centre, float2(0.262, 0.262), 0.012);
+  float3 warm = lerp(second(), float3(1.0, 0.82, 0.55), 0.5);
+  ret += warm*exp(-max(edge, 0.0)*38)*step(0.0, edge)*(0.28 + 0.12*q23);
+  if (edge < 0.002) ret = lerp(ret, tex2D(sampler_fc_songcover, boxat(p, centre.x - 0.262, centre.y - 0.262, 0.524, 0.524)).xyz, smoothstep(0.002, -0.001, edge));
+  ret = lerp(ret, warm, smoothstep(0.0022, 0.0006, abs(edge))*0.6);
+  // The song: letters of living light that sway with the water.
+  float2 sway_ = float2(0.0017*sin(p.y*43 + time*1.5), 0.0030*sin(p.x*19 - time*1.2));
+  float2 g = glyphs(p + sway_, 0.70, 0.27, 1.03);
+  float3 sea = lerp(first(), float3(0.45, 0.80, 1.0), 0.45);
+  ret *= 1 - 0.30*g.y;
+  ret += sea*g.y*g.y*(0.55 + 0.25*q24 + 0.35*q23);
+  // Specks of light gathered round the letters.
+  if (g.y > 0.03) ret += lerp(sea, float3(1, 1, 1), 0.6)*plankton(p, 0.014, 0.005, 0.0030, 5.0)*g.y*1.4;
+  float drift = tex2D(sampler_noise_mq, p*float2(0.9, 1.4) + float2(time*0.03, -time*0.02)).x;
+  float3 ink = lerp(float3(0.86, 0.95, 1.0), float3(1.0, 0.92, 0.76), saturate(drift*2 - 0.5));
+  ret = lerp(ret, ink, g.x);
+  float air = bubbles(p, 0.052, 1.0) + bubbles(p, 1.14, 2.0)*step(0.70, p.y);
+  ret = lerp(ret, float3(0.65, 0.85, 1.0), saturate(air)*0.45);"""
+
+
+def sized(text, sizes):
+    for name, value in sizes.items():
+        text = text.replace(name, f"{value:.4f}")
+    return text
+
+
+def jellyfish(out):
+    # The sprites' height over their width (tv/aqua), and where the bell's middle is in the jellyfish's.
+    sizes = {name: value for name, value in AQUA_SIZES.items()}
+    write(out, "BeeSonic - Moon Jellyfish", PLAIN_WARP, sized(JELLY_HELPERS, sizes), sized(JELLY_BODY, sizes),
+          ["fc_songdeep", "fc_songjelly", "noise_mq"], JELLY_FRAME)
+
+
+AQUA_SIZES = {
+    "JELLY_RATIO": 1.74, "JELLY_BELL": 0.18,
+}
+
+
 if __name__ == "__main__":
     out = sys.argv[1]
     os.makedirs(out, exist_ok=True)
@@ -552,3 +696,4 @@ if __name__ == "__main__":
     cover_tunnel(out)
     night_deck(out)
     christmas_room(out)
+    jellyfish(out)

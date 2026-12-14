@@ -285,13 +285,23 @@ enum class Lettering(
     /** Doto, letters of round dots, for the night deck's display. */
     DECK("fonts/Doto.ttf", DOTO_CHARS, 1.14f, upper = false, weight = 800, axes = ", 'ROND' 100"),
     /** Dancing Script, a festive handwriting, engraved on the Christmas room's plaque. */
-    XMAS("fonts/DancingScript.ttf", DANCING_CHARS, 1.14f, upper = false, weight = 700);
+    XMAS("fonts/DancingScript.ttf", DANCING_CHARS, 1.14f, upper = false, weight = 700),
+    /** Figtree, a friendly geometric sans, under the cover in the planted tank. */
+    PLANTED("fonts/Figtree.ttf", FIGTREE_CHARS, 1.14f, upper = false, weight = 600),
+    /** Comfortaa, a round geometric sans, for the words of light among the jellyfish. */
+    JELLY("fonts/Comfortaa.ttf", COMFORTAA_CHARS, 1.14f, upper = false, weight = 600);
 
     @Volatile var typeface: Typeface? = null
         private set
 
     /** A "Now playing" preset's. */
-    val nowPlaying: Boolean get() = this == SCOPE || this == GLASS || this == TUNNEL || this == DECK || this == XMAS
+    val nowPlaying: Boolean get() = timed || this == XMAS || this == PLANTED || this == JELLY
+
+    /** One with a progress bar and the times at its ends. */
+    val timed: Boolean get() = this == SCOPE || this == GLASS || this == TUNNEL || this == DECK
+
+    /** A "Now playing" preset that reads songsound (viz/NowSound.kt). */
+    val readsSound: Boolean get() = timed
 
     fun load(context: Context): Typeface =
         typeface ?: runCatching {
@@ -331,6 +341,8 @@ fun letteringFor(preset: String): Lettering = preset.lowercase().let {
         "cover tunnel" in it -> Lettering.TUNNEL
         "night deck" in it -> Lettering.DECK
         "christmas room" in it -> Lettering.XMAS
+        "planted aquascape" in it -> Lettering.PLANTED
+        "moon jellyfish" in it -> Lettering.JELLY
         else -> Lettering.BRUSH
     }
 }
@@ -394,6 +406,12 @@ private const val DOTO_CHARS = "¡¢£¥§¨©ª«®¯°´¶·¸º»¿ÀÁÂÃÄ
 
 /** The characters past ASCII that Dancing Script has, of those lyrics in European languages use. */
 private const val DANCING_CHARS = "¡¢£¤¥¦§¨©ª«¬®¯°±²³´µ¶·¸¹º»¼½¾¿ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖ×ØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõö÷øùúûüýþÿĀāĂăĄąĆćĈĉĊċČčĎďĐđĒēĔĕĖėĘęĚěĜĝĞğĠġĢģĤĥĦħĨĩĪīĬĭĮįİıĲĳĴĵĶķĸĹĺĻļĽľĿŀŁłŃńŅņŇňŉŊŋŌōŎŏŐőŒœŔŕŖŗŘřŚśŜŝŞşŠšŢţŤťŦŧŨũŪūŬŭŮůŰűŲųŴŵŶŷŸŹźŻżŽžȘșȚț–—‘’‚“”„•…€"
+
+/** The characters past ASCII that Figtree has, of those lyrics in European languages use. */
+private const val FIGTREE_CHARS = "¡¢£¤¥¦§¨©ª«¬®¯°±²³´µ¶·¸¹º»¼½¾¿ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖ×ØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõö÷øùúûüýþÿĀāĂăĄąĆćĈĉĊċČčĎďĐđĒēĖėĘęĚěĜĝĞğĠġĢģĤĥĦħĪīĮįİıĲĳĴĵĶķĹĺĻļĽľŁłŃńŅņŇňŊŋŌōŐőŒœŔŕŖŗŘřŚśŜŝŞşŠšŤťŪūŬŭŮůŰűŲųŴŵŶŷŸŹźŻżŽžȘșȚț–—‘’‚“”„•…€"
+
+/** The characters past ASCII that Comfortaa has, of those lyrics in European languages use. */
+private const val COMFORTAA_CHARS = "¡¢£¤¥¦§¨©ª«¬®¯°±²³´µ¶·¸¹º»¼½¾¿ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖ×ØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõö÷øùúûüýþÿĀāĂăĄąĆćĈĉĊċČčĎďĐđĒēĔĕĖėĘęĚěĜĝĞğĠġĢģĤĥĦħĨĩĪīĬĭĮįİıĲĳĴĵĶķĸĹĺĻļĽľĿŀŁłŃńŅņŇňŊŋŌōŎŏŐőŒœŔŕŖŗŘřŚśŜŝŞşŠšŢţŤťŦŧŨũŪūŬŭŮůŰűŲųŴŵŶŷŸŹźŻżŽžȘșȚț–—‘’‚“”„•…€"
 
 /** Whether the brush font draws [s] itself. */
 fun brushHas(s: String): Boolean = Lettering.BRUSH.has(s)

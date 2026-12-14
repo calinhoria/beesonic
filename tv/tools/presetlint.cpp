@@ -65,6 +65,12 @@ static bool check(const string& file, const string& kind, const string& code) {
                       M4::GLSLGenerator::Options(M4::GLSLGenerator::Flag_AlternateNanPropagation))) {
         cout << file << " " << kind << ": GLSL generating failed\n"; return false;
     }
+    // Where presetlint.sh asks for it, the GLSL too, to be compiled: GLSL is stricter about types than HLSL.
+    if (const char* dir = getenv("PRESETLINT_GLSL")) {
+        static int number = 0;
+        ofstream out(string(dir) + "/" + to_string(number++) + ".frag");
+        out << "// " << file << " " << kind << "\n" << gen.GetResult();
+    }
     return true;
 }
 int main(int argc, char** argv) {

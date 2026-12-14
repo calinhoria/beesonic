@@ -4,9 +4,8 @@ import android.content.Context
 import android.graphics.BitmapFactory
 import android.opengl.GLES30
 import android.opengl.GLUtils
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
-import java.nio.FloatBuffer
+import com.beesonic.tv.viz.engine.Program
+import com.beesonic.tv.viz.engine.floats
 import kotlin.math.ln
 
 /** The circle against js.nation's (480 to 600 pixels across on a 1080 high screen): bigger, for the emblem to be read. */
@@ -155,36 +154,10 @@ class CircleLayer(private val context: Context) {
         GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_WRAP_T, GLES30.GL_CLAMP_TO_EDGE)
         return ids[0]
     }
-
-    /** A linked shader pair and where its uniforms are. */
-    private class Program(val id: Int) {
-        private val places = HashMap<String, Int>()
-        fun at(name: String) = places.getOrPut(name) { GLES30.glGetUniformLocation(id, name) }
-
-        companion object {
-            fun of(vertex: String, fragment: String): Program? {
-                val id = GLES30.glCreateProgram()
-                for ((type, code) in listOf(GLES30.GL_VERTEX_SHADER to vertex, GLES30.GL_FRAGMENT_SHADER to fragment)) {
-                    val shader = GLES30.glCreateShader(type)
-                    GLES30.glShaderSource(shader, code)
-                    GLES30.glCompileShader(shader)
-                    GLES30.glAttachShader(id, shader)
-                    GLES30.glDeleteShader(shader)
-                }
-                GLES30.glLinkProgram(id)
-                val ok = IntArray(1)
-                GLES30.glGetProgramiv(id, GLES30.GL_LINK_STATUS, ok, 0)
-                if (ok[0] != 0) return Program(id)
-                android.util.Log.w("BeeSonicViz", "shader: Error in Bee Nation's foreground: ${GLES30.glGetProgramInfoLog(id)}")
-                return null
-            }
-        }
-    }
 }
 
 private const val EMBLEM_SIZE = 1024
 
-private fun floats(n: Int): FloatBuffer = ByteBuffer.allocateDirect(n * 4).order(ByteOrder.nativeOrder()).asFloatBuffer()
 
 private val SEA_VERTEX = """#version 300 es
 layout(location = 0) in vec2 corner;

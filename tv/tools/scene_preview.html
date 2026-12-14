@@ -1,0 +1,346 @@
+<!doctype html>
+<!--
+The planted tank on a computer, to try changes without the TV. It reads the app's own shaders, models and pictures, and
+the fish's rounds from Swim.kt; only the order of drawing is repeated here from viz/engine/Aquarium.kt.
+
+  cd tv && python3 -m http.server 8777 --bind 127.0.0.1
+  open http://127.0.0.1:8777/tools/scene_preview.html
+
+Reload the page after a change. ?t=12 stops the clock at 12 seconds. The cover and words are stand-ins, and a Mac is
+many times faster than the TV: check the frame rate on the TV.
+-->
+<meta charset="utf-8">
+<title>Aquarium preview</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; }
+  canvas { display: block; margin: auto; width: min(100vw, 177.78vh); height: min(100vh, 56.25vw); }
+  #note { position: fixed; left: 8px; bottom: 6px; color: #fff; font: 12px system-ui; opacity: .7; white-space: pre; }
+</style>
+<canvas width="1920" height="1080"></canvas>
+<div id="note"></div>
+<script>
+const APP = '../app/src/main';
+const ASSETS = `${APP}/assets`;
+const canvas = document.querySelector('canvas');
+const gl = canvas.getContext('webgl2', { antialias: true, alpha: false, preserveDrawingBuffer: true });
+const note = document.getElementById('note');
+const problems = [];
+const report = text => { problems.push(text); note.textContent = problems.join('\n'); console.error(text); };
+
+// Python's little server drops a request now and then when many come at once: each is tried again.
+async function get(url) {
+  for (let tries = 1; ; tries++) {
+    try {
+      const r = await fetch(url, { cache: 'no-store' });
+      if (!r.ok) throw new Error(`${url}: ${r.status}`);
+      return r;
+    } catch (e) {
+      if (tries >= 5) throw e;
+      await new Promise(done => setTimeout(done, 150 * tries));
+    }
+  }
+}
+const text = async url => (await get(url)).text();
+const bytes = async url => (await get(url)).arrayBuffer();
+const image = url => new Promise((done, failed) => { const i = new Image(); i.onload = () => done(i); i.onerror = () => failed(new Error(url)); i.src = url; });
+
+async function program(vertex, fragment, define) {
+  const id = gl.createProgram();
+  for (const [type, file] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]]) {
+    let code = await text(`${ASSETS}/engine/${file}`);
+    if (define) code = code.replace('\n', `\n#define ${define}\n`);
+    const shader = gl.createShader(type);
+    gl.shaderSource(shader, code);
+    gl.compileShader(shader);
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) report(`${file}: ${gl.getShaderInfoLog(shader)}`);
+    gl.attachShader(id, shader);
+  }
+  gl.linkProgram(id);
+  if (!gl.getProgramParameter(id, gl.LINK_STATUS)) report(`${vertex}+${fragment}: ${gl.getProgramInfoLog(id)}`);
+  const places = {};
+  const at = name => places[name] ??= gl.getUniformLocation(id, name);
+  return { id, at, use: () => gl.useProgram(id), set: (name, ...v) => gl[`uniform${v.length}f`](at(name), ...v) };
+}
+
+function texture(source, { repeat = false, mip = true, premultiply = true } = {}) {
+  const id = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, id);
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, premultiply);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
+  if (mip) gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mip ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
+  const wrap = repeat ? gl.REPEAT : gl.CLAMP_TO_EDGE;
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrap);
+  return id;
+}
+
+async function mesh(name, skin) {
+  const data = await bytes(`${ASSETS}/aqua/${name}.bsm`);
+  const [, vertices, indices] = new Int32Array(data, 0, 3);
+  const array = gl.createBuffer(), elements = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, array);
+  gl.bufferData(gl.ARRAY_BUFFER, new Uint8Array(data, 12, vertices * 32), gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, elements);
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint8Array(data, 12 + vertices * 32, indices * 2), gl.STATIC_DRAW);
+  return { array, elements, count: indices, skin };
+}
+
+function draw(m) {
+  gl.bindBuffer(gl.ARRAY_BUFFER, m.array);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.elements);
+  for (const [at, size, offset] of [[0, 3, 0], [1, 3, 12], [2, 2, 24]]) {
+    gl.enableVertexAttribArray(at);
+    gl.vertexAttribPointer(at, size, gl.FLOAT, false, 32, offset);
+  }
+  gl.drawElements(gl.TRIANGLES, m.count, gl.UNSIGNED_SHORT, 0);
+}
+
+const corners = gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER, corners);
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+function unbind() { for (const at of [0, 1, 2]) gl.disableVertexAttribArray(at); }
+function quad() {
+  unbind();
+  gl.bindBuffer(gl.ARRAY_BUFFER, corners);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+}
+const bind = (unit, id) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, id); };
+
+// Stand-ins for the song's cover and words, as the app would draw them.
+function standIn(w, h, paint) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  paint(c.getContext('2d')); return c;
+}
+const coverPicture = () => standIn(512, 512, g => {
+  const fill = g.createLinearGradient(0, 0, 512, 512); fill.addColorStop(0, '#d9a066'); fill.addColorStop(1, '#5b2a4e');
+  g.fillStyle = fill; g.fillRect(0, 0, 512, 512); g.fillStyle = '#fff'; g.font = '600 64px sans-serif'; g.textAlign = 'center'; g.fillText('Cover', 256, 276);
+});
+const signPicture = () => standIn(1024, 320, g => {
+  g.textAlign = 'center'; g.fillStyle = '#f5ead0'; g.shadowColor = '#000a'; g.shadowBlur = 14;
+  g.font = '600 98px Figtree'; g.fillText('Vis De Iarnă', 512, 130); g.font = '600 56px Figtree'; g.fillText('Andra', 512, 240);
+});
+
+/** The fish as Swim.kt has them. */
+async function swimmers() {
+  const source = await text(`${APP}/java/com/beesonic/tv/viz/engine/Swim.kt`);
+  return [...source.matchAll(/Swimmer\("(\w+)",\s*([\d.f,\s]+)\)/g)].map(m => {
+    const [x, y, reach, deep, length, pace, phase, beat, sway] = m[2].split(',').map(parseFloat);
+    return { model: m[1], x, y, reach, deep, length, pace, phase, beat, sway };
+  });
+}
+/** pose() of Swim.kt. */
+function pose(s, time) {
+  const a = time * s.pace + s.phase + 0.35 * Math.sin(time * s.pace * 1.7 + s.phase * 2);
+  const across = s.reach * Math.cos(a), away = -s.deep * Math.sin(a) * 0.45, rising = -0.060 * Math.cos(a * 2 + s.phase);
+  return {
+    x: s.x + s.reach * Math.sin(a), y: s.y + 0.030 * Math.sin(a * 2 + s.phase) + 0.008 * Math.sin(time * 1.3 + s.phase),
+    z: s.deep * Math.cos(a), yaw: Math.atan2(away, across), pitch: Math.atan2(rising, Math.hypot(across, away) + 0.05) * 0.45,
+  };
+}
+
+async function main() {
+  await new FontFace('Figtree', `url(${ASSETS}/fonts/Figtree.ttf)`, { weight: '300 900' }).load().then(f => document.fonts.add(f));
+  const [sea, scene, leaves, finish, shade, shadeLeaves, fish, school, sprite, cover] = await Promise.all([
+    program('sea.vert', 'sea.frag'), program('scene.vert', 'scene.frag'), program('scene.vert', 'scene.frag', 'CUT'),
+    program('backdrop.vert', 'finish.frag'), program('shadow.vert', 'shadow.frag'), program('shadow.vert', 'shadow.frag', 'CUT'),
+    program('fish.vert', 'fish.frag'), program('quad.vert', 'sprite.frag', 'HIDDEN'), program('quad.vert', 'sprite.frag'),
+    program('quad.vert', 'cover.frag'),
+  ]);
+
+  const fishes = await swimmers();
+  const fishMeshes = await Promise.all(fishes.map(async f => mesh(f.model, texture(await image(`${ASSETS}/aqua/${f.model}.jpg`)))));
+  const ripples = texture(await image(`${ASSETS}/aqua/tank/ripples.jpg`), { repeat: true });
+  const tetra = texture(await image(`${ASSETS}/aqua/tetra.png`), { mip: false });
+  const coverTexture = texture(coverPicture(), { mip: false });
+  const signTexture = texture(signPicture(), { mip: false });
+  // As Aquarium.noiseTexture(): 64 random values (not the same ones).
+  const noise = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, noise);
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, 64, 1, 0, gl.RED, gl.UNSIGNED_BYTE, Uint8Array.from({ length: 64 }, (_, i) => Math.floor((Math.sin(i * 127.1) * 43758.5453 % 1 + 1) % 1 * 255)));
+  for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.REPEAT], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+
+  // The server's own listing of the folder stands for the app's asset list.
+  const listing = await text(`${ASSETS}/aqua/tank/`);
+  const names = [...listing.matchAll(/href="([^"]+)\.bsm"/g)].map(m => m[1]);
+  const pictures = {};
+  const picture = file => pictures[file] ??= image(`${ASSETS}/aqua/tank/${file}`).then(i => texture(i, { repeat: true }));
+  const tank = [];
+  for (const name of names) {
+    const cut = name.startsWith('cut_'), built = name === 'moss' || name.startsWith('plants');
+    const skin = cut ? `${name.slice(4).replace(/\d+$/, '')}.png` : built ? 'leaves.jpg' : `${name}.jpg`;
+    tank.push({ mesh: await mesh(`tank/${name}`, await picture(skin)), sway: cut || name.startsWith('plants') ? 1 : 0, leaf: cut || built ? 1 : 0, cut });
+  }
+
+  // As Aquarium.bake(): the lamp's shadows, the tank, then far things blurred.
+  const SHADOW = 2048, BAKE_W = 1920, BAKE_H = 1080;
+  const flat = (format, w, h, filter, compare) => {
+    const id = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, id);
+    gl.texStorage2D(gl.TEXTURE_2D, 1, format, w, h);
+    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, filter], [gl.TEXTURE_MAG_FILTER, filter], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+    if (compare) gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE);
+    gl.bindTexture(gl.TEXTURE_2D, null);
+    return id;
+  };
+  const shadows = flat(gl.DEPTH_COMPONENT24, SHADOW, SHADOW, gl.LINEAR, true);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, gl.createFramebuffer());
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, shadows, 0);
+  gl.drawBuffers([gl.NONE]);
+  gl.viewport(0, 0, SHADOW, SHADOW);
+  gl.enable(gl.DEPTH_TEST);
+  gl.clear(gl.DEPTH_BUFFER_BIT);
+  for (const part of tank) { (part.cut ? shadeLeaves : shade).use(); bind(0, part.mesh.skin); draw(part.mesh); }
+
+  const raw = flat(gl.RGBA8, BAKE_W, BAKE_H, gl.NEAREST), depth = flat(gl.DEPTH_COMPONENT24, BAKE_W, BAKE_H, gl.NEAREST);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, gl.createFramebuffer());
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, raw, 0);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, depth, 0);
+  gl.viewport(0, 0, BAKE_W, BAKE_H);
+  gl.clearColor(0, 0, 0, 0);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  bind(2, shadows);
+  for (const part of tank) {
+    const p = part.cut ? leaves : scene;
+    p.use(); p.set('fit', 2 / 1.7778, 2); p.set('sway', part.sway); p.set('leaf', part.leaf);
+    gl.uniform1i(p.at('skin'), 0); gl.uniform1i(p.at('shadows'), 2);
+    bind(0, part.mesh.skin);
+    draw(part.mesh);
+  }
+  bind(2, null);
+  gl.disable(gl.DEPTH_TEST);
+  const baked = flat(gl.RGBA8, BAKE_W, BAKE_H, gl.LINEAR), bends = flat(gl.R8, BAKE_W, BAKE_H, gl.LINEAR);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, gl.createFramebuffer());
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, baked, 0);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, gl.TEXTURE_2D, bends, 0);
+  gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
+  finish.use(); finish.set('fit', 2 / 1.7778, 2); finish.set('texel', 1 / BAKE_W, 1 / BAKE_H);
+  gl.uniform1i(finish.at('raw'), 0); gl.uniform1i(finish.at('rawDepth'), 1);
+  bind(0, raw); bind(1, depth);
+  quad();
+  bind(1, null); bind(0, null);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+
+  // As Aquarium.seaGrid().
+  const GRID_W = 64, GRID_H = 36, gridCorners = [], gridOrder = [];
+  for (let row = 0; row <= GRID_H; row++) for (let col = 0; col <= GRID_W; col++) gridCorners.push(col * 2 / GRID_W - 1, row * 2 / GRID_H - 1);
+  for (let row = 0; row < GRID_H; row++) for (let col = 0; col < GRID_W; col++) {
+    const a = row * (GRID_W + 1) + col, b = a + GRID_W + 1;
+    gridOrder.push(a, a + 1, b, a + 1, b + 1, b);
+  }
+  const gridArray = gl.createBuffer(), gridElements = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, gridArray);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(gridCorners), gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gridElements);
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(gridOrder), gl.STATIC_DRAW);
+
+  const fit = [2 / (16 / 9), 2];
+  const place = (p, x, y, w, h) => { p.set('fit', ...fit); p.set('centre', x, y); p.set('extent', w, h); p.set('turn', 1, 0); p.set('deep', 0); };
+  const hiding = (p, time) => {
+    p.set('fit', ...fit); p.set('time', time); p.set('screen', canvas.width, canvas.height);
+    gl.uniform1i(p.at('depths'), 2); gl.uniform1i(p.at('bends'), 3);
+    bind(2, depth); bind(3, bends);
+  };
+  const triangles = fishMeshes.reduce((n, m) => n + m.count / 3, 0);
+
+  function render(time) {
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.disable(gl.DEPTH_TEST);
+    gl.disable(gl.BLEND);
+    gl.depthMask(true);
+    gl.clearColor(0, 0, 0, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    const poses = fishes.map(s => pose(s, time));
+
+    sea.use(); sea.set('fit', ...fit); sea.set('time', time);
+    const places = [], ways = [];
+    poses.forEach((q, i) => {
+      const far = (3 + q.z) / 3;
+      places.push((q.x - 0.8889) * far, (0.5 - q.y) * far, q.z, fishes[i].length * (0.35 + 0.65 * Math.abs(Math.cos(q.yaw))));
+      ways.push(Math.cos(q.yaw), Math.sin(q.yaw));
+    });
+    gl.uniform4fv(sea.at('swimmers'), places); gl.uniform2fv(sea.at('headings'), ways);
+    // As Aquarium.reach().
+    const reaches = [];
+    for (let i = 0; i < poses.length; i++) {
+      const [x, y, z, length] = places.slice(i * 4, i * 4 + 4);
+      let l = 1e9, t = 1e9, r = -1e9, b = -1e9;
+      for (const low of [-0.47, -0.12]) {
+        const h = y - low;
+        if (h <= 0) continue;
+        const reach = 2 * (length * 0.42 + h * 0.10), cx = x + 0.2967 * h / 0.89, cz = z + 0.3461 * h / 0.89;
+        for (const dx of [-reach, reach]) for (const dz of [-reach, reach]) {
+          const w = 3 + Math.max(cz + dz, -2.5), sx = 0.8889 + (cx + dx) * 3 / w, sy = 0.5 - low * 3 / w;
+          l = Math.min(l, sx); r = Math.max(r, sx); t = Math.min(t, sy); b = Math.max(b, sy);
+        }
+      }
+      reaches.push(...(l > r ? [9, 9, 9, 9] : [l, t, r, b]));
+    }
+    gl.uniform4fv(sea.at('reaches'), reaches);
+    [['picture', baked], ['bends', bends], ['depths', depth], ['ripples', ripples], ['noise', noise]].forEach(([name, id], unit) => { gl.uniform1i(sea.at(name), unit); bind(unit, id); });
+    unbind();
+    gl.bindBuffer(gl.ARRAY_BUFFER, gridArray);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gridElements);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    gl.drawElements(gl.TRIANGLES, GRID_W * GRID_H * 6, gl.UNSIGNED_SHORT, 0);
+
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.enable(gl.DEPTH_TEST);
+    fish.use(); hiding(fish, time);
+    gl.uniform1i(fish.at('skin'), 0); gl.uniform1i(fish.at('ripples'), 1); bind(1, ripples);
+    fishes.forEach((s, i) => {
+      const q = poses[i], far = (3 + q.z) / 3;
+      fish.set('place', (q.x - 0.8889) * far, (0.5 - q.y) * far, q.z);
+      fish.set('size', s.length);
+      fish.set('yaw', Math.cos(q.yaw), Math.sin(q.yaw));
+      fish.set('pitch', Math.cos(q.pitch), Math.sin(q.pitch));
+      fish.set('wave', s.sway, 6.5, (time * s.beat + s.phase) % 6.2832);
+      bind(0, fishMeshes[i].skin);
+      draw(fishMeshes[i]);
+    });
+
+    gl.depthMask(false);
+    school.use(); hiding(school, time); gl.uniform1i(school.at('picture'), 0); bind(0, tetra);
+    const a = time * 0.085, gx = 1.50 + 0.07 * Math.sin(a), gy = 0.42 + 0.022 * Math.sin(a * 2.6);
+    let face = Math.max(-1, Math.min(1, -Math.cos(a) * 5));
+    face = face < 0 ? Math.min(face, -0.25) : Math.max(face, 0.25);
+    for (let i = 0; i < 9; i++) {
+      const own = (i * 0.618034) % 1, other = (i * 0.414214 + 0.3) % 1, w = 0.048 * (0.85 + 0.3 * other);
+      place(school, gx + (i % 3 - 1) * 0.070 + (own - 0.5) * 0.045 + 0.008 * Math.sin(time * 0.9 + i * 2.1),
+        gy + (Math.floor(i / 3) - 1) * 0.040 + (other - 0.5) * 0.026 + 0.008 * Math.cos(time * 1.2 + i * 1.3), w / 2, w * 0.354 / 2);
+      school.set('deep', 0.568); school.set('mirror', face); school.set('wiggle', (time * 10 + i) % 6.2832 + 0.01);
+      quad();
+    }
+    gl.depthMask(true);
+    gl.disable(gl.DEPTH_TEST);
+
+    const lift = 0.006 * Math.sin(time * 0.5);
+    cover.use(); bind(0, coverTexture);
+    place(cover, 0.976, 0.348 + lift, 0.214 + 0.08, 0.214 + 0.08); cover.set('half_', 0.214); quad();
+    sprite.use(); bind(0, signTexture);
+    place(sprite, 0.976, 0.575 + 0.2125 / 2 + lift, 0.34, 0.2125 / 2); sprite.set('mirror', 1); sprite.set('wiggle', 0); quad();
+  }
+
+  const stopped = new URLSearchParams(location.search).get('t');
+  const began = performance.now();
+  let frames = 0, since = began;
+  function tick(now) {
+    render(stopped === null ? (now - began) / 1000 : Number(stopped));
+    if (++frames && now - since > 1000) {
+      note.textContent = `${Math.round(frames * 1000 / (now - since))} fps here · ${Math.round(triangles / 1000)}k fish triangles a frame` + (problems.length ? '\n' + problems.join('\n') : '');
+      frames = 0; since = now;
+    }
+    if (stopped === null) requestAnimationFrame(tick);
+  }
+  tick(began);
+  const error = gl.getError();
+  if (error) report(`GL error ${error}`);
+  document.title = problems.length ? 'problems' : 'ready';
+}
+main().catch(e => report(String(e.stack || e)));
+</script>

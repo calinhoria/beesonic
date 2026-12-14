@@ -1,12 +1,17 @@
 package com.beesonic.tv.viz
 
 import android.content.Context
+import com.beesonic.tv.viz.engine.Aquarium
+import com.beesonic.tv.viz.engine.Scene
+import com.beesonic.tv.viz.engine.Textures
 import android.opengl.GLSurfaceView
 import android.os.SystemClock
 import android.util.Log
 import android.view.Choreographer
 import com.beesonic.tv.playback.AudioTap
+import javax.microedition.khronos.egl.EGL10
 import javax.microedition.khronos.egl.EGLConfig
+import javax.microedition.khronos.egl.EGLDisplay
 import javax.microedition.khronos.opengles.GL10
 import kotlin.math.roundToInt
 import kotlin.random.Random
@@ -37,12 +42,13 @@ object Milkdrop {
 
 /**
  * The settings that keep a TV box smooth: a 960x540 picture the display hardware scales to the screen for free, the
- * classic 32x24 mesh, 30 frames a second, and cuts instead of blends between presets.
+ * classic 32x24 mesh, 30 frames a second (our own scenes more), and cuts instead of blends between presets.
  */
 object VizConfig {
     const val LONG_SIDE = 960
     const val MESH_W = 32
     const val MESH_H = 24
+    /** MilkDrop presets; the app's own scenes (viz/engine) are drawn at every refresh of the screen. */
     const val FPS = 30
     /** A new preset this often, and at every new song. */
     const val PRESET_SECONDS = 45
@@ -139,7 +145,14 @@ enum class PresetPack(val key: String, val folders: List<String>, val label: Str
     }
 }
 
-/** The .milk files of a folder, read once: names and contents (half a megabyte for the classic pack, 2.8 for the full one). */
+/** What a preset is made of: a MilkDrop file, or the name of one of our own engine's scenes (viz/engine). */
+private fun isPreset(file: String) = file.endsWith(".milk", ignoreCase = true) || file.endsWith(SCENE_FILE)
+
+/** A scene's file says which it is: "scene:aquarium". */
+private const val SCENE_FILE = ".scene"
+private const val SCENE_MARK = "scene:"
+
+/** The preset files of a folder, read once: names and contents (half a megabyte for the classic pack, 2.8 for the full one). */
 object Presets {
     private val loaded = HashMap<String, List<Pair<String, String>>>()
 
@@ -147,8 +160,8 @@ object Presets {
         loaded.getOrPut(folder) {
             runCatching {
                 val assets = context.assets
-                assets.list(folder).orEmpty().filter { it.endsWith(".milk", ignoreCase = true) }.sorted().map { file ->
-                    file.removeSuffix(".milk") to assets.open("$folder/$file").use { String(it.readBytes()) }
+                assets.list(folder).orEmpty().filter(::isPreset).sorted().map { file ->
+                    file.substringBeforeLast('.') to assets.open("$folder/$file").use { String(it.readBytes()) }
                 }
             }.getOrElse { Log.w(TAG, "presets: ${it.message}"); emptyList() }
         }
@@ -205,8 +218,8 @@ data class VizPlan(
 
 /** The names of [pack]'s presets, without reading them. */
 fun presetNames(context: Context, pack: PresetPack): List<String> = pack.folders.flatMap { folder ->
-    runCatching { context.assets.list(folder).orEmpty().filter { it.endsWith(".milk", ignoreCase = true) }.sorted() }
-        .getOrDefault(emptyList()).map { it.removeSuffix(".milk") }
+    runCatching { context.assets.list(folder).orEmpty().filter(::isPreset).sorted() }
+        .getOrDefault(emptyList()).map { it.substringBeforeLast('.') }
 }
 
 /**
@@ -252,7 +265,7 @@ class PresetRotation(private val sizes: List<Int>, random: Random = Random.Defau
 
 /**
  * The visualizer's surface. It draws at [renderSize] and the display scales it up; frames are asked for at
- * [VizConfig.FPS] by the display's clock, not drawn continuously. Every new GL context gets a new engine: the old one's
+ * [VizConfig.FPS] by the display's clock, or at every refresh for one of our own scenes, not drawn continuously. Every new GL context gets a new engine: the old one's
  * GL objects went with the old context.
  */
 /** The cycle time as the settings keep it: seconds, or one of these three. [CYCLE_OFF]: never by itself, not even with a new song. */
@@ -345,11 +358,13 @@ class MilkdropView(
     private val renderer = Renderer()
     private var running = false
     private var lastFrame = 0L
+    /** One of our own scenes is showing: set on the GL thread. */
+    @Volatile private var everyFrame = false
 
     private val ticker = object : Choreographer.FrameCallback {
         override fun doFrame(now: Long) {
             if (!running) return
-            if (now - lastFrame >= FRAME_NS) {
+            if (everyFrame || now - lastFrame >= FRAME_NS) {
                 lastFrame = now
                 requestRender()
             }
@@ -359,7 +374,7 @@ class MilkdropView(
 
     init {
         setEGLContextClientVersion(3)
-        setEGLConfigChooser(8, 8, 8, 0, 0, 0)
+        setEGLConfigChooser(::chooseConfig)
         setRenderer(renderer)
         renderMode = RENDERMODE_WHEN_DIRTY
     }
@@ -478,6 +493,11 @@ class MilkdropView(
             drawnW = maxOf(width, 2)
             drawnH = maxOf(height, 2)
             circle = CircleLayer(appContext)
+            // The context's textures and shaders went with it: the scenes are made again.
+            textures = Textures(images)
+            scene?.release(lost = true)
+            scene = null
+            sceneKind = null
             engine = Milkdrop.nativeCreate(drawnW, drawnH, VizConfig.MESH_W, VizConfig.MESH_H, VizConfig.FPS)
             if (engine == 0L) Log.w(TAG, "the engine did not start")
             // Before any preset: a preset finds its images when it loads, and keeps what it found.
@@ -516,6 +536,13 @@ class MilkdropView(
             val began = System.nanoTime()
             val every = secondsFor(showing, cycle, songPresets)
             if (kept == null && every > 0 && SystemClock.elapsedRealtime() - shownAt > every * 1000L) show(rotation.next())
+            scene?.let {
+                // Seconds in a float lose their fine steps after hours: the clock starts again now and then.
+                val now = System.nanoTime()
+                if (now - sceneSince > SCENE_CLOCK_NS) sceneSince = now
+                it.draw(width, height, (now - sceneSince) / 1e9f)
+                return counted(began)
+            }
             clock?.let {
                 songVars(it, SystemClock.elapsedRealtime(), vars, lyricFade, smooth)
                 if (showing in nowPresets) {
@@ -533,7 +560,7 @@ class MilkdropView(
                 }
                 Milkdrop.nativeSetVars(engine, vars, vars.size)
             }
-            if (showing in nowPresets && !christmas) {
+            if (showing in nowPresets && listens) {
                 // The middle of the window is about what is being heard.
                 val heard = if (playing) tap().latest(heardWindow, SOUND_FRAMES, VizConfig.LATENCY_MS - 20) else 0
                 sound.update(heardWindow, heard, tap().sampleRate, SystemClock.elapsedRealtime())
@@ -552,6 +579,11 @@ class MilkdropView(
             }
             Milkdrop.nativeRender(engine)
             if (foreground) drawCircle()
+            counted(began)
+        }
+
+        /** Keeps the frame rate's counts. */
+        private fun counted(began: Long) {
             val spent = System.nanoTime() - began
             frames++
             busyNs += spent
@@ -567,14 +599,16 @@ class MilkdropView(
                 secondFrames = 0; secondNs = 0; second = now
             }
             if (now - since >= 10_000) {
-                Log.i(TAG, "%.1f fps, %.1f ms a frame, sound in %d%% of frames, %dx%d, %s".format(
-                    frames * 1000f / (now - since), busyNs / 1e6f / frames.coerceAtLeast(1), fed * 100 / frames.coerceAtLeast(1), drawnW, drawnH, showing))
+                Log.i(TAG, "%.1f fps, %.1f ms a frame, code %.1f ms of it, sound in %d%% of frames, %dx%d, %s".format(
+                    frames * 1000f / (now - since), (now - since).toFloat() / frames.coerceAtLeast(1), busyNs / 1e6f / frames.coerceAtLeast(1), fed * 100 / frames.coerceAtLeast(1), drawnW, drawnH, showing))
                 frames = 0; fed = 0; busyNs = 0; since = now
             }
         }
 
         /** A new preset for a new song; the one kept to is left running. */
         fun songChanged() {
+            // A long-kept scene's clock starts again with a new song, where a jump is not seen.
+            if (scene != null && System.nanoTime() - sceneSince > SCENE_CLOCK_NS / 8) sceneSince = System.nanoTime()
             if (cycle == CYCLE_OFF && showing.isNotEmpty()) return
             val keep = kept ?: return show(rotation.next())
             if (folders[keep.first][keep.second].first != showing) show(keep)
@@ -597,19 +631,49 @@ class MilkdropView(
 
         private fun load(name: String, text: String): Boolean {
             showing = name
-            christmas = letteringFor(name) == Lettering.XMAS
+            val lettering = letteringFor(name)
+            listens = lettering.readsSound
             // Before the load: a preset finds its images then, and keeps what it found.
-            if (christmas) roomArt()
+            sceneArt(lettering)
             // A preset coming up shows the start of the words first.
             scrollFrom = SystemClock.elapsedRealtime()
+            val kind = if (text.startsWith(SCENE_MARK)) text.removePrefix(SCENE_MARK).trim() else null
+            // A scene gives back its pictures and buffers when anything else comes.
+            if (sceneKind != null && sceneKind != kind) {
+                scene?.release(lost = false)
+                scene = null
+                sceneKind = null
+            }
+            everyFrame = false
+            val own = kind?.let { sceneNamed(it) ?: return false }
+            scene = own
+            everyFrame = own != null
             resize()
             // Without its foreground (a shader refused), Bee Nation is still shown: projectM's own way.
             foreground = name == SUNSET_PRESET && circle.ready()
-            Milkdrop.nativeSetPresent(engine, !foreground)
-            if (!Milkdrop.nativeLoad(engine, text)) return false
+            if (own == null) {
+                Milkdrop.nativeSetPresent(engine, !foreground)
+                if (!Milkdrop.nativeLoad(engine, text)) return false
+            } else sceneSince = System.nanoTime()
             shownAt = SystemClock.elapsedRealtime()
             post { shown = name; fit(); onPreset(name) }
             return true
+        }
+
+        private lateinit var textures: Textures
+        /** The scene showing in place of a MilkDrop preset, which kind, and since when (System.nanoTime). */
+        private var scene: Scene? = null
+        private var sceneKind: String? = null
+        private var sceneSince = 0L
+
+        private fun sceneNamed(kind: String): Scene? {
+            if (kind == sceneKind) scene?.let { return it }
+            return runCatching {
+                when (kind) {
+                    "aquarium" -> Aquarium(appContext, textures)
+                    else -> null
+                }
+            }.onFailure { Log.w(TAG, "scene $kind: ${it.message}") }.getOrNull()?.also { sceneKind = kind }
         }
 
         /** Shows the preset [at] (folder, index), or the next working one when it is broken. */
@@ -629,8 +693,8 @@ class MilkdropView(
         private var lyricNow: SongImage? = null
         /** The preset's name, for the log. */
         private var showing = ""
-        /** Whether it is the Christmas room, which shows nothing of the sound but what the engine hears. */
-        private var christmas = false
+        /** Whether the preset showing reads songsound. */
+        private var listens = true
         private var lyricFade = LyricFade.NONE
         // The "Now playing" words that scroll: the loops of the title and the artist, and since when.
         private val periods = FloatArray(2)
@@ -654,11 +718,12 @@ class MilkdropView(
             upload(image)
         }
 
-        /** The Christmas room's pictures: large, so made only once its preset is wanted, and off the screen's thread. */
-        private fun roomArt() {
-            if (images.containsKey(ROOM)) return
-            listOf(coalsImage(appContext), bulbsImage(appContext), blankImage(PLAQUE, PLAQUE_W, PLAQUE_H), roomImage(appContext))
-                // The song's plaque may already be there: it stays.
+        /** A painted preset's pictures: large, so made only once it is wanted, and off the screen's thread. */
+        private fun sceneArt(lettering: Lettering) {
+            val backdrop = backdropOf(lettering) ?: return
+            if (images.containsKey(backdrop)) return
+            sceneImages(appContext, lettering)
+                // The song's plaque or slate may already be there: it stays.
                 .forEach { if (images.putIfAbsent(it.name, it) == null) upload(it) }
         }
 
@@ -672,9 +737,39 @@ class MilkdropView(
         }
     }
 
-    companion object {
-        private const val FRAME_NS = 1_000_000_000L / VizConfig.FPS - 2_000_000L
-    }
 }
 
 private const val TAG = "BeeSonicViz"
+
+/**
+ * The screen's format: 8 bits a colour and no alpha, as projectM wants; with depth and 4 samples a pixel where the TV
+ * has them, which the app's own scenes draw into directly (a tiled chip smooths edges at little cost), else less.
+ */
+private fun chooseConfig(egl: EGL10, display: EGLDisplay): EGLConfig {
+    fun value(config: EGLConfig, what: Int) = IntArray(1).also { egl.eglGetConfigAttrib(display, config, what, it) }[0]
+    fun pick(depth: Int, samples: Int, es: Int): EGLConfig? {
+        val wanted = mutableListOf(
+            EGL10.EGL_RED_SIZE, 8, EGL10.EGL_GREEN_SIZE, 8,
+            EGL10.EGL_BLUE_SIZE, 8, EGL10.EGL_DEPTH_SIZE, depth,
+            EGL10.EGL_RENDERABLE_TYPE, es,
+        )
+        if (samples > 0) wanted += listOf(EGL10.EGL_SAMPLE_BUFFERS, 1, EGL10.EGL_SAMPLES, samples)
+        wanted += EGL10.EGL_NONE
+        val count = IntArray(1)
+        if (!egl.eglChooseConfig(display, wanted.toIntArray(), null, 0, count) || count[0] == 0) return null
+        val configs = arrayOfNulls<EGLConfig>(count[0])
+        egl.eglChooseConfig(display, wanted.toIntArray(), configs, count[0], count)
+        return configs.filterNotNull().firstOrNull {
+            value(it, EGL10.EGL_ALPHA_SIZE) == 0 && value(it, EGL10.EGL_RED_SIZE) == 8 &&
+                value(it, EGL10.EGL_GREEN_SIZE) == 8 && value(it, EGL10.EGL_BLUE_SIZE) == 8
+        }
+    }
+    // OpenGL ES 3, and 2 (whose formats an ES 3 context also takes on some drivers).
+    for (es in intArrayOf(0x40, 4)) {
+        (pick(16, 4, es) ?: pick(16, 0, es) ?: pick(0, 0, es))?.let { return it }
+    }
+    throw IllegalArgumentException("no 8-bit screen format")
+}
+private const val FRAME_NS = 1_000_000_000L / VizConfig.FPS - 2_000_000L
+/** Four hours: a float of seconds still has steps under a millisecond. */
+private const val SCENE_CLOCK_NS = 4 * 3600 * 1_000_000_000L

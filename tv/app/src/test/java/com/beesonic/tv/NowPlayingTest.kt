@@ -80,6 +80,6 @@ class NowPlayingTest {
         assertEquals(listOf(NOW_FOLDER), PresetPack.NOW.folders)
         assertTrue(PresetPack.NOW.usesSong)
         val files = File("src/main/assets/$NOW_FOLDER").list().orEmpty().sorted()
-        assertEquals(listOf("Christmas Room", "Cover Tunnel", "Glass Bars", "Neon Scope", "Night Deck").map { "BeeSonic - $it.milk" }, files)
+        assertEquals(listOf("Christmas Room.milk", "Cover Tunnel.milk", "Glass Bars.milk", "Moon Jellyfish.milk", "Neon Scope.milk", "Night Deck.milk", "Planted Aquascape.scene").map { "BeeSonic - $it" }, files)
     }
 }

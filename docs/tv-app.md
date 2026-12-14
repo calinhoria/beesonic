@@ -66,9 +66,24 @@ Classic (124 MilkDrop presets, the default), Full (277, some heavier), Lyric vid
 song and, for Classic and Full, every 45 seconds. **Frame rate** shows the frames a second, and the milliseconds of work for each, in a corner, to see how the
 TV copes. **Visualizer quality** (Low, Normal, High, Full) sets how fine the picture is drawn: a finer one may move
 less smoothly on a small box. It is set for TV boxes: at Normal, a 960x540 picture that the display scales up,
-a 32x24 mesh, 30 frames a second, and cuts instead of blends between presets. It takes the sound from the app's own
+a 32x24 mesh, 30 frames a second (the app's own scenes at every refresh of the screen), and cuts instead of blends between presets. It takes the sound from the app's own
 player, so it needs no microphone permission and moves the same at any volume. The visualizer is there on ARM TVs
 (nearly all of them); on others the setting says it is not available.
+
+### Now playing
+
+The pack shows the cover, title and artist. **Neon Scope**, **Glass Bars**, **Cover Tunnel** and **Night Deck** add a
+classic visualization and a progress bar. **Christmas Room** is a painted living room (`tv/xmas`) with the song engraved
+on a plaque on the mantel.
+
+Two aquariums (`tv/aqua`) have no progress bar. In **Planted Aquascape** the cover floats in the middle with the title
+and artist under it (Figtree), and five 3D fish (angelfish, betta, goldfish, koi, arowana) swim round them, turning
+towards you and away, with a little school of tetras. The tank is all 3D models: a gravel bed, rocks, a sunken tree
+and swaying plants, with the lamp's shadows, the waves' light on everything, the water's surface overhead and shafts of
+light. It is not a MilkDrop preset but a scene of the app's own engine (`viz/engine`, OpenGL ES 3): a `.scene` file
+beside the presets, listed and chosen like them. `tv/tools/tank_pack.py` builds the tank, and
+`tv/tools/scene_preview.html` shows it in a browser on a computer, with the same shaders and models. In **Moon Jellyfish** the
+jellyfish pulse with the beat and the song is written in the light of plankton (Comfortaa).
 
 ### Lyric videos
 

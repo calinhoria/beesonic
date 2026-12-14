@@ -98,6 +98,7 @@ import com.beesonic.tv.viz.songPresetNames
 import com.beesonic.tv.viz.timesImage
 import com.beesonic.tv.viz.infoImage
 import com.beesonic.tv.viz.plaqueImage
+import com.beesonic.tv.viz.signImage
 import com.beesonic.tv.viz.TIMES_W
 import com.beesonic.tv.viz.TIMES_H
 import com.beesonic.tv.viz.TIMES
@@ -603,7 +604,8 @@ class VizControl(
 }
 
 /**
- * The frame rate over the visualizer. The surface is not drawn by this window, so the badge is in a window of its own,
+ * The frame rate over the visualizer: frames a second, the real time from one frame to the next (the graphics chip's
+ * drawing included), and how much of that the app's code took to give the drawing orders. The surface is not drawn by this window, so the badge is in a window of its own,
  * in the bottom right corner of the screen.
  */
 @Composable
@@ -611,7 +613,7 @@ private fun FpsBadge(fps: Float, ms: Float) {
     ScreenOverlay {
         Box(Modifier.fillMaxSize()) {
             Text(
-                "%.0f fps · %.1f ms".format(fps, ms), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium,
+                "%.0f fps · %.1f ms a frame · code %.1f ms".format(fps, 1000f / fps.coerceAtLeast(0.1f), ms), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium,
                 modifier = Modifier.align(Alignment.BottomEnd).padding(end = 48.dp, bottom = 6.dp)
                     .clip(RoundedCornerShape(6.dp)).background(Color.Black.copy(alpha = 0.6f)).padding(horizontal = 8.dp, vertical = 3.dp),
             )
@@ -772,11 +774,15 @@ private fun SongFeed(context: android.content.Context, player: Player, queue: Qu
                 second = -1
                 view.setImage(withContext(Dispatchers.Default) { titleImage(song.title, song.artist, now) })
                 if (now.nowPlaying) view.setImage(withContext(Dispatchers.Default) {
-                    // The Christmas room has the song on its plaque.
-                    if (now == Lettering.XMAS) plaqueImage(context, song.title, song.artist) else infoImage(song.title, song.artist, now)
+                    // The Christmas room has the song on its plaque, the planted tank under its cover.
+                    when (now) {
+                        Lettering.XMAS -> plaqueImage(context, song.title, song.artist)
+                        Lettering.PLANTED -> signImage(song.title, song.artist)
+                        else -> infoImage(song.title, song.artist, now)
+                    }
                 })
             }
-            if (now.nowPlaying && now != Lettering.XMAS && position / 1000 != second) {
+            if (now.timed && position / 1000 != second) {
                 second = position / 1000
                 val total = player.duration()
                 view.setImage(withContext(Dispatchers.Default) { timesImage(position, total, song.radio, now) })

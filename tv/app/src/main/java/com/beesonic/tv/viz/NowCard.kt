@@ -36,23 +36,8 @@ const val TIMES_H = 64
 
 /** The Christmas room, painted: its preset draws the lights, the fire, the snow, the cover and the words over it. */
 const val ROOM = "songroom"
-
-fun roomImage(context: android.content.Context): SongImage {
-    val options = android.graphics.BitmapFactory.Options().apply { inPreferredConfig = Bitmap.Config.ARGB_8888 }
-    val art = context.assets.open("xmas/room.jpg").use { android.graphics.BitmapFactory.decodeStream(it, null, options) }!!
-    val (w, h) = art.width to art.height
-    return SongImage(ROOM, w, h, pixels(art))
-}
-
 /** Which light bulb of the room's tree and garland is where, and where the window shows the night (tools/xmas_bulbs.py). */
 const val BULBS = "songbulbs"
-
-fun bulbsImage(context: android.content.Context): SongImage {
-    val map = asset(context, "bulbs.png")
-    val (w, h) = map.width to map.height
-    return SongImage(BULBS, w, h, pixels(map))
-}
-
 /** The charcoal heap in the room's fireplace, cut out. */
 const val COALS = "songcoals"
 /** The brass plaque on the room's mantel, the song engraved on it. */
@@ -62,15 +47,84 @@ const val PLAQUE_H = 213
 /** Between the holly leaves at the plaque's ends. */
 private const val PLAQUE_ROOM = 700f
 
-private fun asset(context: android.content.Context, file: String): Bitmap {
-    val options = android.graphics.BitmapFactory.Options().apply { inPreferredConfig = Bitmap.Config.ARGB_8888; inMutable = true }
-    return context.assets.open("xmas/$file").use { android.graphics.BitmapFactory.decodeStream(it, null, options) }!!
+/** One of the planted tank's little school (viz/engine/Aquarium.kt); the tank itself is all models. */
+const val TETRA = "songtetra"
+/** The title and artist under the tank's cover. */
+const val SIGN = "songsign"
+const val SIGN_W = 1024
+const val SIGN_H = 320
+/** The jellyfish's tank and one jellyfish, on black. */
+const val DEEP = "songdeep"
+const val JELLYFISH = "songjelly"
+
+/** The painting a preset's scene is on; null for one that has none. */
+fun backdropOf(lettering: Lettering): String? = when (lettering) {
+    Lettering.XMAS -> ROOM
+    Lettering.PLANTED -> TETRA
+    Lettering.JELLY -> DEEP
+    else -> null
 }
 
-fun coalsImage(context: android.content.Context): SongImage {
-    val art = asset(context, "coals.png")
-    val (w, h) = art.width to art.height
-    return SongImage(COALS, w, h, pixels(art))
+/** What a painted preset needs before it loads; the painting itself last, as the sign that the rest is there. */
+fun sceneImages(context: android.content.Context, lettering: Lettering): List<SongImage> {
+    fun art(name: String, path: String): SongImage {
+        val bitmap = asset(context, path)
+        val (w, h) = bitmap.width to bitmap.height
+        return SongImage(name, w, h, pixels(bitmap))
+    }
+    return when (lettering) {
+        Lettering.XMAS -> listOf(art(COALS, "xmas/coals.png"), art(BULBS, "xmas/bulbs.png"),
+            blankImage(PLAQUE, PLAQUE_W, PLAQUE_H), art(ROOM, "xmas/room.jpg"))
+        Lettering.PLANTED -> listOf(blankImage(SIGN, SIGN_W, SIGN_H), art(TETRA, "aqua/tetra.png"))
+        Lettering.JELLY -> listOf(art(JELLYFISH, "aqua/jelly.jpg"), art(DEEP, "aqua/deep.jpg"))
+        else -> emptyList()
+    }
+}
+
+private fun asset(context: android.content.Context, path: String): Bitmap {
+    val options = android.graphics.BitmapFactory.Options().apply { inPreferredConfig = Bitmap.Config.ARGB_8888; inMutable = true }
+    return context.assets.open(path).use { android.graphics.BitmapFactory.decodeStream(it, null, options) }!!
+}
+
+/** [text] in up to [most] rows that are [room] wide at [paint]'s size; what is still left over is cut. */
+private fun rows(text: String, paint: Paint, room: Float, most: Int): List<String> {
+    val out = mutableListOf<String>()
+    var row = ""
+    for (word in words(text)) {
+        val longer = if (row.isEmpty()) word else "$row $word"
+        if (paint.measureText(longer) <= room || row.isEmpty()) row = longer else { out += row; row = word }
+    }
+    if (row.isNotEmpty()) out += row
+    val kept = out.take(most).toMutableList()
+    for (i in kept.indices) {
+        var line = kept[i]
+        val cut = i == kept.lastIndex && out.size > most
+        if (!cut && paint.measureText(line) <= room) continue
+        while (line.length > 1 && paint.measureText("$line…") > room) line = line.dropLast(1)
+        kept[i] = line.trimEnd() + "…"
+    }
+    return kept
+}
+
+fun signImage(title: String, artist: String): SongImage {
+    val out = Bitmap.createBitmap(SIGN_W, SIGN_H, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(out)
+    val room = SIGN_W - 40f
+    fun write(text: String, baseline: Float, paint: Paint, ink: Int) {
+        paint.color = ink
+        paint.setShadowLayer(paint.textSize * 0.14f, 0f, paint.textSize * 0.05f, Color.argb(230, 0, 20, 14))
+        canvas.drawText(text, (SIGN_W - paint.measureText(text)) / 2, baseline, paint)
+    }
+    // One row as large as it goes; a longer title is made smaller, then set in two.
+    val big = paintFor(Lettering.PLANTED, title, 98f, 0f)
+    val wide = big.measureText(title.trim())
+    if (wide > room) big.textSize = maxOf(76f, 98f * room / wide)
+    val top = if (title.isBlank()) emptyList() else rows(title.trim(), big, room, 2)
+    val small = paintFor(Lettering.PLANTED, artist, 56f, 0f)
+    var y = 95f
+    for (row in top) { write(row, y, big, Color.rgb(246, 232, 190)); y += big.textSize * 1.04f }
+    if (artist.isNotBlank()) write(rows(artist.trim(), small, room, 1).first(), y - big.textSize * 1.04f + 88f, small, Color.rgb(236, 226, 196))
+    return SongImage(SIGN, SIGN_W, SIGN_H, pixels(out))
 }
 
 /** One engraved line, centred: the light edge of the cut below, then its dark inside. Smaller, then cut short, to fit. */
@@ -92,7 +146,7 @@ private fun engrave(canvas: Canvas, text: String, baseline: Float, size: Float, 
 }
 
 fun plaqueImage(context: android.content.Context, title: String, artist: String): SongImage {
-    val art = asset(context, "plaque.png")
+    val art = asset(context, "xmas/plaque.png")
     val out = if (art.width == PLAQUE_W && art.height == PLAQUE_H) art
     else Bitmap.createScaledBitmap(art, PLAQUE_W, PLAQUE_H, true).also { art.recycle() }
     val canvas = Canvas(out)
@@ -174,13 +228,16 @@ fun infoImage(title: String, artist: String, lettering: Lettering): SongImage {
     val size = when (lettering) {
         Lettering.DECK -> 112f
         Lettering.SCOPE -> 150f
+        // Small among the jellyfish: the words are part of the water, not a headline.
+        Lettering.JELLY -> 74f
         else -> 124f
     }
+    val jelly = lettering == Lettering.JELLY
     // A title of a few words is made as small as it takes; only a long one scrolls.
-    val smallest = if (words(title).size <= SHORT_TITLE) 44f else 76f
+    val smallest = if (words(title).size <= SHORT_TITLE) 44f else if (jelly) 54f else 76f
     val periods = floatArrayOf(
         line(canvas, lettering, title, 185f, size, smallest, centred, spacing),
-        line(canvas, lettering, artist, 297f, 84f, 64f, centred, spacing),
+        line(canvas, lettering, artist, if (jelly) 262f else 297f, if (jelly) 46f else 84f, if (jelly) 40f else 64f, centred, spacing),
     )
     return SongImage(INFO, INFO_W, INFO_H, pixels(out), periods = periods)
 }
