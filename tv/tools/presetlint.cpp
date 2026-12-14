@@ -1,7 +1,14 @@
-// Parses a .milk preset's warp and comp shaders the way projectM 4.1.8 does, and prints what fails.
+// Parses a .milk preset's warp and comp shaders and compiles its per-frame code the way projectM 4.1.8 does, and
+// prints what fails.
 #include "HLSLParser.h"
 #include "HLSLTree.h"
 #include "GLSLGenerator.h"
+extern "C" {
+#include "projectm-eval/api/projectm-eval.h"
+// The evaluator asks its host for these; nothing here runs on two threads.
+void projectm_eval_memory_host_lock_mutex() {}
+void projectm_eval_memory_host_unlock_mutex() {}
+}
 #include <fstream>
 #include <iostream>
 #include <regex>
@@ -9,6 +16,21 @@
 #include <sstream>
 using namespace std;
 static string header;
+// The per-frame equations: a preset with one that does not compile is refused whole.
+static bool equations(const string& file, const string& kind, const string& code) {
+    if (code.empty()) return true;
+    auto *ctx = projectm_eval_context_create(nullptr, nullptr);
+    auto *made = projectm_eval_code_compile(ctx, code.c_str());
+    if (!made) {
+        int line = 0, column = 0;
+        const char *why = projectm_eval_get_error(ctx, &line, &column);
+        cout << file << " " << kind << ": " << (why ? why : "does not compile") << " (line " << line << ", column " << column << ")\n";
+    } else {
+        projectm_eval_code_destroy(made);
+    }
+    projectm_eval_context_destroy(ctx);
+    return made != nullptr;
+}
 static bool check(const string& file, const string& kind, const string& code) {
     if (code.empty()) return true;
     string program = code;
@@ -49,7 +71,7 @@ int main(int argc, char** argv) {
     ifstream h(argv[1]); stringstream hs; hs << h.rdbuf(); header = hs.str();
     int bad = 0;
     for (int a = 2; a < argc; a++) {
-        ifstream f(argv[a]); string line, warp, comp;
+        ifstream f(argv[a]); string line, warp, comp, init, frame;
         while (getline(f, line)) {
             if (!line.empty() && line.back() == '\r') line.pop_back();
             auto eq = line.find('='); if (eq == string::npos) continue;
@@ -57,7 +79,10 @@ int main(int argc, char** argv) {
             if (!value.empty() && value[0] == '`') value = value.substr(1);
             if (key.rfind("warp_", 0) == 0) warp += value + "\n";
             if (key.rfind("comp_", 0) == 0) comp += value + "\n";
+            if (key.rfind("per_frame_init_", 0) == 0) init += value + "\n";
+            else if (key.rfind("per_frame_", 0) == 0) frame += value + "\n";
         }
+        bad += !equations(argv[a], "per_frame_init", init) + !equations(argv[a], "per_frame", frame);
         if (!check(argv[a], "warp", warp)) bad++;
         if (!check(argv[a], "comp", comp)) bad++;
     }
