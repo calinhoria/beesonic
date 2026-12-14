@@ -2,6 +2,7 @@ package com.beesonic.tv.viz
 
 import android.content.Context
 import com.beesonic.tv.viz.engine.Aquarium
+import com.beesonic.tv.viz.engine.Room
 import com.beesonic.tv.viz.engine.Scene
 import com.beesonic.tv.viz.engine.Textures
 import android.opengl.GLSurfaceView
@@ -671,6 +672,8 @@ class MilkdropView(
             return runCatching {
                 when (kind) {
                     "aquarium" -> Aquarium(appContext, textures)
+                    "room" -> Room(appContext, textures,
+                        { out, frames -> if (playing) tap().latest(out, frames, VizConfig.LATENCY_MS - 20) else 0 }, { tap().sampleRate })
                     else -> null
                 }
             }.onFailure { Log.w(TAG, "scene $kind: ${it.message}") }.getOrNull()?.also { sceneKind = kind }

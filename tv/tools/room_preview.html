@@ -1,0 +1,255 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Christmas room</title>
+<style>
+  body { margin: 0; background: #111; color: #ccc; font: 13px system-ui; display: flex; flex-direction: column; align-items: center; }
+  canvas { width: min(100vw, 177.78vh - 80px); aspect-ratio: 16/9; cursor: grab; }
+  #bar { display: flex; gap: 10px; align-items: center; padding: 8px; flex-wrap: wrap; }
+  input[type=range] { width: 360px; }
+  button { font: inherit; }
+</style>
+<canvas width="960" height="540"></canvas>
+<div id="bar">
+  <button id="play">Pause</button>
+  <button id="rest">Painting view</button>
+  <button id="fly">Fly</button>
+  <input id="seek" type="range" min="0" max="1000" value="0">
+  <label><input id="compare" type="range" min="0" max="100" value="0" style="width:120px"> painting over it</label>
+  <span id="info"></span>
+</div>
+<div>Drag to look, W A S D to move, Q E down and up. Space pauses. The page reloads itself when the room is rebuilt.</div>
+<img id="over" src="../xmas/room.png" style="position:absolute;top:0;pointer-events:none;opacity:0">
+<script>
+'use strict';
+const query = new URLSearchParams(location.search);
+const canvas = document.querySelector('canvas');
+const gl = canvas.getContext('webgl2', { antialias: true, alpha: false, preserveDrawingBuffer: true });
+const ASSETS = '../app/src/main/assets/';
+const get = async (path, how) => {
+  for (let tries = 0; ; tries++) {
+    try { const r = await fetch(ASSETS + path, { cache: 'no-store' }); if (!r.ok) throw r.status; return await r[how](); }
+    catch (e) { if (tries > 8) throw new Error(path + ': ' + e); }
+    await new Promise(r => setTimeout(r, 150 * (tries + 1)));
+  }
+};
+
+// The camera's round: seconds it takes to get there, where the eye is, what it looks at, and how far the lens is
+// shifted down (the painting's horizon is below its middle).
+const SHIFT = 1 - 2 * 480 / 864;
+const PATH = [
+  [0, [0, 0.86, 4.0], [0, 0.86, 0], SHIFT],
+  [6, [0, 0.86, 4.0], [0, 0.86, 0], SHIFT],
+  [6, [0, 0.95, 2.3], [0, 0.75, 0], SHIFT / 2],
+  [7, [-0.55, 1.15, 2.1], [-1.75, 1.0, 0.4], 0],
+  [7, [-0.5, 1.75, 2.0], [-1.3, 1.6, 0.4], 0],
+  [7, [-0.35, 1.2, 2.2], [-1.1, 0.3, 0.8], 0],
+  [7, [-0.1, 1.55, 1.9], [0.05, 1.35, 0], 0],
+  [7, [0.35, 1.3, 2.3], [1.65, 0.9, 0.3], 0],
+  [7, [0.6, 1.3, 2.5], [1.1, 0.6, 0.8], 0],
+  [8, [0, 1.45, 3.4], [0, 0.9, 0], 0],
+  [8, [0, 0.86, 4.0], [0, 0.86, 0], SHIFT],
+];
+const TOTAL = PATH.reduce((s, k) => s + k[0], 0);
+const spline = (a, b, c, d, t) => a.map((_, i) => {
+  const m1 = (c[i] - a[i]) / 2, m2 = (d[i] - b[i]) / 2, t2 = t * t, t3 = t2 * t;
+  return (2 * t3 - 3 * t2 + 1) * b[i] + (t3 - 2 * t2 + t) * m1 + (-2 * t3 + 3 * t2) * c[i] + (t3 - t2) * m2;
+});
+function pose(time) {
+  let t = ((time % TOTAL) + TOTAL) % TOTAL, k = 1;
+  while (t > PATH[k][0]) { t -= PATH[k][0]; k++; }
+  const u = t / PATH[k][0], e = u * u * (3 - 2 * u) * 0.35 + u * 0.65;
+  const key = i => PATH[Math.max(0, Math.min(PATH.length - 1, i))];
+  const still = String(key(k - 1)[1]) === String(key(k)[1]);
+  if (still) return { eye: key(k)[1], look: key(k)[2], shift: key(k)[3] };
+  return {
+    eye: spline(key(k - 2)[1], key(k - 1)[1], key(k)[1], key(k + 1)[1], e),
+    look: spline(key(k - 2)[2], key(k - 1)[2], key(k)[2], key(k + 1)[2], e),
+    shift: key(k - 1)[3] + (key(k)[3] - key(k - 1)[3]) * e,
+  };
+}
+
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const unit = a => { const l = Math.hypot(...a) || 1; return a.map(v => v / l); };
+// Column-major, as GL takes it. TAN: half the painting's width over its focal length.
+const TAN = 768 / 1278, NEAR = 0.08, FAR = 20;
+function viewOf({ eye, look, shift }) {
+  const f = unit(sub(look, eye)), r = unit(cross(f, [0, 1, 0])), u = cross(r, f);
+  const sx = 1 / TAN, sy = sx * 16 / 9, a = (FAR + NEAR) / (NEAR - FAR), b = 2 * FAR * NEAR / (NEAR - FAR);
+  const rows = [r, u, f.map(v => -v)].map(v => [...v, -dot(v, eye)]);
+  const P = [[sx, 0, 0, 0], [0, sy, -shift, 0], [0, 0, a, b], [0, 0, -1, 0]];
+  const V = [...rows, [0, 0, 0, 1]];
+  const out = new Float32Array(16);
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) out[j * 4 + i] = P[i].reduce((s, v, k) => s + v * V[k][j], 0);
+  return out;
+}
+// Whether any of a box can be seen: not if all its corners are beyond one side of the view.
+function seen(m, low, high) {
+  const corners = [];
+  for (let c = 0; c < 8; c++) {
+    const p = [c & 1 ? high[0] : low[0], c & 2 ? high[1] : low[1], c & 4 ? high[2] : low[2], 1];
+    corners.push([0, 1, 2, 3].map(i => p[0] * m[i] + p[1] * m[4 + i] + p[2] * m[8 + i] + m[12 + i]));
+  }
+  return ![0, 1].some(i => corners.every(c => c[i] > c[3]) || corners.every(c => c[i] < -c[3])) && !corners.every(c => c[3] < NEAR);
+}
+
+(async () => {
+  const [vs, fs, room, bytes] = await Promise.all([get('engine/room.vert', 'text'), get('engine/room.frag', 'text'),
+    get('room/room.json', 'json'), get('room/room.bin', 'arrayBuffer')]);
+  const program = gl.createProgram();
+  for (const [type, code] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
+    const s = gl.createShader(type); gl.shaderSource(s, code); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+    gl.attachShader(program, s);
+  }
+  gl.linkProgram(program);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
+  gl.useProgram(program);
+  const at = name => gl.getUniformLocation(program, name);
+  const U = { view: at('view'), eye: at('eye'), time: at('time'), kind: at('kind'), spread: at('spread'), beat: at('beat') };
+  gl.uniform1i(at('picture'), 0); gl.uniform1i(at('noise'), 1); gl.uniform1i(at('lightmap'), 2);
+  {
+    const map = await createImageBitmap(await get('room/light.png', 'blob'), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+    gl.activeTexture(gl.TEXTURE2); const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, map);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    for (const w of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, w, gl.CLAMP_TO_EDGE);
+    gl.activeTexture(gl.TEXTURE0);
+  }
+
+  const vertexBytes = room.vertices * 48;
+  const vertices = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vertices);
+  gl.bufferData(gl.ARRAY_BUFFER, new Uint8Array(bytes, 0, vertexBytes), gl.STATIC_DRAW);
+  const indices = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indices);
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint8Array(bytes, vertexBytes), gl.STATIC_DRAW);
+  [[0, 3, 0], [1, 3, 12], [2, 2, 24], [3, 4, 32]].forEach(([i, n, off]) => {
+    gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 48, off);
+  });
+
+  const textures = {};
+  const texture = (image, repeat) => {
+    const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    for (const w of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, w, repeat ? gl.REPEAT : gl.CLAMP_TO_EDGE);
+    return t;
+  };
+  // The song on the brass plate, as the TV engraves it (viz/NowCard.kt, plaqueImage), in the preset's lettering.
+  const engraved = async plate => {
+    const script = new FontFace('Dancing', `url(${ASSETS}fonts/DancingScript.ttf)`, { weight: '400 700' });
+    document.fonts.add(await script.load());
+    const card = new OffscreenCanvas(plate.width, plate.height), pen = card.getContext('2d');
+    pen.drawImage(plate, 0, 0);
+    pen.textAlign = 'center';
+    for (const [text, baseline, size] of [['Silver Bells and Snow', 108, 74], ['BeeSonic', 176, 52]]) {
+      pen.font = `700 ${size}px Dancing`;
+      pen.fillStyle = 'rgba(255, 232, 160, 0.75)'; pen.fillText(text, plate.width / 2 + 1.5, baseline + 2.5);
+      pen.fillStyle = '#3a1c06'; pen.fillText(text, plate.width / 2, baseline);
+    }
+    return card;
+  };
+  await Promise.all(Object.entries(room.pictures).map(async ([name, p]) => {
+    const image = await createImageBitmap(await get('room/' + p.file, 'blob'), { premultiplyAlpha: 'none' });
+    // Models' texture coordinates often run past the picture's edge, and mean it to repeat.
+    textures[name] = texture(image, true);
+    if (name === 'plaque') textures[name] = texture(await engraved(image), false);
+  }));
+  // A stand-in for the song's cover.
+  const card = new OffscreenCanvas(256, 256), pen = card.getContext('2d');
+  const fill = pen.createLinearGradient(0, 0, 256, 256); fill.addColorStop(0, '#1d4f7a'); fill.addColorStop(1, '#7a1d4f');
+  pen.fillStyle = fill; pen.fillRect(0, 0, 256, 256);
+  pen.fillStyle = '#fff'; pen.font = '600 34px system-ui'; pen.textAlign = 'center'; pen.fillText('cover', 128, 138);
+  const cover = texture(card, false);
+
+  const KINDS = { lit: 0, leaf: 1, bulb: 2, glow: 3, night: 4, cover: 5, fire: 6, coals: 7, soot: 8, halo: 9, candle: 10, shiny: 11, wax: 12, coal: 13, needles: 14, snow: 15 };
+  const SEEN_THROUGH = ['fire', 'coals', 'halo', 'candle'];
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, textures.noise); gl.activeTexture(gl.TEXTURE0);
+  gl.enable(gl.DEPTH_TEST);
+  gl.viewport(0, 0, canvas.width, canvas.height);
+
+  let time = Number(query.get('t') || 0), playing = !query.has('t') && !query.has('at'), last = performance.now();
+  let free = null, clock = time, frames = 0, since = last, fps = 0;
+  const vec = s => s.split(',').map(Number);
+  if (query.has('at')) free = { eye: vec(query.get('at')), look: vec(query.get('look')), shift: Number(query.get('shift') || 0) };
+  const info = document.getElementById('info'), seek = document.getElementById('seek'), over = document.getElementById('over');
+  const play = document.getElementById('play');
+  const setPlaying = on => { playing = on; play.textContent = on ? 'Pause' : 'Play'; };
+  play.onclick = () => setPlaying(!playing);
+  document.getElementById('rest').onclick = () => { free = { eye: [0, 0.86, 4], look: [0, 0.86, 0], shift: SHIFT }; };
+  document.getElementById('fly').onclick = () => { free = null; setPlaying(true); };
+  seek.oninput = () => { time = seek.value / 1000 * TOTAL; free = null; setPlaying(false); };
+  document.getElementById('compare').oninput = e => {
+    const box = canvas.getBoundingClientRect();
+    Object.assign(over.style, { opacity: e.target.value / 100, left: box.left + 'px', top: box.top + 'px', width: box.width + 'px', height: box.height + 'px' });
+  };
+  const held = new Set();
+  const wander = () => { free = free || { ...pose(time) }; setPlaying(false); return free; };
+  addEventListener('keydown', e => {
+    if (e.code === 'Space') { setPlaying(!playing); e.preventDefault(); }
+    else if ('wasdqe'.includes(e.key)) { held.add(e.key); wander(); }
+  });
+  addEventListener('keyup', e => held.delete(e.key));
+  canvas.onpointerdown = e => canvas.setPointerCapture(e.pointerId);
+  canvas.onpointermove = e => {
+    if (!(e.buttons & 1)) return;
+    const c = wander(), d = sub(c.look, c.eye), far = Math.hypot(...d);
+    let yaw = Math.atan2(d[0], -d[2]) - e.movementX * 0.004, pitch = Math.asin(d[1] / far) + e.movementY * 0.004;
+    pitch = Math.max(-1.4, Math.min(1.4, pitch));
+    c.look = [c.eye[0] + far * Math.sin(yaw) * Math.cos(pitch), c.eye[1] + far * Math.sin(pitch), c.eye[2] - far * Math.cos(yaw) * Math.cos(pitch)];
+  };
+
+  function frame(now) {
+    const dt = Math.min(0.1, (now - last) / 1000); last = now; clock += dt;
+    if (playing) { time += dt; seek.value = (time % TOTAL) / TOTAL * 1000; }
+    if (free && held.size) {
+      const f = unit(sub(free.look, free.eye)), r = unit(cross(f, [0, 1, 0]));
+      const step = [0, 1, 2].map(i => ((held.has('w') - held.has('s')) * f[i] + (held.has('d') - held.has('a')) * r[i] + (held.has('e') - held.has('q')) * (i === 1)) * 1.6 * dt);
+      free.eye = free.eye.map((v, i) => v + step[i]); free.look = free.look.map((v, i) => v + step[i]);
+    }
+    const camera = free || pose(time), view = viewOf(camera);
+    gl.clearColor(0.05, 0.03, 0.03, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.uniformMatrix4fv(U.view, false, view);
+    gl.uniform3fv(U.eye, camera.eye);
+    const now_ = query.has('t') || query.has('at') ? time : clock;
+    gl.uniform1f(U.time, now_);
+    // The lights' clock, a step on each beat of a pretend song.
+    const steps = Math.floor(now_ * 1.6);
+    gl.uniform4f(U.beat, steps, Math.floor(steps / 16) % 6, Math.max(0, 1 - (now_ * 1.6 % 1) * 1.75), now_ * 0.45);
+    gl.uniform2f(U.spread, 1 / TAN, 16 / 9 / TAN);
+    let triangles = 0, draws = 0;
+    const draw = d => {
+      // Halos and flames open out in the shader: their box is a point's.
+      const grow = d.kind === 'halo' || d.kind === 'candle' ? 0.25 : 0;
+      if (!seen(view, d.low.map(v => v - grow), d.high.map(v => v + grow))) return;
+      gl.uniform1i(U.kind, KINDS[d.kind]);
+      gl.bindTexture(gl.TEXTURE_2D, d.kind === 'cover' && d.picture !== 'plaque' ? cover : textures[d.picture]);
+      gl.drawElements(gl.TRIANGLES, d.count, gl.UNSIGNED_INT, d.first * 4);
+      triangles += d.count / 3; draws++;
+    };
+    room.draws.filter(d => !SEEN_THROUGH.includes(d.kind)).forEach(draw);
+    // Flames, charcoal and halos over what is behind them, their colours already weighed by how much they cover.
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
+    room.draws.filter(d => SEEN_THROUGH.includes(d.kind)).forEach(draw);
+    gl.disable(gl.BLEND); gl.depthMask(true);
+    frames++;
+    if (now - since > 500) { fps = frames * 1000 / (now - since); frames = 0; since = now; }
+    info.textContent = `${(time % TOTAL).toFixed(1)} / ${TOTAL} s · ${Math.round(triangles / 1000)}k triangles · ${draws} draws · ${fps.toFixed(0)} fps here · eye ${camera.eye.map(v => v.toFixed(2))}`;
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+  document.title = 'Christmas room ready';
+
+  // Rebuilt or its shaders edited: load again.
+  let stamp = null;
+  setInterval(async () => {
+    try {
+      const seenNow = (await Promise.all(['room/room.json', 'engine/room.frag', 'engine/room.vert'].map(
+        p => fetch(ASSETS + p, { method: 'HEAD', cache: 'no-store' }).then(r => r.headers.get('last-modified'))))).join();
+      if (stamp && seenNow !== stamp) location.reload();
+      stamp = seenNow;
+    } catch (e) {}
+  }, 1500);
+})().catch(e => { document.getElementById('info').textContent = e; document.title = 'failed'; console.error(e); });
+</script>

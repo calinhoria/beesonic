@@ -90,6 +90,9 @@ internal class Textures(private val images: Map<String, SongImage>) {
     private class Held(val id: Int, var image: SongImage? = null)
     private val held = HashMap<String, Held>()
 
+    /** Whether [name] is there with something on it. */
+    fun ready(name: String) = images[name]?.blank == false
+
     /** Binds [name] to the first texture unit; false when there is no such image yet. */
     fun bind(name: String): Boolean {
         val image = images[name] ?: return false

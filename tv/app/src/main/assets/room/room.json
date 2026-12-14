@@ -1,0 +1,3636 @@
+{
+ "vertices": 132701,
+ "indices": 440676,
+ "pictures": {
+  "wall": {
+   "file": "wall.jpg",
+   "repeat": false
+  },
+  "floor": {
+   "file": "floor.jpg",
+   "repeat": true
+  },
+  "ceiling": {
+   "file": "ceiling.jpg",
+   "repeat": false
+  },
+  "beam": {
+   "file": "beam.jpg",
+   "repeat": true
+  },
+  "cream": {
+   "file": "cream.jpg",
+   "repeat": true
+  },
+  "cream-shade": {
+   "file": "cream-shade.jpg",
+   "repeat": true
+  },
+  "mantelwood": {
+   "file": "mantelwood.jpg",
+   "repeat": true
+  },
+  "brick": {
+   "file": "brick.jpg",
+   "repeat": true
+  },
+  "soot": {
+   "file": "soot.jpg",
+   "repeat": false
+  },
+  "white": {
+   "file": "white.jpg",
+   "repeat": false
+  },
+  "noise": {
+   "file": "noise.jpg",
+   "repeat": true
+  },
+  "coals": {
+   "file": "coals.png",
+   "repeat": false
+  },
+  "lump": {
+   "file": "lump.jpg",
+   "repeat": false
+  },
+  "frame": {
+   "file": "frame.jpg",
+   "repeat": false
+  },
+  "night": {
+   "file": "night.jpg",
+   "repeat": false
+  },
+  "drift": {
+   "file": "drift.jpg",
+   "repeat": false
+  },
+  "spray0": {
+   "file": "spray0.png",
+   "repeat": false
+  },
+  "spray1": {
+   "file": "spray1.png",
+   "repeat": false
+  },
+  "spray2": {
+   "file": "spray2.png",
+   "repeat": false
+  },
+  "berry": {
+   "file": "berry.jpg",
+   "repeat": false
+  },
+  "trio-20": {
+   "file": "trio-20.jpg",
+   "repeat": false
+  },
+  "ce0ac3b": {
+   "file": "ce0ac3b.jpg",
+   "repeat": false
+  },
+  "ccda851": {
+   "file": "ccda851.jpg",
+   "repeat": false
+  },
+  "ce61500": {
+   "file": "ce61500.jpg",
+   "repeat": false
+  },
+  "ce68a00": {
+   "file": "ce68a00.jpg",
+   "repeat": false
+  },
+  "ce6b344": {
+   "file": "ce6b344.jpg",
+   "repeat": false
+  },
+  "ce65276": {
+   "file": "ce65276.jpg",
+   "repeat": false
+  },
+  "ce6e6e6": {
+   "file": "ce6e6e6.jpg",
+   "repeat": false
+  },
+  "cf41818": {
+   "file": "cf41818.jpg",
+   "repeat": false
+  },
+  "cfdf5f5": {
+   "file": "cfdf5f5.jpg",
+   "repeat": false
+  },
+  "cf1bc25": {
+   "file": "cf1bc25.jpg",
+   "repeat": false
+  },
+  "cone": {
+   "file": "cone.jpg",
+   "repeat": false
+  },
+  "conetip": {
+   "file": "conetip.jpg",
+   "repeat": false
+  },
+  "flaked": {
+   "file": "flaked.jpg",
+   "repeat": true
+  },
+  "gilt-cap": {
+   "file": "gilt-cap.jpg",
+   "repeat": false
+  },
+  "wax": {
+   "file": "wax.jpg",
+   "repeat": false
+  },
+  "pale": {
+   "file": "pale.jpg",
+   "repeat": true
+  },
+  "gilt2": {
+   "file": "gilt2.jpg",
+   "repeat": false
+  },
+  "frame-gold": {
+   "file": "frame-gold.jpg",
+   "repeat": true
+  },
+  "cover": {
+   "file": "cover.jpg",
+   "repeat": false
+  },
+  "art-night": {
+   "file": "art-night.jpg",
+   "repeat": false
+  },
+  "art-tree": {
+   "file": "art-tree.jpg",
+   "repeat": false
+  },
+  "bulb0": {
+   "file": "bulb0.jpg",
+   "repeat": false
+  },
+  "bulb1": {
+   "file": "bulb1.jpg",
+   "repeat": false
+  },
+  "bulb2": {
+   "file": "bulb2.jpg",
+   "repeat": false
+  },
+  "bulb3": {
+   "file": "bulb3.jpg",
+   "repeat": false
+  },
+  "bulb4": {
+   "file": "bulb4.jpg",
+   "repeat": false
+  },
+  "presents-47": {
+   "file": "presents-47.jpg",
+   "repeat": false
+  },
+  "presents-far-48": {
+   "file": "presents-far-48.jpg",
+   "repeat": false
+  },
+  "ivy0": {
+   "file": "ivy0.png",
+   "repeat": false
+  },
+  "ivy1": {
+   "file": "ivy1.png",
+   "repeat": false
+  },
+  "ivy2": {
+   "file": "ivy2.png",
+   "repeat": false
+  },
+  "ivy3": {
+   "file": "ivy3.png",
+   "repeat": false
+  },
+  "ivystem": {
+   "file": "ivystem.jpg",
+   "repeat": false
+  },
+  "plant-54": {
+   "file": "plant-54.jpg",
+   "repeat": false
+  },
+  "plant-55": {
+   "file": "plant-55.png",
+   "repeat": false
+  },
+  "plant-56": {
+   "file": "plant-56.jpg",
+   "repeat": false
+  },
+  "tree-57": {
+   "file": "tree-57.jpg",
+   "repeat": false
+  },
+  "c224221": {
+   "file": "c224221.jpg",
+   "repeat": false
+  },
+  "tree-59": {
+   "file": "tree-59.png",
+   "repeat": false
+  },
+  "tree-60": {
+   "file": "tree-60.jpg",
+   "repeat": false
+  },
+  "drop": {
+   "file": "drop.jpg",
+   "repeat": false
+  },
+  "star-light": {
+   "file": "star-light.jpg",
+   "repeat": false
+  },
+  "star-deep": {
+   "file": "star-deep.jpg",
+   "repeat": false
+  },
+  "armchair-64": {
+   "file": "armchair-64.jpg",
+   "repeat": false
+  },
+  "tablewood": {
+   "file": "tablewood.jpg",
+   "repeat": true
+  },
+  "lattice": {
+   "file": "lattice.jpg",
+   "repeat": false
+  },
+  "gilt": {
+   "file": "gilt.jpg",
+   "repeat": false
+  },
+  "pot": {
+   "file": "pot.jpg",
+   "repeat": false
+  },
+  "table-69": {
+   "file": "table-69.jpg",
+   "repeat": false
+  },
+  "table-70": {
+   "file": "table-70.jpg",
+   "repeat": false
+  },
+  "table-71": {
+   "file": "table-71.png",
+   "repeat": false
+  },
+  "table-72": {
+   "file": "table-72.jpg",
+   "repeat": false
+  },
+  "c412a21": {
+   "file": "c412a21.jpg",
+   "repeat": false
+  },
+  "table-74": {
+   "file": "table-74.jpg",
+   "repeat": false
+  },
+  "table-75": {
+   "file": "table-75.jpg",
+   "repeat": false
+  },
+  "table-76": {
+   "file": "table-76.jpg",
+   "repeat": false
+  },
+  "carpet": {
+   "file": "carpet.jpg",
+   "repeat": false
+  },
+  "fringe": {
+   "file": "fringe.jpg",
+   "repeat": false
+  },
+  "plaque": {
+   "file": "plaque.png",
+   "repeat": false
+  },
+  "books-near-80": {
+   "file": "books-near-80.jpg",
+   "repeat": false
+  },
+  "curtains-81": {
+   "file": "curtains-81.jpg",
+   "repeat": false
+  },
+  "curtains-82": {
+   "file": "curtains-82.jpg",
+   "repeat": false
+  },
+  "stockings-83": {
+   "file": "stockings-83.png",
+   "repeat": false
+  },
+  "cc69d53": {
+   "file": "cc69d53.jpg",
+   "repeat": false
+  },
+  "stockings-85": {
+   "file": "stockings-85.png",
+   "repeat": false
+  },
+  "stockings-86": {
+   "file": "stockings-86.png",
+   "repeat": false
+  },
+  "stockings-87": {
+   "file": "stockings-87.png",
+   "repeat": false
+  },
+  "brass": {
+   "file": "brass.jpg",
+   "repeat": false
+  },
+  "cloth": {
+   "file": "cloth.jpg",
+   "repeat": true
+  },
+  "dining-90": {
+   "file": "dining-90.jpg",
+   "repeat": false
+  },
+  "dining-91": {
+   "file": "dining-91.png",
+   "repeat": false
+  },
+  "cfffaef": {
+   "file": "cfffaef.jpg",
+   "repeat": false
+  },
+  "dining-93": {
+   "file": "dining-93.jpg",
+   "repeat": false
+  },
+  "dining-94": {
+   "file": "dining-94.jpg",
+   "repeat": false
+  },
+  "dining-95": {
+   "file": "dining-95.jpg",
+   "repeat": false
+  },
+  "dining-96": {
+   "file": "dining-96.png",
+   "repeat": false
+  },
+  "china": {
+   "file": "china.jpg",
+   "repeat": false
+  },
+  "wine": {
+   "file": "wine.jpg",
+   "repeat": false
+  },
+  "icing": {
+   "file": "icing.jpg",
+   "repeat": false
+  },
+  "berry2": {
+   "file": "berry2.jpg",
+   "repeat": false
+  },
+  "fruit0": {
+   "file": "fruit0.jpg",
+   "repeat": false
+  },
+  "fruit1": {
+   "file": "fruit1.jpg",
+   "repeat": false
+  },
+  "fruit2": {
+   "file": "fruit2.jpg",
+   "repeat": false
+  },
+  "bottle1e4a": {
+   "file": "bottle1e4a.jpg",
+   "repeat": false
+  },
+  "bottle4a10": {
+   "file": "bottle4a10.jpg",
+   "repeat": false
+  },
+  "chairs-106": {
+   "file": "chairs-106.jpg",
+   "repeat": false
+  },
+  "mantel-107": {
+   "file": "mantel-107.jpg",
+   "repeat": false
+  },
+  "mantel-108": {
+   "file": "mantel-108.png",
+   "repeat": false
+  },
+  "mantel-109": {
+   "file": "mantel-109.jpg",
+   "repeat": false
+  },
+  "mantel-110": {
+   "file": "mantel-110.jpg",
+   "repeat": false
+  },
+  "mantel-111": {
+   "file": "mantel-111.jpg",
+   "repeat": false
+  },
+  "mantel-112": {
+   "file": "mantel-112.png",
+   "repeat": false
+  },
+  "mantel-113": {
+   "file": "mantel-113.jpg",
+   "repeat": false
+  },
+  "mantel-114": {
+   "file": "mantel-114.png",
+   "repeat": false
+  },
+  "mantel-115": {
+   "file": "mantel-115.jpg",
+   "repeat": false
+  },
+  "mantel-116": {
+   "file": "mantel-116.png",
+   "repeat": false
+  },
+  "mantel-117": {
+   "file": "mantel-117.jpg",
+   "repeat": false
+  },
+  "c3fa328": {
+   "file": "c3fa328.jpg",
+   "repeat": false
+  },
+  "train-119": {
+   "file": "train-119.jpg",
+   "repeat": false
+  },
+  "clock-120": {
+   "file": "clock-120.jpg",
+   "repeat": false
+  },
+  "clock-121": {
+   "file": "clock-121.png",
+   "repeat": false
+  },
+  "clock-122": {
+   "file": "clock-122.jpg",
+   "repeat": false
+  },
+  "door-123": {
+   "file": "door-123.png",
+   "repeat": false
+  },
+  "sofa-124": {
+   "file": "sofa-124.jpg",
+   "repeat": false
+  }
+ },
+ "draws": [
+  {
+   "group": "shell",
+   "picture": "floor",
+   "kind": "lit",
+   "first": 0,
+   "count": 6,
+   "low": [
+    -2.6,
+    0.0,
+    0.0
+   ],
+   "high": [
+    2.6,
+    0.0,
+    6.0
+   ]
+  },
+  {
+   "group": "shell",
+   "picture": "ceiling",
+   "kind": "lit",
+   "first": 6,
+   "count": 6,
+   "low": [
+    -2.6,
+    2.8,
+    0.0
+   ],
+   "high": [
+    2.6,
+    2.8,
+    6.0
+   ]
+  },
+  {
+   "group": "shell",
+   "picture": "wall",
+   "kind": "lit",
+   "first": 12,
+   "count": 24,
+   "low": [
+    -2.6,
+    0.0,
+    0.0
+   ],
+   "high": [
+    2.6,
+    2.8,
+    6.0
+   ]
+  },
+  {
+   "group": "shell",
+   "picture": "beam",
+   "kind": "lit",
+   "first": 36,
+   "count": 144,
+   "low": [
+    -2.6,
+    0.0,
+    0.0
+   ],
+   "high": [
+    2.6,
+    2.8,
+    6.0
+   ]
+  },
+  {
+   "group": "fireplace",
+   "picture": "cream",
+   "kind": "lit",
+   "first": 180,
+   "count": 360,
+   "low": [
+    -0.896,
+    0.053,
+    0.0
+   ],
+   "high": [
+    0.975,
+    1.163,
+    0.465
+   ]
+  },
+  {
+   "group": "fireplace",
+   "picture": "cream-shade",
+   "kind": "lit",
+   "first": 540,
+   "count": 420,
+   "low": [
+    -0.863,
+    0.193,
+    0.4
+   ],
+   "high": [
+    0.941,
+    1.14,
+    0.436
+   ]
+  },
+  {
+   "group": "fireplace",
+   "picture": "mantelwood",
+   "kind": "lit",
+   "first": 960,
+   "count": 1080,
+   "low": [
+    -0.93,
+    1.126,
+    0.0
+   ],
+   "high": [
+    1.008,
+    1.247,
+    0.515
+   ]
+  },
+  {
+   "group": "fireplace",
+   "picture": "brick",
+   "kind": "lit",
+   "first": 2040,
+   "count": 60,
+   "low": [
+    -0.773,
+    -0.014,
+    0.0
+   ],
+   "high": [
+    0.969,
+    0.747,
+    0.64
+   ]
+  },
+  {
+   "group": "firebox",
+   "picture": "brick",
+   "kind": "soot",
+   "first": 2100,
+   "count": 24,
+   "low": [
+    -0.515,
+    0.045,
+    0.02
+   ],
+   "high": [
+    0.577,
+    0.645,
+    0.295
+   ]
+  },
+  {
+   "group": "firebox",
+   "picture": "soot",
+   "kind": "soot",
+   "first": 2124,
+   "count": 6,
+   "low": [
+    -0.515,
+    0.645,
+    0.02
+   ],
+   "high": [
+    0.577,
+    0.645,
+    0.295
+   ]
+  },
+  {
+   "group": "firebox",
+   "picture": "lump",
+   "kind": "coal",
+   "first": 2130,
+   "count": 7560,
+   "low": [
+    -0.391,
+    0.021,
+    0.019
+   ],
+   "high": [
+    0.466,
+    0.13,
+    0.174
+   ]
+  },
+  {
+   "group": "fire-back",
+   "picture": "white",
+   "kind": "fire",
+   "first": 9690,
+   "count": 6,
+   "low": [
+    -0.528,
+    -0.042,
+    0.07
+   ],
+   "high": [
+    0.601,
+    0.742,
+    0.07
+   ]
+  },
+  {
+   "group": "fire-coals",
+   "picture": "coals",
+   "kind": "coals",
+   "first": 9696,
+   "count": 6,
+   "low": [
+    -0.406,
+    0.004,
+    0.17
+   ],
+   "high": [
+    0.474,
+    0.263,
+    0.17
+   ]
+  },
+  {
+   "group": "fire-front",
+   "picture": "white",
+   "kind": "fire",
+   "first": 9702,
+   "count": 6,
+   "low": [
+    -0.512,
+    -0.014,
+    0.19
+   ],
+   "high": [
+    0.582,
+    0.746,
+    0.19
+   ]
+  },
+  {
+   "group": "window",
+   "picture": "night",
+   "kind": "night",
+   "first": 9708,
+   "count": 12,
+   "low": [
+    1.396,
+    0.75,
+    0.012
+   ],
+   "high": [
+    2.588,
+    2.362,
+    4.6
+   ]
+  },
+  {
+   "group": "window",
+   "picture": "frame",
+   "kind": "lit",
+   "first": 9720,
+   "count": 720,
+   "low": [
+    1.316,
+    0.67,
+    0.0
+   ],
+   "high": [
+    2.6,
+    2.387,
+    4.68
+   ]
+  },
+  {
+   "group": "window",
+   "picture": "drift",
+   "kind": "snow",
+   "first": 10440,
+   "count": 24024,
+   "low": [
+    1.315,
+    0.698,
+    -0.015
+   ],
+   "high": [
+    2.61,
+    2.419,
+    4.68
+   ]
+  },
+  {
+   "group": "garland",
+   "picture": "spray0",
+   "kind": "needles",
+   "first": 34464,
+   "count": 1152,
+   "low": [
+    -1.056,
+    0.655,
+    0.402
+   ],
+   "high": [
+    1.141,
+    1.355,
+    0.665
+   ]
+  },
+  {
+   "group": "garland",
+   "picture": "spray1",
+   "kind": "needles",
+   "first": 35616,
+   "count": 1152,
+   "low": [
+    -1.05,
+    0.666,
+    0.374
+   ],
+   "high": [
+    1.109,
+    1.365,
+    0.669
+   ]
+  },
+  {
+   "group": "garland",
+   "picture": "spray2",
+   "kind": "needles",
+   "first": 36768,
+   "count": 1146,
+   "low": [
+    -1.071,
+    0.668,
+    0.396
+   ],
+   "high": [
+    1.138,
+    1.345,
+    0.663
+   ]
+  },
+  {
+   "group": "garland",
+   "picture": "berry",
+   "kind": "shiny",
+   "first": 37914,
+   "count": 8064,
+   "low": [
+    -0.918,
+    1.007,
+    0.574
+   ],
+   "high": [
+    1.019,
+    1.28,
+    0.597
+   ]
+  },
+  {
+   "group": "garland",
+   "picture": "ce0ac3b",
+   "kind": "shiny",
+   "first": 45978,
+   "count": 864,
+   "low": [
+    -0.688,
+    1.163,
+    0.547
+   ],
+   "high": [
+    0.034,
+    1.221,
+    0.603
+   ]
+  },
+  {
+   "group": "garland",
+   "picture": "ccda851",
+   "kind": "shiny",
+   "first": 46842,
+   "count": 744,
+   "low": [
+    -0.667,
+    1.221,
+    0.567
+   ],
+   "high": [
+    0.013,
+    1.237,
+    0.583
+   ]
+  },
+  {
+   "group": "garland",
+   "picture": "ce61500",
+   "kind": "shiny",
+   "first": 47586,
+   "count": 1500,
+   "low": [
+    -0.426,
+    1.145,
+    0.546
+   ],
+   "high": [
+    -0.368,
+    1.203,
+    0.604
+   ]
+  },
+  {
+   "group": "garland",
+   "picture": "ce68a00",
+   "kind": "shiny",
+   "first": 49086,
+   "count": 1500,
+   "low": [
+    -0.424,
+    1.145,
+    0.547
+   ],
+   "high": [
+    -0.369,
+    1.208,
+    0.603
+   ]
+  },
+  {
+   "group": "garland",
+   "picture": "ce6b344",
+   "kind": "shiny",
+   "first": 50586,
+   "count": 354,
+   "low": [
+    -0.402,
+    1.202,
+    0.569
+   ],
+   "high": [
+    -0.391,
+    1.21,
+    0.581
+   ]
+  },
+  {
+   "group": "garland",
+   "picture": "trio-20",
+   "kind": "shiny",
+   "first": 50940,
+   "count": 1260,
+   "low": [
+    0.373,
+    1.145,
+    0.547
+   ],
+   "high": [
+    0.431,
+    1.252,
+    0.604
+   ]
+  },
+  {
+   "group": "garland",
+   "picture": "cf41818",
+   "kind": "shiny",
+   "first": 52200,
+   "count": 786,
+   "low": [
+    0.674,
+    1.163,
+    0.547
+   ],
+   "high": [
+    0.731,
+    1.228,
+    0.603
+   ]
+  },
+  {
+   "group": "garland",
+   "picture": "cfdf5f5",
+   "kind": "shiny",
+   "first": 52986,
+   "count": 2697,
+   "low": [
+    0.68,
+    1.175,
+    0.545
+   ],
+   "high": [
+    0.711,
+    1.21,
+    0.561
+   ]
+  },
+  {
+   "group": "garland",
+   "picture": "cf1bc25",
+   "kind": "shiny",
+   "first": 55683,
+   "count": 318,
+   "low": [
+    0.696,
+    1.222,
+    0.569
+   ],
+   "high": [
+    0.709,
+    1.234,
+    0.582
+   ]
+  },
+  {
+   "group": "garland",
+   "picture": "conetip",
+   "kind": "leaf",
+   "first": 56001,
+   "count": 576,
+   "low": [
+    -0.935,
+    0.856,
+    0.549
+   ],
+   "high": [
+    1.015,
+    1.284,
+    0.611
+   ]
+  },
+  {
+   "group": "garland",
+   "picture": "cone",
+   "kind": "leaf",
+   "first": 56577,
+   "count": 1056,
+   "low": [
+    -0.934,
+    0.859,
+    0.549
+   ],
+   "high": [
+    1.02,
+    1.282,
+    0.611
+   ]
+  },
+  {
+   "group": "garland",
+   "picture": "flaked",
+   "kind": "shiny",
+   "first": 57633,
+   "count": 1920,
+   "low": [
+    -0.879,
+    1.101,
+    0.554
+   ],
+   "high": [
+    0.954,
+    1.173,
+    0.626
+   ]
+  },
+  {
+   "group": "garland",
+   "picture": "gilt-cap",
+   "kind": "shiny",
+   "first": 59553,
+   "count": 480,
+   "low": [
+    -0.855,
+    1.171,
+    0.578
+   ],
+   "high": [
+    0.93,
+    1.182,
+    0.602
+   ]
+  },
+  {
+   "group": "mantel",
+   "picture": "wax",
+   "kind": "wax",
+   "first": 60033,
+   "count": 1200,
+   "low": [
+    -0.879,
+    1.233,
+    0.207
+   ],
+   "high": [
+    0.941,
+    1.383,
+    0.405
+   ]
+  },
+  {
+   "group": "mantel",
+   "picture": "white",
+   "kind": "candle",
+   "first": 61233,
+   "count": 36,
+   "low": [
+    -0.854,
+    1.314,
+    0.24
+   ],
+   "high": [
+    0.917,
+    1.383,
+    0.36
+   ]
+  },
+  {
+   "group": "mantel",
+   "picture": "white",
+   "kind": "halo",
+   "first": 61269,
+   "count": 24,
+   "low": [
+    -0.721,
+    1.353,
+    0.26
+   ],
+   "high": [
+    0.792,
+    1.411,
+    0.38
+   ]
+  },
+  {
+   "group": "mantel",
+   "picture": "pale",
+   "kind": "lit",
+   "first": 61293,
+   "count": 72,
+   "low": [
+    -0.663,
+    1.235,
+    0.29
+   ],
+   "high": [
+    0.72,
+    1.27,
+    0.39
+   ]
+  },
+  {
+   "group": "mantel",
+   "picture": "pale",
+   "kind": "shiny",
+   "first": 61365,
+   "count": 360,
+   "low": [
+    0.579,
+    1.27,
+    0.265
+   ],
+   "high": [
+    0.721,
+    1.485,
+    0.415
+   ]
+  },
+  {
+   "group": "mantel",
+   "picture": "gilt2",
+   "kind": "glow",
+   "first": 61725,
+   "count": 15,
+   "low": [
+    0.618,
+    1.48,
+    0.35
+   ],
+   "high": [
+    0.682,
+    1.541,
+    0.35
+   ]
+  },
+  {
+   "group": "mantel-glow",
+   "picture": "white",
+   "kind": "halo",
+   "first": 61740,
+   "count": 18,
+   "low": [
+    -0.854,
+    1.34,
+    0.37
+   ],
+   "high": [
+    0.917,
+    1.507,
+    0.41
+   ]
+  },
+  {
+   "group": "mantel",
+   "picture": "conetip",
+   "kind": "leaf",
+   "first": 61758,
+   "count": 144,
+   "low": [
+    -0.913,
+    1.231,
+    0.356
+   ],
+   "high": [
+    0.995,
+    1.319,
+    0.409
+   ]
+  },
+  {
+   "group": "mantel",
+   "picture": "cone",
+   "kind": "leaf",
+   "first": 61902,
+   "count": 264,
+   "low": [
+    -0.915,
+    1.233,
+    0.352
+   ],
+   "high": [
+    0.999,
+    1.317,
+    0.408
+   ]
+  },
+  {
+   "group": "frame",
+   "picture": "frame-gold",
+   "kind": "lit",
+   "first": 62166,
+   "count": 360,
+   "low": [
+    -0.464,
+    1.392,
+    0.0
+   ],
+   "high": [
+    0.55,
+    2.319,
+    0.052
+   ]
+  },
+  {
+   "group": "cover",
+   "picture": "cover",
+   "kind": "cover",
+   "first": 62526,
+   "count": 6,
+   "low": [
+    -0.42,
+    1.436,
+    0.02
+   ],
+   "high": [
+    0.506,
+    2.275,
+    0.02
+   ]
+  },
+  {
+   "group": "walls",
+   "picture": "night",
+   "kind": "night",
+   "first": 62532,
+   "count": 6,
+   "low": [
+    -2.588,
+    0.95,
+    2.18
+   ],
+   "high": [
+    -2.588,
+    2.33,
+    3.62
+   ]
+  },
+  {
+   "group": "walls",
+   "picture": "art-night",
+   "kind": "lit",
+   "first": 62538,
+   "count": 12,
+   "low": [
+    -1.0,
+    1.25,
+    2.0
+   ],
+   "high": [
+    2.57,
+    2.1,
+    5.97
+   ]
+  },
+  {
+   "group": "walls",
+   "picture": "frame-gold",
+   "kind": "lit",
+   "first": 62550,
+   "count": 432,
+   "low": [
+    -1.05,
+    1.2,
+    1.95
+   ],
+   "high": [
+    2.6,
+    2.15,
+    6.0
+   ]
+  },
+  {
+   "group": "walls",
+   "picture": "art-tree",
+   "kind": "lit",
+   "first": 62982,
+   "count": 6,
+   "low": [
+    0.4,
+    1.35,
+    5.97
+   ],
+   "high": [
+    0.95,
+    2.07,
+    5.97
+   ]
+  },
+  {
+   "group": "walls",
+   "picture": "spray0",
+   "kind": "needles",
+   "first": 62988,
+   "count": 1044,
+   "low": [
+    -2.324,
+    2.114,
+    0.589
+   ],
+   "high": [
+    2.67,
+    2.53,
+    6.089
+   ]
+  },
+  {
+   "group": "walls",
+   "picture": "spray1",
+   "kind": "needles",
+   "first": 64032,
+   "count": 1044,
+   "low": [
+    -2.334,
+    2.093,
+    0.614
+   ],
+   "high": [
+    2.712,
+    2.537,
+    6.067
+   ]
+  },
+  {
+   "group": "walls",
+   "picture": "spray2",
+   "kind": "needles",
+   "first": 65076,
+   "count": 1032,
+   "low": [
+    -2.404,
+    2.12,
+    0.607
+   ],
+   "high": [
+    2.687,
+    2.525,
+    6.088
+   ]
+  },
+  {
+   "group": "walls-lights",
+   "picture": "bulb0",
+   "kind": "bulb",
+   "first": 66108,
+   "count": 1512,
+   "low": [
+    -2.168,
+    2.219,
+    0.742
+   ],
+   "high": [
+    2.462,
+    2.436,
+    5.864
+   ]
+  },
+  {
+   "group": "walls-glow",
+   "picture": "white",
+   "kind": "halo",
+   "first": 67620,
+   "count": 372,
+   "low": [
+    -2.156,
+    2.217,
+    0.756
+   ],
+   "high": [
+    2.441,
+    2.417,
+    5.841
+   ]
+  },
+  {
+   "group": "walls-lights",
+   "picture": "bulb1",
+   "kind": "bulb",
+   "first": 67992,
+   "count": 1296,
+   "low": [
+    -2.024,
+    2.204,
+    0.899
+   ],
+   "high": [
+    2.462,
+    2.359,
+    5.864
+   ]
+  },
+  {
+   "group": "walls-lights",
+   "picture": "bulb2",
+   "kind": "bulb",
+   "first": 69288,
+   "count": 1296,
+   "low": [
+    -1.881,
+    2.204,
+    1.055
+   ],
+   "high": [
+    2.462,
+    2.436,
+    5.864
+   ]
+  },
+  {
+   "group": "walls-lights",
+   "picture": "bulb3",
+   "kind": "bulb",
+   "first": 70584,
+   "count": 1296,
+   "low": [
+    -1.737,
+    2.204,
+    1.211
+   ],
+   "high": [
+    2.462,
+    2.436,
+    5.864
+   ]
+  },
+  {
+   "group": "walls-lights",
+   "picture": "bulb4",
+   "kind": "bulb",
+   "first": 71880,
+   "count": 1296,
+   "low": [
+    -1.593,
+    2.204,
+    1.367
+   ],
+   "high": [
+    2.462,
+    2.359,
+    5.864
+   ]
+  },
+  {
+   "group": "presents",
+   "picture": "presents-47",
+   "kind": "lit",
+   "first": 73176,
+   "count": 19794,
+   "low": [
+    -2.08,
+    0.0,
+    0.351
+   ],
+   "high": [
+    -0.625,
+    0.319,
+    1.639
+   ]
+  },
+  {
+   "group": "presents-far",
+   "picture": "presents-far-48",
+   "kind": "lit",
+   "first": 92970,
+   "count": 3582,
+   "low": [
+    1.193,
+    0.0,
+    4.566
+   ],
+   "high": [
+    2.133,
+    0.273,
+    5.483
+   ]
+  },
+  {
+   "group": "vines",
+   "picture": "ivystem",
+   "kind": "needles",
+   "first": 96552,
+   "count": 6228,
+   "low": [
+    -2.172,
+    1.47,
+    0.067
+   ],
+   "high": [
+    1.625,
+    2.72,
+    0.482
+   ]
+  },
+  {
+   "group": "vines",
+   "picture": "ivy3",
+   "kind": "needles",
+   "first": 102780,
+   "count": 756,
+   "low": [
+    -2.224,
+    1.496,
+    0.061
+   ],
+   "high": [
+    1.711,
+    2.745,
+    0.532
+   ]
+  },
+  {
+   "group": "vines",
+   "picture": "ivy0",
+   "kind": "needles",
+   "first": 103536,
+   "count": 852,
+   "low": [
+    -2.223,
+    1.504,
+    0.065
+   ],
+   "high": [
+    1.673,
+    2.751,
+    0.535
+   ]
+  },
+  {
+   "group": "vines",
+   "picture": "ivy1",
+   "kind": "needles",
+   "first": 104388,
+   "count": 912,
+   "low": [
+    -2.257,
+    1.426,
+    0.061
+   ],
+   "high": [
+    1.706,
+    2.754,
+    0.515
+   ]
+  },
+  {
+   "group": "vines",
+   "picture": "ivy2",
+   "kind": "needles",
+   "first": 105300,
+   "count": 882,
+   "low": [
+    -2.244,
+    1.526,
+    0.068
+   ],
+   "high": [
+    1.655,
+    2.744,
+    0.538
+   ]
+  },
+  {
+   "group": "plant",
+   "picture": "plant-54",
+   "kind": "needles",
+   "first": 106182,
+   "count": 2769,
+   "low": [
+    1.961,
+    0.505,
+    1.739
+   ],
+   "high": [
+    2.502,
+    1.195,
+    2.174
+   ]
+  },
+  {
+   "group": "plant",
+   "picture": "plant-55",
+   "kind": "needles",
+   "first": 108951,
+   "count": 6897,
+   "low": [
+    1.821,
+    0.52,
+    1.587
+   ],
+   "high": [
+    2.619,
+    1.25,
+    2.313
+   ]
+  },
+  {
+   "group": "plant",
+   "picture": "plant-56",
+   "kind": "needles",
+   "first": 115848,
+   "count": 2928,
+   "low": [
+    2.025,
+    0.0,
+    1.816
+   ],
+   "high": [
+    2.367,
+    0.595,
+    2.159
+   ]
+  },
+  {
+   "group": "tree",
+   "picture": "tree-57",
+   "kind": "needles",
+   "first": 118776,
+   "count": 25788,
+   "low": [
+    -1.848,
+    0.02,
+    0.262
+   ],
+   "high": [
+    -0.882,
+    1.978,
+    1.141
+   ]
+  },
+  {
+   "group": "tree",
+   "picture": "c224221",
+   "kind": "needles",
+   "first": 144564,
+   "count": 4479,
+   "low": [
+    -1.685,
+    0.234,
+    0.322
+   ],
+   "high": [
+    -0.97,
+    1.948,
+    0.934
+   ]
+  },
+  {
+   "group": "tree",
+   "picture": "tree-59",
+   "kind": "needles",
+   "first": 149043,
+   "count": 12672,
+   "low": [
+    -2.116,
+    0.146,
+    0.0
+   ],
+   "high": [
+    -0.666,
+    2.075,
+    1.2
+   ]
+  },
+  {
+   "group": "tree",
+   "picture": "tree-60",
+   "kind": "needles",
+   "first": 161715,
+   "count": 216,
+   "low": [
+    -1.385,
+    0.054,
+    0.604
+   ],
+   "high": [
+    -1.306,
+    2.105,
+    0.669
+   ]
+  },
+  {
+   "group": "tree-lights",
+   "picture": "bulb0",
+   "kind": "bulb",
+   "first": 161931,
+   "count": 3780,
+   "low": [
+    -1.992,
+    0.44,
+    0.61
+   ],
+   "high": [
+    -0.88,
+    1.734,
+    1.006
+   ]
+  },
+  {
+   "group": "tree-lights-glow",
+   "picture": "white",
+   "kind": "halo",
+   "first": 165711,
+   "count": 882,
+   "low": [
+    -2.005,
+    0.414,
+    0.632
+   ],
+   "high": [
+    -0.815,
+    1.751,
+    1.014
+   ]
+  },
+  {
+   "group": "garland",
+   "picture": "bulb0",
+   "kind": "bulb",
+   "first": 166593,
+   "count": 756,
+   "low": [
+    -0.887,
+    1.194,
+    0.56
+   ],
+   "high": [
+    1.028,
+    1.323,
+    0.58
+   ]
+  },
+  {
+   "group": "garland-glow",
+   "picture": "white",
+   "kind": "halo",
+   "first": 167349,
+   "count": 192,
+   "low": [
+    -0.958,
+    0.911,
+    0.582
+   ],
+   "high": [
+    1.029,
+    1.312,
+    0.582
+   ]
+  },
+  {
+   "group": "garland",
+   "picture": "bulb1",
+   "kind": "bulb",
+   "first": 167541,
+   "count": 864,
+   "low": [
+    -0.966,
+    0.9,
+    0.56
+   ],
+   "high": [
+    0.997,
+    1.306,
+    0.58
+   ]
+  },
+  {
+   "group": "tree-lights",
+   "picture": "bulb1",
+   "kind": "bulb",
+   "first": 168405,
+   "count": 3564,
+   "low": [
+    -2.013,
+    0.428,
+    0.61
+   ],
+   "high": [
+    -0.904,
+    1.676,
+    1.011
+   ]
+  },
+  {
+   "group": "tree-lights",
+   "picture": "bulb2",
+   "kind": "bulb",
+   "first": 171969,
+   "count": 3348,
+   "low": [
+    -1.923,
+    0.403,
+    0.61
+   ],
+   "high": [
+    -0.806,
+    1.741,
+    1.009
+   ]
+  },
+  {
+   "group": "garland",
+   "picture": "bulb2",
+   "kind": "bulb",
+   "first": 175317,
+   "count": 216,
+   "low": [
+    -0.944,
+    1.186,
+    0.56
+   ],
+   "high": [
+    1.038,
+    1.258,
+    0.58
+   ]
+  },
+  {
+   "group": "tree-lights",
+   "picture": "bulb3",
+   "kind": "bulb",
+   "first": 175533,
+   "count": 2700,
+   "low": [
+    -1.87,
+    0.431,
+    0.61
+   ],
+   "high": [
+    -0.835,
+    1.762,
+    0.985
+   ]
+  },
+  {
+   "group": "garland",
+   "picture": "bulb3",
+   "kind": "bulb",
+   "first": 178233,
+   "count": 756,
+   "low": [
+    -0.91,
+    1.231,
+    0.56
+   ],
+   "high": [
+    1.001,
+    1.311,
+    0.58
+   ]
+  },
+  {
+   "group": "tree-lights",
+   "picture": "bulb4",
+   "kind": "bulb",
+   "first": 178989,
+   "count": 2484,
+   "low": [
+    -1.862,
+    0.432,
+    0.61
+   ],
+   "high": [
+    -0.862,
+    1.708,
+    1.003
+   ]
+  },
+  {
+   "group": "garland",
+   "picture": "bulb4",
+   "kind": "bulb",
+   "first": 181473,
+   "count": 864,
+   "low": [
+    -0.94,
+    0.994,
+    0.56
+   ],
+   "high": [
+    0.982,
+    1.318,
+    0.58
+   ]
+  },
+  {
+   "group": "tree-baubles",
+   "picture": "trio-20",
+   "kind": "shiny",
+   "first": 182337,
+   "count": 5040,
+   "low": [
+    -1.929,
+    0.774,
+    0.651
+   ],
+   "high": [
+    -0.921,
+    1.698,
+    0.856
+   ]
+  },
+  {
+   "group": "tree-baubles",
+   "picture": "ce0ac3b",
+   "kind": "shiny",
+   "first": 187377,
+   "count": 1296,
+   "low": [
+    -1.882,
+    0.482,
+    0.661
+   ],
+   "high": [
+    -0.95,
+    1.538,
+    0.857
+   ]
+  },
+  {
+   "group": "tree-baubles",
+   "picture": "ccda851",
+   "kind": "shiny",
+   "first": 188673,
+   "count": 1116,
+   "low": [
+    -1.852,
+    0.543,
+    0.689
+   ],
+   "high": [
+    -0.972,
+    1.554,
+    0.836
+   ]
+  },
+  {
+   "group": "tree-baubles",
+   "picture": "ce65276",
+   "kind": "shiny",
+   "first": 189789,
+   "count": 1500,
+   "low": [
+    -1.109,
+    1.381,
+    0.665
+   ],
+   "high": [
+    -1.04,
+    1.455,
+    0.735
+   ]
+  },
+  {
+   "group": "tree-baubles",
+   "picture": "ce6e6e6",
+   "kind": "shiny",
+   "first": 191289,
+   "count": 1500,
+   "low": [
+    -1.109,
+    1.38,
+    0.665
+   ],
+   "high": [
+    -1.04,
+    1.455,
+    0.734
+   ]
+  },
+  {
+   "group": "tree-baubles",
+   "picture": "ce6b344",
+   "kind": "shiny",
+   "first": 192789,
+   "count": 1086,
+   "low": [
+    -1.892,
+    0.595,
+    0.691
+   ],
+   "high": [
+    -0.952,
+    1.458,
+    0.709
+   ]
+  },
+  {
+   "group": "tree-baubles",
+   "picture": "cf41818",
+   "kind": "shiny",
+   "first": 193875,
+   "count": 1572,
+   "low": [
+    -1.775,
+    0.525,
+    0.646
+   ],
+   "high": [
+    -1.007,
+    1.154,
+    0.982
+   ]
+  },
+  {
+   "group": "tree-baubles",
+   "picture": "cfdf5f5",
+   "kind": "shiny",
+   "first": 195447,
+   "count": 5394,
+   "low": [
+    -1.764,
+    0.547,
+    0.644
+   ],
+   "high": [
+    -1.045,
+    1.12,
+    0.9
+   ]
+  },
+  {
+   "group": "tree-baubles",
+   "picture": "cf1bc25",
+   "kind": "shiny",
+   "first": 200841,
+   "count": 636,
+   "low": [
+    -1.735,
+    0.639,
+    0.688
+   ],
+   "high": [
+    -1.05,
+    1.167,
+    0.94
+   ]
+  },
+  {
+   "group": "tree-baubles",
+   "picture": "ce61500",
+   "kind": "shiny",
+   "first": 201477,
+   "count": 3000,
+   "low": [
+    -1.925,
+    0.515,
+    0.654
+   ],
+   "high": [
+    -0.915,
+    1.108,
+    0.746
+   ]
+  },
+  {
+   "group": "tree-baubles",
+   "picture": "ce68a00",
+   "kind": "shiny",
+   "first": 204477,
+   "count": 3000,
+   "low": [
+    -1.924,
+    0.515,
+    0.656
+   ],
+   "high": [
+    -0.916,
+    1.116,
+    0.744
+   ]
+  },
+  {
+   "group": "tree-baubles",
+   "picture": "drop",
+   "kind": "shiny",
+   "first": 207477,
+   "count": 1728,
+   "low": [
+    -1.73,
+    0.635,
+    0.742
+   ],
+   "high": [
+    -1.012,
+    1.58,
+    1.033
+   ]
+  },
+  {
+   "group": "tree-baubles",
+   "picture": "conetip",
+   "kind": "leaf",
+   "first": 209205,
+   "count": 360,
+   "low": [
+    -1.841,
+    0.578,
+    0.698
+   ],
+   "high": [
+    -0.993,
+    1.69,
+    0.979
+   ]
+  },
+  {
+   "group": "tree-baubles",
+   "picture": "cone",
+   "kind": "leaf",
+   "first": 209565,
+   "count": 660,
+   "low": [
+    -1.844,
+    0.58,
+    0.693
+   ],
+   "high": [
+    -0.995,
+    1.688,
+    0.98
+   ]
+  },
+  {
+   "group": "tree-star",
+   "picture": "star-light",
+   "kind": "glow",
+   "first": 210225,
+   "count": 30,
+   "low": [
+    -1.488,
+    1.935,
+    0.587
+   ],
+   "high": [
+    -1.279,
+    2.134,
+    0.653
+   ]
+  },
+  {
+   "group": "tree-star",
+   "picture": "star-deep",
+   "kind": "glow",
+   "first": 210255,
+   "count": 30,
+   "low": [
+    -1.488,
+    1.935,
+    0.587
+   ],
+   "high": [
+    -1.279,
+    2.134,
+    0.653
+   ]
+  },
+  {
+   "group": "tree-baubles",
+   "picture": "flaked",
+   "kind": "shiny",
+   "first": 210285,
+   "count": 2880,
+   "low": [
+    -1.531,
+    0.828,
+    0.798
+   ],
+   "high": [
+    -1.068,
+    1.555,
+    0.986
+   ]
+  },
+  {
+   "group": "tree-baubles",
+   "picture": "gilt-cap",
+   "kind": "shiny",
+   "first": 213165,
+   "count": 720,
+   "low": [
+    -1.496,
+    0.936,
+    0.832
+   ],
+   "high": [
+    -1.106,
+    1.566,
+    0.949
+   ]
+  },
+  {
+   "group": "tree-glow",
+   "picture": "white",
+   "kind": "halo",
+   "first": 213885,
+   "count": 6,
+   "low": [
+    -1.383,
+    2.024,
+    0.68
+   ],
+   "high": [
+    -1.383,
+    2.024,
+    0.68
+   ]
+  },
+  {
+   "group": "armchair",
+   "picture": "armchair-64",
+   "kind": "lit",
+   "first": 213891,
+   "count": 20997,
+   "low": [
+    0.89,
+    0.0,
+    0.247
+   ],
+   "high": [
+    1.825,
+    1.22,
+    1.479
+   ]
+  },
+  {
+   "group": "table",
+   "picture": "tablewood",
+   "kind": "shiny",
+   "first": 234888,
+   "count": 1458,
+   "low": [
+    1.146,
+    -0.006,
+    1.225
+   ],
+   "high": [
+    1.596,
+    0.241,
+    1.675
+   ]
+  },
+  {
+   "group": "table",
+   "picture": "lattice",
+   "kind": "glow",
+   "first": 236346,
+   "count": 192,
+   "low": [
+    1.262,
+    0.242,
+    1.423
+   ],
+   "high": [
+    1.356,
+    0.336,
+    1.517
+   ]
+  },
+  {
+   "group": "table",
+   "picture": "gilt",
+   "kind": "shiny",
+   "first": 236538,
+   "count": 192,
+   "low": [
+    1.259,
+    0.334,
+    1.42
+   ],
+   "high": [
+    1.359,
+    0.345,
+    1.52
+   ]
+  },
+  {
+   "group": "table-glow",
+   "picture": "white",
+   "kind": "halo",
+   "first": 236730,
+   "count": 6,
+   "low": [
+    1.309,
+    0.301,
+    1.52
+   ],
+   "high": [
+    1.309,
+    0.301,
+    1.52
+   ]
+  },
+  {
+   "group": "table",
+   "picture": "pot",
+   "kind": "shiny",
+   "first": 236736,
+   "count": 384,
+   "low": [
+    1.388,
+    0.241,
+    1.328
+   ],
+   "high": [
+    1.532,
+    0.356,
+    1.472
+   ]
+  },
+  {
+   "group": "table",
+   "picture": "table-69",
+   "kind": "lit",
+   "first": 237120,
+   "count": 9000,
+   "low": [
+    1.318,
+    0.327,
+    1.259
+   ],
+   "high": [
+    1.601,
+    0.562,
+    1.541
+   ]
+  },
+  {
+   "group": "table",
+   "picture": "table-70",
+   "kind": "lit",
+   "first": 246120,
+   "count": 3912,
+   "low": [
+    1.297,
+    0.241,
+    1.502
+   ],
+   "high": [
+    1.465,
+    0.307,
+    1.658
+   ]
+  },
+  {
+   "group": "table",
+   "picture": "table-71",
+   "kind": "lit",
+   "first": 250032,
+   "count": 1668,
+   "low": [
+    1.302,
+    0.248,
+    1.507
+   ],
+   "high": [
+    1.437,
+    0.302,
+    1.631
+   ]
+  },
+  {
+   "group": "table",
+   "picture": "table-72",
+   "kind": "lit",
+   "first": 251700,
+   "count": 102,
+   "low": [
+    1.378,
+    0.3,
+    1.539
+   ],
+   "high": [
+    1.43,
+    0.32,
+    1.546
+   ]
+  },
+  {
+   "group": "table",
+   "picture": "c412a21",
+   "kind": "lit",
+   "first": 251802,
+   "count": 114,
+   "low": [
+    1.398,
+    0.305,
+    1.529
+   ],
+   "high": [
+    1.413,
+    0.321,
+    1.555
+   ]
+  },
+  {
+   "group": "table",
+   "picture": "white",
+   "kind": "lit",
+   "first": 251916,
+   "count": 1362,
+   "low": [
+    1.311,
+    0.279,
+    1.512
+   ],
+   "high": [
+    1.417,
+    0.323,
+    1.622
+   ]
+  },
+  {
+   "group": "table",
+   "picture": "table-74",
+   "kind": "lit",
+   "first": 253278,
+   "count": 150,
+   "low": [
+    1.401,
+    0.313,
+    1.533
+   ],
+   "high": [
+    1.408,
+    0.322,
+    1.544
+   ]
+  },
+  {
+   "group": "table",
+   "picture": "table-75",
+   "kind": "lit",
+   "first": 253428,
+   "count": 168,
+   "low": [
+    1.281,
+    0.248,
+    1.594
+   ],
+   "high": [
+    1.344,
+    0.326,
+    1.599
+   ]
+  },
+  {
+   "group": "table",
+   "picture": "table-76",
+   "kind": "lit",
+   "first": 253596,
+   "count": 168,
+   "low": [
+    1.275,
+    0.241,
+    1.522
+   ],
+   "high": [
+    1.361,
+    0.247,
+    1.571
+   ]
+  },
+  {
+   "group": "rug",
+   "picture": "carpet",
+   "kind": "lit",
+   "first": 253764,
+   "count": 6,
+   "low": [
+    -1.17,
+    0.006,
+    0.88
+   ],
+   "high": [
+    0.92,
+    0.006,
+    2.47
+   ]
+  },
+  {
+   "group": "rug",
+   "picture": "fringe",
+   "kind": "lit",
+   "first": 253770,
+   "count": 570,
+   "low": [
+    -1.16,
+    0.004,
+    0.843
+   ],
+   "high": [
+    0.919,
+    0.005,
+    2.508
+   ]
+  },
+  {
+   "group": "plaque",
+   "picture": "plaque",
+   "kind": "cover",
+   "first": 254340,
+   "count": 6,
+   "low": [
+    -0.612,
+    0.799,
+    0.445
+   ],
+   "high": [
+    0.695,
+    1.069,
+    0.445
+   ]
+  },
+  {
+   "group": "books-near",
+   "picture": "books-near-80",
+   "kind": "lit",
+   "first": 254346,
+   "count": 7776,
+   "low": [
+    -2.524,
+    0.0,
+    0.04
+   ],
+   "high": [
+    -1.674,
+    2.35,
+    0.36
+   ]
+  },
+  {
+   "group": "books-far",
+   "picture": "books-near-80",
+   "kind": "lit",
+   "first": 262122,
+   "count": 11328,
+   "low": [
+    -2.58,
+    0.0,
+    0.55
+   ],
+   "high": [
+    -2.22,
+    2.2,
+    2.05
+   ]
+  },
+  {
+   "group": "curtains",
+   "picture": "curtains-81",
+   "kind": "lit",
+   "first": 273450,
+   "count": 6021,
+   "low": [
+    1.028,
+    2.543,
+    0.004
+   ],
+   "high": [
+    2.428,
+    2.65,
+    0.227
+   ]
+  },
+  {
+   "group": "curtains",
+   "picture": "curtains-82",
+   "kind": "lit",
+   "first": 279471,
+   "count": 8973,
+   "low": [
+    1.12,
+    0.1,
+    0.204
+   ],
+   "high": [
+    2.335,
+    2.563,
+    0.276
+   ]
+  },
+  {
+   "group": "curtains-far",
+   "picture": "curtains-81",
+   "kind": "lit",
+   "first": 288444,
+   "count": 7662,
+   "low": [
+    2.375,
+    2.408,
+    3.15
+   ],
+   "high": [
+    2.645,
+    2.49,
+    4.85
+   ]
+  },
+  {
+   "group": "curtains-far",
+   "picture": "curtains-82",
+   "kind": "lit",
+   "first": 296106,
+   "count": 7053,
+   "low": [
+    2.315,
+    0.3,
+    3.262
+   ],
+   "high": [
+    2.403,
+    2.425,
+    4.738
+   ]
+  },
+  {
+   "group": "stockings",
+   "picture": "stockings-83",
+   "kind": "lit",
+   "first": 303159,
+   "count": 1740,
+   "low": [
+    -0.809,
+    0.528,
+    0.489
+   ],
+   "high": [
+    -0.691,
+    0.777,
+    0.526
+   ]
+  },
+  {
+   "group": "stockings",
+   "picture": "cc69d53",
+   "kind": "lit",
+   "first": 304899,
+   "count": 504,
+   "low": [
+    -0.75,
+    0.767,
+    0.497
+   ],
+   "high": [
+    0.85,
+    0.778,
+    0.527
+   ]
+  },
+  {
+   "group": "stockings",
+   "picture": "stockings-85",
+   "kind": "lit",
+   "first": 305403,
+   "count": 1740,
+   "low": [
+    -0.639,
+    0.528,
+    0.485
+   ],
+   "high": [
+    -0.522,
+    0.777,
+    0.522
+   ]
+  },
+  {
+   "group": "stockings",
+   "picture": "stockings-86",
+   "kind": "lit",
+   "first": 307143,
+   "count": 1740,
+   "low": [
+    0.604,
+    0.528,
+    0.489
+   ],
+   "high": [
+    0.722,
+    0.777,
+    0.526
+   ]
+  },
+  {
+   "group": "stockings",
+   "picture": "stockings-87",
+   "kind": "lit",
+   "first": 308883,
+   "count": 1740,
+   "low": [
+    0.779,
+    0.528,
+    0.485
+   ],
+   "high": [
+    0.886,
+    0.777,
+    0.522
+   ]
+  },
+  {
+   "group": "mantel",
+   "picture": "brass",
+   "kind": "shiny",
+   "first": 310623,
+   "count": 2400,
+   "low": [
+    -0.928,
+    1.233,
+    0.287
+   ],
+   "high": [
+    0.99,
+    1.526,
+    0.433
+   ]
+  },
+  {
+   "group": "mantel",
+   "picture": "gilt",
+   "kind": "glow",
+   "first": 313023,
+   "count": 900,
+   "low": [
+    -0.906,
+    1.424,
+    0.316
+   ],
+   "high": [
+    0.969,
+    1.434,
+    0.414
+   ]
+  },
+  {
+   "group": "dining",
+   "picture": "cloth",
+   "kind": "lit",
+   "first": 313923,
+   "count": 54,
+   "low": [
+    1.17,
+    0.54,
+    2.73
+   ],
+   "high": [
+    2.09,
+    0.74,
+    4.37
+   ]
+  },
+  {
+   "group": "dining",
+   "picture": "tablewood",
+   "kind": "shiny",
+   "first": 313977,
+   "count": 1200,
+   "low": [
+    1.207,
+    0.0,
+    2.785
+   ],
+   "high": [
+    2.053,
+    0.71,
+    4.315
+   ]
+  },
+  {
+   "group": "dining",
+   "picture": "dining-90",
+   "kind": "lit",
+   "first": 315177,
+   "count": 17997,
+   "low": [
+    1.37,
+    0.74,
+    3.035
+   ],
+   "high": [
+    1.89,
+    0.794,
+    4.165
+   ]
+  },
+  {
+   "group": "dining",
+   "picture": "dining-91",
+   "kind": "lit",
+   "first": 333174,
+   "count": 48,
+   "low": [
+    1.374,
+    0.76,
+    2.961
+   ],
+   "high": [
+    1.378,
+    0.93,
+    3.014
+   ]
+  },
+  {
+   "group": "dining",
+   "picture": "white",
+   "kind": "lit",
+   "first": 333222,
+   "count": 1434,
+   "low": [
+    1.333,
+    0.748,
+    2.932
+   ],
+   "high": [
+    1.928,
+    0.883,
+    4.164
+   ]
+  },
+  {
+   "group": "dining",
+   "picture": "cfffaef",
+   "kind": "lit",
+   "first": 334656,
+   "count": 228,
+   "low": [
+    1.337,
+    0.76,
+    2.936
+   ],
+   "high": [
+    1.401,
+    0.865,
+    3.0
+   ]
+  },
+  {
+   "group": "dining",
+   "picture": "dining-93",
+   "kind": "lit",
+   "first": 334884,
+   "count": 1278,
+   "low": [
+    1.308,
+    0.748,
+    2.968
+   ],
+   "high": [
+    1.411,
+    0.763,
+    3.078
+   ]
+  },
+  {
+   "group": "dining",
+   "picture": "dining-94",
+   "kind": "lit",
+   "first": 336162,
+   "count": 1242,
+   "low": [
+    1.294,
+    0.75,
+    2.99
+   ],
+   "high": [
+    1.369,
+    0.765,
+    3.065
+   ]
+  },
+  {
+   "group": "dining",
+   "picture": "dining-95",
+   "kind": "lit",
+   "first": 337404,
+   "count": 1242,
+   "low": [
+    1.27,
+    0.757,
+    2.961
+   ],
+   "high": [
+    1.346,
+    0.769,
+    3.036
+   ]
+  },
+  {
+   "group": "dining",
+   "picture": "dining-96",
+   "kind": "lit",
+   "first": 338646,
+   "count": 942,
+   "low": [
+    1.254,
+    0.74,
+    2.892
+   ],
+   "high": [
+    1.468,
+    0.764,
+    3.108
+   ]
+  },
+  {
+   "group": "dining",
+   "picture": "table-70",
+   "kind": "lit",
+   "first": 339588,
+   "count": 2814,
+   "low": [
+    1.841,
+    0.74,
+    4.005
+   ],
+   "high": [
+    1.96,
+    0.809,
+    4.196
+   ]
+  },
+  {
+   "group": "dining",
+   "picture": "table-71",
+   "kind": "lit",
+   "first": 342402,
+   "count": 1200,
+   "low": [
+    1.846,
+    0.747,
+    4.01
+   ],
+   "high": [
+    1.941,
+    0.804,
+    4.171
+   ]
+  },
+  {
+   "group": "dining",
+   "picture": "table-72",
+   "kind": "lit",
+   "first": 343602,
+   "count": 72,
+   "low": [
+    1.883,
+    0.801,
+    4.03
+   ],
+   "high": [
+    1.929,
+    0.823,
+    4.061
+   ]
+  },
+  {
+   "group": "dining",
+   "picture": "c412a21",
+   "kind": "lit",
+   "first": 343674,
+   "count": 132,
+   "low": [
+    1.895,
+    0.806,
+    4.031
+   ],
+   "high": [
+    1.917,
+    0.824,
+    4.057
+   ]
+  },
+  {
+   "group": "dining",
+   "picture": "table-74",
+   "kind": "lit",
+   "first": 343806,
+   "count": 150,
+   "low": [
+    1.899,
+    0.815,
+    4.037
+   ],
+   "high": [
+    1.91,
+    0.825,
+    4.049
+   ]
+  },
+  {
+   "group": "dining",
+   "picture": "table-75",
+   "kind": "lit",
+   "first": 343956,
+   "count": 120,
+   "low": [
+    1.833,
+    0.747,
+    4.13
+   ],
+   "high": [
+    1.888,
+    0.83,
+    4.167
+   ]
+  },
+  {
+   "group": "dining",
+   "picture": "table-76",
+   "kind": "lit",
+   "first": 344076,
+   "count": 120,
+   "low": [
+    1.809,
+    0.74,
+    4.061
+   ],
+   "high": [
+    1.869,
+    0.746,
+    4.148
+   ]
+  },
+  {
+   "group": "dining",
+   "picture": "china",
+   "kind": "shiny",
+   "first": 344196,
+   "count": 2052,
+   "low": [
+    1.21,
+    0.74,
+    2.78
+   ],
+   "high": [
+    2.05,
+    0.802,
+    4.32
+   ]
+  },
+  {
+   "group": "dining",
+   "picture": "gilt",
+   "kind": "shiny",
+   "first": 346248,
+   "count": 900,
+   "low": [
+    1.203,
+    0.74,
+    2.773
+   ],
+   "high": [
+    2.057,
+    0.825,
+    4.327
+   ]
+  },
+  {
+   "group": "dining",
+   "picture": "wine",
+   "kind": "shiny",
+   "first": 347148,
+   "count": 1080,
+   "low": [
+    1.308,
+    0.795,
+    2.856
+   ],
+   "high": [
+    1.952,
+    0.87,
+    4.244
+   ]
+  },
+  {
+   "group": "dining",
+   "picture": "icing",
+   "kind": "shiny",
+   "first": 348228,
+   "count": 324,
+   "low": [
+    1.552,
+    0.802,
+    2.93
+   ],
+   "high": [
+    1.748,
+    0.9,
+    3.13
+   ]
+  },
+  {
+   "group": "dining",
+   "picture": "berry2",
+   "kind": "shiny",
+   "first": 348552,
+   "count": 1296,
+   "low": [
+    1.57,
+    0.894,
+    2.945
+   ],
+   "high": [
+    1.734,
+    0.922,
+    3.115
+   ]
+  },
+  {
+   "group": "dining",
+   "picture": "fruit0",
+   "kind": "shiny",
+   "first": 349848,
+   "count": 1080,
+   "low": [
+    1.538,
+    0.794,
+    4.132
+   ],
+   "high": [
+    1.688,
+    0.87,
+    4.268
+   ]
+  },
+  {
+   "group": "dining",
+   "picture": "fruit1",
+   "kind": "shiny",
+   "first": 350928,
+   "count": 1080,
+   "low": [
+    1.493,
+    0.794,
+    4.121
+   ],
+   "high": [
+    1.626,
+    0.92,
+    4.25
+   ]
+  },
+  {
+   "group": "dining",
+   "picture": "fruit2",
+   "kind": "shiny",
+   "first": 352008,
+   "count": 1080,
+   "low": [
+    1.554,
+    0.794,
+    4.07
+   ],
+   "high": [
+    1.678,
+    0.92,
+    4.208
+   ]
+  },
+  {
+   "group": "dining",
+   "picture": "bottle1e4a",
+   "kind": "shiny",
+   "first": 353088,
+   "count": 420,
+   "low": [
+    1.829,
+    0.74,
+    3.488
+   ],
+   "high": [
+    1.911,
+    1.04,
+    3.572
+   ]
+  },
+  {
+   "group": "dining",
+   "picture": "bottle4a10",
+   "kind": "shiny",
+   "first": 353508,
+   "count": 420,
+   "low": [
+    1.339,
+    0.74,
+    3.588
+   ],
+   "high": [
+    1.421,
+    1.04,
+    3.672
+   ]
+  },
+  {
+   "group": "dining",
+   "picture": "wax",
+   "kind": "wax",
+   "first": 353928,
+   "count": 480,
+   "low": [
+    1.599,
+    0.74,
+    3.297
+   ],
+   "high": [
+    1.661,
+    0.94,
+    3.883
+   ]
+  },
+  {
+   "group": "dining",
+   "picture": "white",
+   "kind": "candle",
+   "first": 354408,
+   "count": 12,
+   "low": [
+    1.63,
+    0.91,
+    3.33
+   ],
+   "high": [
+    1.63,
+    0.94,
+    3.85
+   ]
+  },
+  {
+   "group": "dining",
+   "picture": "white",
+   "kind": "halo",
+   "first": 354420,
+   "count": 12,
+   "low": [
+    1.63,
+    0.938,
+    3.35
+   ],
+   "high": [
+    1.63,
+    0.968,
+    3.87
+   ]
+  },
+  {
+   "group": "chairs",
+   "picture": "chairs-106",
+   "kind": "lit",
+   "first": 354432,
+   "count": 19008,
+   "low": [
+    0.71,
+    0.0,
+    2.24
+   ],
+   "high": [
+    2.55,
+    1.02,
+    4.86
+   ]
+  },
+  {
+   "group": "mantel",
+   "picture": "mantel-107",
+   "kind": "lit",
+   "first": 373440,
+   "count": 9636,
+   "low": [
+    -0.664,
+    1.27,
+    0.239
+   ],
+   "high": [
+    -0.482,
+    1.58,
+    0.449
+   ]
+  },
+  {
+   "group": "mantel",
+   "picture": "mantel-108",
+   "kind": "lit",
+   "first": 383076,
+   "count": 636,
+   "low": [
+    0.487,
+    1.239,
+    0.246
+   ],
+   "high": [
+    0.596,
+    1.262,
+    0.354
+   ]
+  },
+  {
+   "group": "mantel",
+   "picture": "mantel-109",
+   "kind": "lit",
+   "first": 383712,
+   "count": 684,
+   "low": [
+    0.522,
+    1.259,
+    0.282
+   ],
+   "high": [
+    0.561,
+    1.339,
+    0.316
+   ]
+  },
+  {
+   "group": "mantel",
+   "picture": "mantel-110",
+   "kind": "lit",
+   "first": 384396,
+   "count": 348,
+   "low": [
+    0.501,
+    1.342,
+    0.283
+   ],
+   "high": [
+    0.581,
+    1.404,
+    0.298
+   ]
+  },
+  {
+   "group": "mantel",
+   "picture": "mantel-111",
+   "kind": "lit",
+   "first": 384744,
+   "count": 438,
+   "low": [
+    0.503,
+    1.328,
+    0.271
+   ],
+   "high": [
+    0.579,
+    1.441,
+    0.315
+   ]
+  },
+  {
+   "group": "mantel",
+   "picture": "mantel-112",
+   "kind": "lit",
+   "first": 385182,
+   "count": 207,
+   "low": [
+    0.501,
+    1.404,
+    0.282
+   ],
+   "high": [
+    0.582,
+    1.479,
+    0.318
+   ]
+  },
+  {
+   "group": "mantel",
+   "picture": "mantel-113",
+   "kind": "lit",
+   "first": 385389,
+   "count": 1047,
+   "low": [
+    0.502,
+    1.336,
+    0.267
+   ],
+   "high": [
+    0.581,
+    1.407,
+    0.314
+   ]
+  },
+  {
+   "group": "mantel",
+   "picture": "mantel-114",
+   "kind": "lit",
+   "first": 386436,
+   "count": 846,
+   "low": [
+    0.504,
+    1.381,
+    0.255
+   ],
+   "high": [
+    0.579,
+    1.444,
+    0.323
+   ]
+  },
+  {
+   "group": "mantel",
+   "picture": "mantel-115",
+   "kind": "lit",
+   "first": 387282,
+   "count": 579,
+   "low": [
+    0.517,
+    1.441,
+    0.265
+   ],
+   "high": [
+    0.566,
+    1.476,
+    0.316
+   ]
+  },
+  {
+   "group": "mantel",
+   "picture": "mantel-116",
+   "kind": "lit",
+   "first": 387861,
+   "count": 183,
+   "low": [
+    0.522,
+    1.36,
+    0.271
+   ],
+   "high": [
+    0.561,
+    1.369,
+    0.31
+   ]
+  },
+  {
+   "group": "mantel",
+   "picture": "mantel-117",
+   "kind": "lit",
+   "first": 388044,
+   "count": 408,
+   "low": [
+    0.553,
+    1.294,
+    0.265
+   ],
+   "high": [
+    0.579,
+    1.389,
+    0.315
+   ]
+  },
+  {
+   "group": "wreaths",
+   "picture": "c3fa328",
+   "kind": "lit",
+   "first": 388452,
+   "count": 12564,
+   "low": [
+    -0.17,
+    1.366,
+    2.603
+   ],
+   "high": [
+    2.611,
+    2.168,
+    6.012
+   ]
+  },
+  {
+   "group": "train",
+   "picture": "train-119",
+   "kind": "lit",
+   "first": 401016,
+   "count": 9000,
+   "low": [
+    -1.529,
+    0.0,
+    1.58
+   ],
+   "high": [
+    -1.188,
+    0.187,
+    1.925
+   ]
+  },
+  {
+   "group": "clock",
+   "picture": "clock-120",
+   "kind": "lit",
+   "first": 410016,
+   "count": 10695,
+   "low": [
+    -2.6,
+    0.0,
+    4.709
+   ],
+   "high": [
+    -2.1,
+    2.15,
+    5.091
+   ]
+  },
+  {
+   "group": "clock",
+   "picture": "clock-121",
+   "kind": "lit",
+   "first": 420711,
+   "count": 171,
+   "low": [
+    -2.516,
+    1.262,
+    4.754
+   ],
+   "high": [
+    -2.184,
+    1.622,
+    4.767
+   ]
+  },
+  {
+   "group": "clock",
+   "picture": "white",
+   "kind": "lit",
+   "first": 420882,
+   "count": 42,
+   "low": [
+    -2.558,
+    0.396,
+    4.749
+   ],
+   "high": [
+    -2.142,
+    1.755,
+    5.002
+   ]
+  },
+  {
+   "group": "clock",
+   "picture": "clock-122",
+   "kind": "lit",
+   "first": 420924,
+   "count": 42,
+   "low": [
+    -2.483,
+    1.491,
+    4.766
+   ],
+   "high": [
+    -2.217,
+    1.756,
+    4.766
+   ]
+  },
+  {
+   "group": "door",
+   "picture": "door-123",
+   "kind": "lit",
+   "first": 420966,
+   "count": 4710,
+   "low": [
+    -2.613,
+    0.0,
+    1.721
+   ],
+   "high": [
+    -2.488,
+    2.25,
+    4.079
+   ]
+  },
+  {
+   "group": "sofa",
+   "picture": "sofa-124",
+   "kind": "lit",
+   "first": 425676,
+   "count": 15000,
+   "low": [
+    -1.298,
+    0.0,
+    5.038
+   ],
+   "high": [
+    0.898,
+    1.054,
+    5.862
+   ]
+  }
+ ]
+}
