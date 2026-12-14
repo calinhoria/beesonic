@@ -22,6 +22,9 @@ class AudioTap : TeeAudioProcessor.AudioBufferSink {
     private var encoding = C.ENCODING_PCM_16BIT
     private val lock = Any()
 
+    /** Frames a second of the stream playing. */
+    val sampleRate: Int get() = synchronized(lock) { rate }
+
     override fun flush(sampleRateHz: Int, channelCount: Int, encoding: Int) {
         synchronized(lock) {
             rate = sampleRateHz.coerceAtLeast(1)

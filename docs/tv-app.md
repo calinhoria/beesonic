@@ -62,9 +62,10 @@ shows them over the whole screen, with the same clock, song details and next-son
 In full screen: up and down change the picture, left and right change the song, OK plays and pauses, Back returns.
 
 The engine is [projectM](https://github.com/projectM-visualizer/projectm). **Visualizer presets** chooses the pack:
-Classic (124 MilkDrop presets, the default), Full (277, some heavier) or Lyric videos. A new preset comes with each
+Classic (124 MilkDrop presets, the default), Full (277, some heavier), Lyric videos or Now playing. A new preset comes with each
 song and, for Classic and Full, every 45 seconds. **Frame rate** shows the frames a second, and the milliseconds of work for each, in a corner, to see how the
-TV copes. It is set for TV boxes: a 960x540 picture that the display scales up,
+TV copes. **Visualizer quality** (Low, Normal, High, Full) sets how fine the picture is drawn: a finer one may move
+less smoothly on a small box. It is set for TV boxes: at Normal, a 960x540 picture that the display scales up,
 a 32x24 mesh, 30 frames a second, and cuts instead of blends between presets. It takes the sound from the app's own
 player, so it needs no microphone permission and moves the same at any volume. The visualizer is there on ARM TVs
 (nearly all of them); on others the setting says it is not available.

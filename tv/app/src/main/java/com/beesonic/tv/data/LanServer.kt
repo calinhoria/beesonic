@@ -31,6 +31,8 @@ data class TvSettings(
     val vizFavorites: Set<String> = emptySet(), val vizNow: String = "",
     /** Seconds a preset stays; -1 as the pack would have it, 0 the whole song (viz.secondsFor). */
     val vizCycle: Int = -1,
+    /** How fine the visualizer draws (viz.VizQuality). */
+    val vizQuality: String = "normal",
     /** The settings of the account the TV plays for; null for a guest, or while the server has not said. */
     val account: AccountSettings? = null,
     /** Asked for: the account leaves this TV. */
@@ -49,6 +51,7 @@ private const val MAX_BODY = 16 * 1024
 private val HEIGHTS = listOf(480, 720, 1080)
 private val VIZ_ORDERS = com.beesonic.tv.viz.PresetOrder.entries.map { it.key to it.label }
 private val VIZ_PACKS = com.beesonic.tv.viz.PresetPack.entries.map { it.key to it.label }
+private val VIZ_QUALITIES = com.beesonic.tv.viz.VizQuality.entries.map { it.key to it.label }
 private val CURVES = listOf("equal_power" to "Equal power", "linear" to "Linear", "logarithmic" to "Logarithmic", "exponential" to "Exponential", "s_curve" to "S-curve")
 /** An address or a name on the home network: a page on the internet reaching this TV through its own name is refused. */
 private val HOME_NAME = Regex("(\\d{1,3}(\\.\\d{1,3}){3}|[A-Za-z0-9-]+(\\.local|\\.lan|\\.home)?)(:\\d+)?")
@@ -159,6 +162,7 @@ class LanServer private constructor(
         vizOrder = form["vizOrder"]?.takeIf { o -> VIZ_ORDERS.any { it.first == o } } ?: now.vizOrder,
         vizFavorites = now.vizFavorites, vizNow = now.vizNow,
         vizCycle = form["vizCycle"]?.toIntOrNull()?.takeIf { c -> VIZ_CYCLES.any { it.first == c } } ?: now.vizCycle,
+        vizQuality = form["vizQuality"]?.takeIf { q -> VIZ_QUALITIES.any { it.first == q } } ?: now.vizQuality,
         // Only for the account the page was made for: another may have taken the TV since.
         account = now.account?.takeIf { it.user == form["account"] }?.let { a ->
             a.copy(
@@ -223,10 +227,10 @@ var star=button('star',stars.has(n)?'\u2605':'\u2606',function(){var on=!stars.h
 star.setAttribute('aria-label','Favorite');
 row.append(button('name',n,function(){send('/play',{pack:pick.value,name:n}).then(function(){now=n;chosen.value=n;document.querySelector('[name=viz]').checked=true;draw()})}),star);
 list.append(row)})}
-var order=document.querySelector('[name=vizOrder]'),cycle=document.querySelector('[name=vizCycle]'),said=document.getElementById('said');
+var order=document.querySelector('[name=vizOrder]'),cycle=document.querySelector('[name=vizCycle]'),quality=document.querySelector('[name=vizQuality]'),said=document.getElementById('said');
 function apply(){var names=packs[pick.value]||[];if(order.value==='one'&&names.indexOf(chosen.value)<0){chosen.value=names.indexOf(now)>=0?now:names[0]||'';now=chosen.value;draw()}
-send('/viz',{vizPack:pick.value,vizPreset:chosen.value,vizOrder:order.value,vizCycle:cycle.value}).then(function(){said.textContent='Applied.'},function(){said.textContent='The TV did not answer.'})}
-document.addEventListener('DOMContentLoaded',function(){order=document.querySelector('[name=vizOrder]');cycle=document.querySelector('[name=vizCycle]');said=document.getElementById('said');order.onchange=cycle.onchange=apply});
+send('/viz',{vizPack:pick.value,vizPreset:chosen.value,vizOrder:order.value,vizCycle:cycle.value,vizQuality:quality.value}).then(function(){said.textContent='Applied.'},function(){said.textContent='The TV did not answer.'})}
+document.addEventListener('DOMContentLoaded',function(){order=document.querySelector('[name=vizOrder]');cycle=document.querySelector('[name=vizCycle]');quality=document.querySelector('[name=vizQuality]');said=document.getElementById('said');order.onchange=cycle.onchange=quality.onchange=apply});
 pick.onchange=function(){chosen.value='';find.value='';draw();apply()};find.oninput=draw;
 find.onkeydown=function(e){if(e.key==='Enter')e.preventDefault()};draw();var on=list.querySelector('.on');if(on)list.scrollTop=on.offsetTop-list.offsetTop})()</script>"""
     }
@@ -266,6 +270,7 @@ ${choice("Preset pack", "vizPack", s.vizPack, VIZ_PACKS)}
 ${presetList(s)}
 ${choice("Play", "vizOrder", s.vizOrder, VIZ_ORDERS)}
 ${choice("Change preset", "vizCycle", s.vizCycle, VIZ_CYCLES)}
+${choice("Quality (finer may move less smoothly)", "vizQuality", s.vizQuality, VIZ_QUALITIES)}
 <small id="said">These apply as you change them.</small>
 ${check("Show the frame rate", "vizFps", s.vizFps)}
 ${accountFields(s.account)}

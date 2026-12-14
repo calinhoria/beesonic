@@ -3,6 +3,8 @@ package com.beesonic.tv
 import androidx.media3.common.C
 import com.beesonic.tv.playback.AudioTap
 import com.beesonic.tv.viz.PresetBag
+import com.beesonic.tv.viz.VizConfig
+import com.beesonic.tv.viz.VizQuality
 import com.beesonic.tv.viz.renderSize
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -81,6 +83,16 @@ class VisualizerTest {
         assertEquals(com.beesonic.tv.viz.PresetPack.FULL, com.beesonic.tv.viz.PresetPack.of("full"))
         assertEquals(com.beesonic.tv.viz.PresetPack.CLASSIC, com.beesonic.tv.viz.PresetPack.of(null))
         assertEquals(com.beesonic.tv.viz.PresetPack.CLASSIC, com.beesonic.tv.viz.PresetPack.of("other"))
+    }
+
+    @Test
+    fun qualityScalesThePicture() {
+        assertEquals(640 to 360, renderSize(1920, 1080, VizQuality.LOW.side(VizConfig.LONG_SIDE)))
+        assertEquals(960 to 540, renderSize(1920, 1080, VizQuality.NORMAL.side(VizConfig.LONG_SIDE)))
+        assertEquals(1920 to 1080, renderSize(1920, 1080, VizQuality.FULL.side(VizConfig.LONG_SIDE)))
+        // Never more than the view.
+        assertEquals(800 to 450, renderSize(800, 450, VizQuality.FULL.side(VizConfig.LONG_SIDE)))
+        assertEquals(VizQuality.NORMAL, VizQuality.of("nonsense"))
     }
 
     @Test

@@ -7,6 +7,8 @@ import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -147,6 +149,7 @@ fun serverAddress(typed: String): String {
     return address
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(
     name: String, city: String, account: Account, connected: Boolean,
@@ -161,6 +164,7 @@ fun SettingsScreen(
     vizFull: Boolean, onVizFull: (Boolean) -> Unit,
     vizPack: com.beesonic.tv.viz.PresetPack, onVizPack: (com.beesonic.tv.viz.PresetPack) -> Unit,
     vizFps: Boolean, onVizFps: (Boolean) -> Unit,
+    vizQuality: com.beesonic.tv.viz.VizQuality, onVizQuality: (com.beesonic.tv.viz.VizQuality) -> Unit,
     setup: @Composable () -> Unit, onLeave: () -> Unit,
 ) {
     Row(Modifier.fillMaxSize().padding(horizontal = 48.dp, vertical = 16.dp), horizontalArrangement = Arrangement.spacedBy(48.dp)) {
@@ -192,11 +196,19 @@ fun SettingsScreen(
                     Text("In audio mode, each song that starts shows the visualizer over the whole screen.", color = Dim, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
                     Spacer(Modifier.height(12.dp))
                     Text("Visualizer presets", color = Dim, fontSize = 12.sp, modifier = Modifier.padding(bottom = 6.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         for (pack in com.beesonic.tv.viz.PresetPack.entries) {
                             Pill(pack.label, Modifier.remembered("settings", "vizpack-${pack.key}"), active = pack == vizPack) { onVizPack(pack) }
                         }
                     }
+                    Spacer(Modifier.height(12.dp))
+                    Text("Visualizer quality", color = Dim, fontSize = 12.sp, modifier = Modifier.padding(bottom = 6.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        for (quality in com.beesonic.tv.viz.VizQuality.entries) {
+                            Pill(quality.label, Modifier.remembered("settings", "vizquality-${quality.key}"), active = quality == vizQuality) { onVizQuality(quality) }
+                        }
+                    }
+                    Text("How fine the picture is. Finer pictures may move less smoothly on a small box.", color = Dim, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
                     Spacer(Modifier.height(12.dp))
                     Pill(if (vizFps) "Frame rate: shown" else "Frame rate: hidden", Modifier.remembered("settings", "vizfps"), active = vizFps) { onVizFps(!vizFps) }
                     Text("Frames a second and milliseconds of work for each, in a corner, to see how this TV copes.", color = Dim, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))

@@ -5,6 +5,7 @@ import com.beesonic.tv.viz.LyricFade
 import com.beesonic.tv.viz.Lettering
 import com.beesonic.tv.viz.letteringFor
 import com.beesonic.tv.viz.storyHuge
+import com.beesonic.tv.viz.NOW_FOLDER
 import com.beesonic.tv.viz.PresetPack
 import com.beesonic.tv.viz.PresetRotation
 import com.beesonic.tv.viz.PresetOrder
@@ -129,10 +130,10 @@ class SongPresetsTest {
         assertEquals(0, secondsFor("classic", CYCLE_SONG, setOf("lyrics")))
         assertEquals(0, secondsFor("classic", CYCLE_OFF, setOf("lyrics")))
 
-        val folders = mapOf("milkdrop" to listOf("a", "b"), "milkdrop-full" to listOf("b", "c"), SONG_FOLDER to listOf("lyrics"))
+        val folders = mapOf("milkdrop" to listOf("a", "b"), "milkdrop-full" to listOf("b", "c"), SONG_FOLDER to listOf("lyrics"), NOW_FOLDER to listOf("now"))
         fun groups(plan: VizPlan) = plan.groups({ folders.getValue(it) }, { it })
         assertEquals(listOf(listOf("a", "b")), groups(VizPlan()))
-        assertEquals(3, groups(VizPlan(order = PresetOrder.ALL)).size)
+        assertEquals(4, groups(VizPlan(order = PresetOrder.ALL)).size)
         assertEquals(listOf(listOf("b", "lyrics")), groups(VizPlan(order = PresetOrder.FAVORITES, favorites = setOf("b", "lyrics"))))
         // With nothing starred, the pack's.
         assertEquals(listOf(listOf("a", "b")), groups(VizPlan(order = PresetOrder.FAVORITES)))

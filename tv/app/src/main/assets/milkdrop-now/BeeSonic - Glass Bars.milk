@@ -1,0 +1,128 @@
+MILKDROP_PRESET_VERSION=201
+PSVERSION=2
+PSVERSION_WARP=2
+PSVERSION_COMP=2
+[preset00]
+fRating=3.0
+fGammaAdj=1.0
+fDecay=1.0
+fVideoEchoAlpha=0.0
+nWaveMode=0
+fWaveAlpha=0.0
+fWaveScale=0.1
+bTexWrap=0
+zoom=1.0
+rot=0.0
+warp=0.0
+ob_size=0.0
+ib_size=0.0
+mv_a=0.0
+per_frame_1=q1 = song1;
+per_frame_2=q3 = song4; q4 = song5; q5 = song6;
+per_frame_3=q9 = song10;
+per_frame_4=q15 = song15;
+per_frame_5=q17 = song17; q18 = song18; q19 = song19; q20 = song20;
+warp_1=`shader_body
+warp_2=`{
+warp_3=`  ret = float3(0, 0, 0);
+warp_4=`}
+comp_1=`sampler sampler_fc_songcover;
+comp_2=`sampler sampler_fc_songblur;
+comp_3=`sampler sampler_fw_songpalette;
+comp_4=`sampler sampler_fc_songinfo;
+comp_5=`sampler sampler_fc_songtimes;
+comp_6=`sampler sampler_fc_songsound;
+comp_7=`sampler sampler_noise_lq;
+comp_8=`float inbox(float2 p) { return step(0,p.x)*step(p.x,1)*step(0,p.y)*step(p.y,1); }
+comp_9=`float2 place(float2 p, float2 c, float w, float ratio) { float ar = texsize.x*texsize.w; return float2((p.x - c.x)/w + 0.5, (p.y - c.y)/(w*ar/ratio) + 0.5); }
+comp_10=`float3 accent() { float3 a = float3(q3,q4,q5); return a/max(max(a.x,a.y),max(a.z,0.2))*0.9 + 0.1; }
+comp_11=`float2 design(float2 p) { float ar = texsize.x*texsize.w; float s = min(1.0, ar/1.7778); return float2((p.x - 0.5)*ar, p.y - 0.5)/s + float2(0.8889, 0.5); }
+comp_12=`float2 boxat(float2 p, float x, float y, float w, float h) { return (p - float2(x, y))/float2(w, h); }
+comp_13=`float rbox(float2 p, float2 c, float2 h, float r) { float2 d = abs(p - c) - h + r; return length(max(d, float2(0, 0))) + min(max(d.x, d.y), 0.0) - r; }
+comp_14=`float3 vivid(float3 c) { float top = max(max(c.x, c.y), max(c.z, 0.25)); return c/top; }
+comp_15=`float3 tone(float x) { return vivid(tex2D(sampler_fw_songpalette, float2(x, 0.5)).xyz); }
+comp_16=`float3 first() { float3 c = tone(0.0625); return lerp(c, float3(0.2, 0.9, 0.95), 0.25); }
+comp_17=`float3 second() { float3 c = vivid(float3(q3, q4, q5)); return lerp(c, float3(1.0, 0.6, 0.2), 0.25); }
+comp_18=`float band(float i) { return tex2D(sampler_fc_songsound, float2((i + 0.5)/256.0, 0.125)).x; }
+comp_19=`float cap(float i) { return tex2D(sampler_fc_songsound, float2((i + 0.5)/256.0, 0.125)).y; }
+comp_20=`float sig(float x) { return tex2D(sampler_fc_songsound, float2(x, 0.375)).x*2 - 1; }
+comp_21=`float3 levels() { return tex2D(sampler_fc_songsound, float2(0.5/256.0, 0.625)).xyz; }
+comp_22=`float3 words(float3 under, float2 p, float x, float y, float w, float3 ink) {
+comp_23=`  float2 t = boxat(p, x, y, w, w*0.375);
+comp_24=`  if (inbox(t) <= 0) return under;
+comp_25=`  // The title's row or the artist's; a long one goes round and round, fading at both ends.
+comp_26=`  float upper = step(t.y, 0.6);
+comp_27=`  float period = lerp(q20, q19, upper);
+comp_28=`  float u = t.x*1024;
+comp_29=`  float soft = 1;
+comp_30=`  if (period > 0) {
+comp_31=`    u = frac((u + lerp(q18, q17, upper))/period)*period;
+comp_32=`    // Standing, its first letter is whole.
+comp_33=`    float left = lerp(1.0, smoothstep(0.0, 0.045, t.x), step(0.5, lerp(q18, q17, upper)));
+comp_34=`    soft = left*smoothstep(1.0, 0.93, t.x);
+comp_35=`  }
+comp_36=`  float3 s = tex2D(sampler_fc_songinfo, float2(u/4096.0, t.y)).xyz*soft;
+comp_37=`  under *= 1 - 0.6*saturate(s.z + s.x);
+comp_38=`  float fade = lerp(0.86, 1.0, upper);
+comp_39=`  return lerp(under, ink*fade, s.x);
+comp_40=`}
+comp_41=`float3 playbar(float3 under, float2 p, float x0, float x1, float y, float3 ink, float3 lit) {
+comp_42=`  float along = saturate((p.x - x0)/(x1 - x0));
+comp_43=`  float d = length(float2(p.x - clamp(p.x, x0, x1), p.y - y));
+comp_44=`  float3 col = (along <= q1) ? lit : ink*0.35;
+comp_45=`  under = lerp(under, col, smoothstep(0.0055, 0.0035, d));
+comp_46=`  float2 a = boxat(p, x0 - 0.022 - 0.176, y - 0.023, 0.176, 0.044);
+comp_47=`  if (inbox(a) > 0) under = lerp(under, ink, tex2D(sampler_fc_songtimes, float2(a.x*0.5, a.y)).x);
+comp_48=`  float2 b = boxat(p, x1 + 0.022, y - 0.023, 0.176, 0.044);
+comp_49=`  if (inbox(b) > 0) under = lerp(under, ink, tex2D(sampler_fc_songtimes, float2(0.5 + b.x*0.5, b.y)).x);
+comp_50=`  return under;
+comp_51=`}
+comp_52=`float3 smoke(float2 p) {
+comp_53=`  float2 w = p*2.4;
+comp_54=`  w += 0.55*sin(w.yx*1.7 + float2(time*0.21, -time*0.17));
+comp_55=`  w += 0.35*sin(w.yx*3.1 + float2(-time*0.13, time*0.19));
+comp_56=`  float thin1 = pow(saturate(1 - abs(sin(w.x*1.3 + w.y*0.7))*1.7), 2);
+comp_57=`  float thin2 = pow(saturate(1 - abs(sin(w.y*1.6 - w.x*0.5 + 1.3))*2.0), 2);
+comp_58=`  float fill = 0.5 + 0.5*sin(w.x*0.8 - w.y*1.1);
+comp_59=`  float3 base = lerp(float3(0.015, 0.04, 0.07), first()*0.2, fill*(1 - p.y*0.5));
+comp_60=`  return base + first()*thin1*0.32 + second()*thin2*0.28;
+comp_61=`}
+comp_62=`// The bar at p, its colour and how much it covers.
+comp_63=`float4 bars(float2 p) {
+comp_64=`  float x = (p.x - 0.02)/0.03620;
+comp_65=`  float i = floor(x);
+comp_66=`  float inside = step(0.0, i)*step(i, 47.0)*step(0.11, x - i)*step(x - i, 0.89);
+comp_67=`  float3 col = lerp(first(), second(), smoothstep(-0.4, 0.4, sin(i*0.37) + 0.5*sin(i*0.91)));
+comp_68=`  float top = 0.90 - 0.008 - band(i)*0.40;
+comp_69=`  float body = step(top, p.y)*step(p.y, 0.90);
+comp_70=`  float glow = 0.55 + 0.45*saturate((0.90 - p.y)/max(0.90 - top, 0.01));
+comp_71=`  float peak = 0.90 - 0.022 - cap(i)*0.40;
+comp_72=`  float dash = step(abs(p.y - peak), 0.0042);
+comp_73=`  return float4(lerp(col*glow, lerp(col, float3(1, 1, 1), 0.6), dash), inside*saturate(body*0.92 + dash));
+comp_74=`}
+comp_75=`shader_body
+comp_76=`{
+comp_77=`  float2 p = design(uv);
+comp_78=`  float3 bg = smoke(p);
+comp_79=`  ret = bg;
+comp_80=`  float4 b = bars(p);
+comp_81=`  ret = lerp(ret, b.xyz, b.w);
+comp_82=`  if (p.y > 0.903) {
+comp_83=`    float deep = p.y - 0.903;
+comp_84=`    float2 m = float2(p.x + sin(p.y*260 + time*2)*0.0025, 0.90 - deep*1.9);
+comp_85=`    float4 r = bars(m);
+comp_86=`    ret = lerp(bg*0.45, r.xyz*0.6, r.w*saturate(1 - deep*9));
+comp_87=`  }
+comp_88=`  // The card: the smoke behind it softened, lightened, with a bright rim.
+comp_89=`  float d = rbox(p, float2(0.889, 0.258), float2(0.61, 0.195), 0.035);
+comp_90=`  if (d < 0) {
+comp_91=`    float3 soft = lerp(tex2D(sampler_fc_songblur, uv).xyz*0.45, first()*0.2, 0.45);
+comp_92=`    ret = lerp(ret, soft, 0.72) + 0.055;
+comp_93=`  }
+comp_94=`  ret += float3(1, 1, 1)*smoothstep(0.0035, 0.0, abs(d + 0.002))*0.35;
+comp_95=`  ret *= 1 - 0.35*exp(-max(d, 0.0)*40)*step(0.0, d);
+comp_96=`  float2 c = boxat(p, 0.315, 0.098, 0.32, 0.32);
+comp_97=`  if (rbox(p, float2(0.475, 0.258), float2(0.16, 0.16), 0.018) < 0) ret = tex2D(sampler_fc_songcover, c).xyz;
+comp_98=`  ret = words(ret, p, 0.668, 0.078, 0.78, float3(1, 1, 1));
+comp_99=`  ret = playbar(ret, p, 0.768, 1.372, 0.408, float3(1, 1, 1), first());
+comp_100=`}

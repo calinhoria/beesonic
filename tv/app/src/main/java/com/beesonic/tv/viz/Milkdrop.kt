@@ -62,6 +62,23 @@ const val SUNSET_SURFACE = 1280
 /** The long side [preset] is drawn with: less for one the TV cannot keep up with. */
 fun longSideFor(preset: String) = if (preset == "BeeSonic - Water" || preset == SUNSET_PRESET) 768 else VizConfig.LONG_SIDE
 
+/**
+ * How fine the picture is drawn, by the name the settings keep: [scale] times the sides the presets are set to, never
+ * more than the screen's. Finer costs frames.
+ */
+enum class VizQuality(val key: String, val scale: Float, val label: String) {
+    LOW("low", 2f / 3, "Low"),
+    NORMAL("normal", 1f, "Normal"),
+    HIGH("high", 4f / 3, "High"),
+    FULL("full", 2f, "Full");
+
+    fun side(longSide: Int) = (longSide * scale).roundToInt()
+
+    companion object {
+        fun of(key: String?) = entries.firstOrNull { it.key == key } ?: NORMAL
+    }
+}
+
 /** The size the engine draws at for a view of [w]x[h]: its shape, with the long side at most [VizConfig.LONG_SIDE]. */
 fun renderSize(w: Int, h: Int, longSide: Int = VizConfig.LONG_SIDE): Pair<Int, Int> {
     if (w <= 0 || h <= 0) return 0 to 0
@@ -100,6 +117,9 @@ class PresetBag(private val size: Int, private val random: Random = Random.Defau
 /** The folder of the presets made from the song playing: its cover, title and lyrics. */
 const val SONG_FOLDER = "milkdrop-song"
 
+/** The folder of the "Now playing" presets: the song's cover and details with a classic visualization. */
+const val NOW_FOLDER = "milkdrop-now"
+
 /**
  * The preset packs, by the name the settings keep: their folders in the app's assets, taken in turn, and what the
  * settings call them.
@@ -108,10 +128,11 @@ enum class PresetPack(val key: String, val folders: List<String>, val label: Str
     CLASSIC("classic", listOf("milkdrop"), "Classic (124)"),
     FULL("full", listOf("milkdrop-full"), "Full (277)"),
     /** Made from the song playing, like a lyric video: its cover, title and timed lyrics. */
-    SONG("song", listOf(SONG_FOLDER), "Lyric videos");
+    SONG("song", listOf(SONG_FOLDER), "Lyric videos"),
+    NOW("now", listOf(NOW_FOLDER), "Now playing");
 
     /** It shows the song's cover, title and lyrics, so they have to be made for it. */
-    val usesSong: Boolean get() = SONG_FOLDER in folders
+    val usesSong: Boolean get() = SONG_FOLDER in folders || NOW_FOLDER in folders
 
     companion object {
         fun of(key: String?) = entries.firstOrNull { it.key == key } ?: CLASSIC
@@ -146,6 +167,9 @@ enum class PresetOrder(val key: String, val label: String) {
         fun of(key: String?) = entries.firstOrNull { it.key == key } ?: PACK
     }
 }
+
+/** The presets made from the song playing: they stay as long as it does, and have its details on the screen. */
+fun songPresetNames(context: Context): Set<String> = (presetNames(context, PresetPack.SONG) + presetNames(context, PresetPack.NOW)).toSet()
 
 /** What the visualizer is to play. */
 data class VizPlan(
@@ -243,6 +267,9 @@ const val CYCLE_SONG = 0
 fun secondsFor(preset: String, cycle: Int, songPresets: Collection<String>): Int =
     if (cycle == CYCLE_OFF) 0 else if (cycle != CYCLE_AUTO) cycle else if (preset in songPresets) 0 else VizConfig.PRESET_SECONDS
 
+/** Where the scrolling words' values go among the song values (song17 on), for a "Now playing" preset. */
+private const val SCROLL_AT = 16
+
 class MilkdropView(
     context: Context,
     /** The sound being heard; read on the GL thread. */
@@ -261,8 +288,18 @@ class MilkdropView(
     /** The song as presets see it (song1 to song16), set on the main thread; null until there is one. */
     @Volatile var clock: SongClock? = null
     /** The lyric videos, which change only with the song. */
-    private val songPresets = presetNames(context, PresetPack.SONG).toSet()
+    private val songPresets = songPresetNames(context)
+    private val nowPresets = presetNames(context, PresetPack.NOW).toSet()
     private val appContext = context.applicationContext
+    /** How fine it draws; set on the main thread. */
+    @Volatile var quality = VizQuality.NORMAL
+        set(value) {
+            if (field == value) return
+            field = value
+            fit()
+            // The surface may keep its size (a small view) while what the engine draws at does not.
+            queueEvent { renderer.resize() }
+        }
     /** How long a preset stays: see [secondsFor]. */
     @Volatile var cycle = CYCLE_AUTO
     /** The preset showing, on the main thread. */
@@ -335,7 +372,7 @@ class MilkdropView(
     /** The surface at the size the preset showing is drawn at; the screen stretches it. The same surface, resized. */
     private fun fit() {
         // Bee Nation's surface is bigger than its sea: the emblem and rings are drawn sharp over it (Emblem.kt).
-        val (rw, rh) = renderSize(width, height, if (shown == SUNSET_PRESET) SUNSET_SURFACE else longSideFor(shown))
+        val (rw, rh) = renderSize(width, height, quality.side(if (shown == SUNSET_PRESET) SUNSET_SURFACE else longSideFor(shown)))
         if (rw > 0) holder.setFixedSize(rw, rh)
     }
 
@@ -421,6 +458,10 @@ class MilkdropView(
         private val pulse = Pulse()
         private val specks = Specks()
         private val window = FloatArray(PULSE_FRAMES * 2)
+        // The "Now playing" presets' picture of the sound, made and given at each frame.
+        private val sound = NowSound()
+        private val heardWindow = FloatArray(SOUND_FRAMES * 2)
+        private val soundPixels = java.nio.ByteBuffer.allocateDirect(SOUND_W * SOUND_H * 4).order(java.nio.ByteOrder.nativeOrder())
         private val smooth = SmoothPosition()
         // Health: on the screen each second when asked for, in the log every ten.
         private var frames = 0
@@ -451,8 +492,8 @@ class MilkdropView(
             resize()
         }
 
-        private fun resize() {
-            val (w, h) = if (showing == SUNSET_PRESET) renderSize(width, height, longSideFor(showing)) else width to height
+        fun resize() {
+            val (w, h) = if (showing == SUNSET_PRESET) renderSize(width, height, quality.side(longSideFor(showing))) else width to height
             if (engine == 0L || w <= 0 || h <= 0 || (w == drawnW && h == drawnH)) return
             drawnW = w
             drawnH = h
@@ -477,6 +518,13 @@ class MilkdropView(
             if (kept == null && every > 0 && SystemClock.elapsedRealtime() - shownAt > every * 1000L) show(rotation.next())
             clock?.let {
                 songVars(it, SystemClock.elapsedRealtime(), vars, lyricFade, smooth)
+                if (showing in nowPresets) {
+                    val since = SystemClock.elapsedRealtime() - scrollFrom
+                    for (row in periods.indices) {
+                        vars[SCROLL_AT + row] = scrollOffset(since, periods[row])
+                        vars[SCROLL_AT + periods.size + row] = periods[row]
+                    }
+                }
                 if (showing == SUNSET_PRESET) {
                     // The newest sound there is: the analyser's long window then has its middle close to what is heard.
                     val heard = if (playing) tap().latest(window, PULSE_FRAMES, 0) else 0
@@ -484,6 +532,14 @@ class MilkdropView(
                     specks.update(vars[VizConfig.PULSE_AT], SystemClock.elapsedRealtime())
                 }
                 Milkdrop.nativeSetVars(engine, vars, vars.size)
+            }
+            if (showing in nowPresets && !christmas) {
+                // The middle of the window is about what is being heard.
+                val heard = if (playing) tap().latest(heardWindow, SOUND_FRAMES, VizConfig.LATENCY_MS - 20) else 0
+                sound.update(heardWindow, heard, tap().sampleRate, SystemClock.elapsedRealtime())
+                soundPixels.clear()
+                soundPixels.put(sound.bytes).rewind()
+                Milkdrop.nativeSetTexture(engine, SOUND, SOUND_W, SOUND_H, soundPixels)
             }
             val count = if (playing) tap().latest(pcm, VizConfig.PCM_FRAMES, VizConfig.LATENCY_MS) else 0
             if (count > 0) {
@@ -541,6 +597,11 @@ class MilkdropView(
 
         private fun load(name: String, text: String): Boolean {
             showing = name
+            christmas = letteringFor(name) == Lettering.XMAS
+            // Before the load: a preset finds its images then, and keeps what it found.
+            if (christmas) roomArt()
+            // A preset coming up shows the start of the words first.
+            scrollFrom = SystemClock.elapsedRealtime()
             resize()
             // Without its foreground (a shader refused), Bee Nation is still shown: projectM's own way.
             foreground = name == SUNSET_PRESET && circle.ready()
@@ -568,9 +629,18 @@ class MilkdropView(
         private var lyricNow: SongImage? = null
         /** The preset's name, for the log. */
         private var showing = ""
+        /** Whether it is the Christmas room, which shows nothing of the sound but what the engine hears. */
+        private var christmas = false
         private var lyricFade = LyricFade.NONE
+        // The "Now playing" words that scroll: the loops of the title and the artist, and since when.
+        private val periods = FloatArray(2)
+        private var scrollFrom = 0L
 
         fun change(image: SongImage) {
+            image.periods?.let {
+                it.copyInto(periods)
+                scrollFrom = SystemClock.elapsedRealtime()
+            }
             if (image.name == LYRIC) {
                 val before = lyricNow
                 if (before != null) {
@@ -582,6 +652,14 @@ class MilkdropView(
                 lyricFade = LyricFade(SystemClock.elapsedRealtime(), !image.blank, before != null && !before.blank)
             }
             upload(image)
+        }
+
+        /** The Christmas room's pictures: large, so made only once its preset is wanted, and off the screen's thread. */
+        private fun roomArt() {
+            if (images.containsKey(ROOM)) return
+            listOf(coalsImage(appContext), bulbsImage(appContext), blankImage(PLAQUE, PLAQUE_W, PLAQUE_H), roomImage(appContext))
+                // The song's plaque may already be there: it stays.
+                .forEach { if (images.putIfAbsent(it.name, it) == null) upload(it) }
         }
 
         fun upload(image: SongImage) {

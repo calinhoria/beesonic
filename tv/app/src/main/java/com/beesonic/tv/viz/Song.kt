@@ -63,7 +63,11 @@ const val PALETTE_W = 8
 const val MAX_WORDS = 31
 
 /** A song image for presets: RGBA rows from the top, in a direct buffer. */
-class SongImage(val name: String, val width: Int, val height: Int, val pixels: ByteBuffer, val blank: Boolean = false)
+class SongImage(
+    val name: String, val width: Int, val height: Int, val pixels: ByteBuffer, val blank: Boolean = false,
+    /** For songinfo: the loops of its rows that scroll (NowCard.kt). */
+    val periods: FloatArray? = null,
+)
 
 /**
  * The lyric line's crossfade, kept by the view: when the line's image last changed (elapsedRealtime), and whether the
@@ -251,6 +255,8 @@ enum class Lettering(
     private val upper: Boolean = true,
     /** The weight of a font that has them all in one file. */
     private val weight: Int = 0,
+    /** Its other axes, as font variation settings. */
+    private val axes: String = "",
 ) {
     /** Edo SZ, a brush face, white with a soft shadow. */
     BRUSH("fonts/Edo-SZ.ttf", BRUSH_CHARS, 1.02f),
@@ -269,15 +275,28 @@ enum class Lettering(
     /** Baloo 2, round and cheerful, for the pool. */
     POOL("fonts/Baloo2.ttf", BALOO_CHARS, 1.14f, weight = 800),
     /** Montserrat, a wide geometric sans in extra bold, for Bee Nation. */
-    SUNSET("fonts/Montserrat.ttf", MONTSERRAT_CHARS, 1.14f, weight = 800);
+    SUNSET("fonts/Montserrat.ttf", MONTSERRAT_CHARS, 1.14f, weight = 800),
+    /** Barlow Condensed, a tall narrow sans, for the neon scope. */
+    SCOPE("fonts/BarlowCondensed-SemiBold.ttf", BARLOW_CHARS, 1.1f, upper = false),
+    /** Quicksand, a round friendly sans, for the glass bars. */
+    GLASS("fonts/Quicksand.ttf", QUICKSAND_CHARS, 1.14f, upper = false, weight = 700),
+    /** Raleway, a light wide sans, for the cover tunnel. */
+    TUNNEL("fonts/Raleway.ttf", RALEWAY_CHARS, 1.14f, upper = false, weight = 500),
+    /** Doto, letters of round dots, for the night deck's display. */
+    DECK("fonts/Doto.ttf", DOTO_CHARS, 1.14f, upper = false, weight = 800, axes = ", 'ROND' 100"),
+    /** Dancing Script, a festive handwriting, engraved on the Christmas room's plaque. */
+    XMAS("fonts/DancingScript.ttf", DANCING_CHARS, 1.14f, upper = false, weight = 700);
 
     @Volatile var typeface: Typeface? = null
         private set
 
+    /** A "Now playing" preset's. */
+    val nowPlaying: Boolean get() = this == SCOPE || this == GLASS || this == TUNNEL || this == DECK || this == XMAS
+
     fun load(context: Context): Typeface =
         typeface ?: runCatching {
             if (weight == 0) Typeface.createFromAsset(context.assets, file)
-            else Typeface.Builder(context.assets, file).setFontVariationSettings("'wght' $weight").build()
+            else Typeface.Builder(context.assets, file).setFontVariationSettings("'wght' $weight$axes").build()
         }
             .getOrDefault(Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)).also { typeface = it }
 
@@ -307,6 +326,11 @@ fun letteringFor(preset: String): Lettering = preset.lowercase().let {
         "black tiles" in it -> Lettering.BLACK
         "water" in it -> Lettering.POOL
         "bee nation" in it -> Lettering.SUNSET
+        "neon scope" in it -> Lettering.SCOPE
+        "glass bars" in it -> Lettering.GLASS
+        "cover tunnel" in it -> Lettering.TUNNEL
+        "night deck" in it -> Lettering.DECK
+        "christmas room" in it -> Lettering.XMAS
         else -> Lettering.BRUSH
     }
 }
@@ -355,6 +379,21 @@ private const val BALOO_CHARS = "¡¢£¤¥¦§¨©ª«¬®¯°±²³´µ¶·¸�
 
 /** Every character past ASCII that Montserrat has. */
 private const val MONTSERRAT_CHARS = "¡¢£¤¥¦§¨©ª«¬®¯°±²³´µ¶·¸¹º»¼½¾¿ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖ×ØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõö÷øùúûüýþÿĀāĂăĄąĆćĈĉĊċČčĎďĐđĒēĔĕĖėĘęĚěĜĝĞğĠġĢģĤĥĦħĨĩĪīĬĭĮįİıĲĳĴĵĶķĸĹĺĻļĽľĿŀŁłŃńŅņŇňŉŊŋŌōŎŏŐőŒœŔŕŖŗŘřŚśŜŝŞşŠšŢţŤťŦŧŨũŪūŬŭŮůŰűŲųŴŵŶŷŸŹźŻżŽžſƀƁƂƃƆƇƈƉƊƋƌƎƏƐƑƒƓƔƖƗƘƙƚƛƜƝƞƟƠơƤƥƦƩƬƭƮƯưƱƲƳƴƵƶƷƸƹǀǁǂǃǄǅǆǇǈǉǊǋǌǍǎǏǐǑǒǓǔǕǖǗǘǙǚǛǜǝǞǟǠǡǢǣǤǥǦǧǨǩǪǫǬǭǮǯǰǱǲǳǴǵǸǹǺǻǼǽǾǿȀȁȂȃȄȅȆȇȈȉȊȋȌȍȎȏȐȑȒȓȔȕȖȗȘșȚțȜȝȞȟȠȢȣȦȧȨȩȪȫȬȭȮȯȰȱȲȳȷȺȻȼȽȾɁɂɃɄɅɆɇɈɉɊɋɌɍɎɏɐɑɓɔɖɗɘəɛɜɟɠɣɤɥɦɨɩɪɫɬɯɱɲɴɵɽɾʀʃʇʈʉʊʋʌʎʒʔʕʘʝʰʷʸʹʺʻʼʽʾʿˀˁˆˇˈˉˊˋˌ˗˘˙˚˛˜˝ˬˮ˻˼̴̵̶̷̸̧̨̛̠̣̤̥̦̩̭̮̯̰̱̲̀́̂̃̄̆̇̈̉̊̋̌̍̏̐̑̒̓̕͏͘͜͟͢͝͡ΔΛΧΩλμπχЀЁЂЃЄЅІЇЈЉЊЋЌЍЎЏАБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдежзийклмнопрстуфхцчшщъыьэюяѐёђѓєѕіїјљњћќѝўџѢѣѪѫѲѳѴѵҊҋҌҍҎҏҐґҒғҔҕҖҗҘҙҚқҜҝҞҟҠҡҢңҤҥҦҧҨҩҪҫҬҭҮүҰұҲҳҴҵҶҷҸҹҺһҼҽҾҿӀӁӂӃӄӅӆӇӈӉӊӋӌӍӎӏӐӑӒӓӔӕӖӗӘәӚӛӜӝӞӟӠӡӢӣӤӥӦӧӨөӪӫӬӭӮӯӰӱӲӳӴӵӶӷӸӹӺӻӼӽӾӿԐԑԒԓԚԛԜԝԤԥԦԧԨԩԮԯᴺᵃᵉᵋᵒᵓᵘᵛᵻᵽᵾᶑᶤᶶᶻᶿ᷊᷄᷅᷆᷇᷈᷉ḀḁḂḃḄḅḆḇḈḉḊḋḌḍḎḏḐḑḒḓḔḕḖḗḘḙḚḛḜḝḞḟḠḡḢḣḤḥḦḧḨḩḪḫḬḭḮḯḰḱḲḳḴḵḶḷḸḹḺḻḼḽḾḿṀṁṂṃṄṅṆṇṈṉṊṋṌṍṎṏṐṑṒṓṔṕṖṗṘṙṚṛṜṝṞṟṠṡṢṣṤṥṦṧṨṩṪṫṬṭṮṯṰṱṲṳṴṵṶṷṸṹṺṻṼṽṾṿẀẁẂẃẄẅẆẇẈẉẊẋẌẍẎẏẐẑẒẓẔẕẖẗẘẙẚẛẞẠạẢảẤấẦầẨẩẪẫẬậẮắẰằẲẳẴẵẶặẸẹẺẻẼẽẾếỀềỂểỄễỆệỈỉỊịỌọỎỏỐốỒồỔổỖỗỘộỚớỜờỞởỠỡỢợỤụỦủỨứỪừỬửỮữỰựỲỳỴỵỶỷỸỹ‐‒–—―‘’‚“”„†‡•…‰′″‹›⁄⁒⁰ⁱ⁴⁵⁶⁷⁸⁹ⁿ₀₁₂₃₄₅₆₇₈₉₡₣₤₦₧₩₫€₭₮₱₲₴₵₸₹₺₼₽₿ℓ№™ΩKÅ℮⅄⅓⅔⅛⅜⅝⅞Ↄↄ←↑→↓↔↕↖↗↘↙∂∅∆∏∑−∕∙√∞∫≈≠≤≥Ⓐⓐ■□▲△▶▷▼▽◀◁◆◇◊◌⟨⟩ⱠⱡⱢⱣⱤⱥⱦⱭⱮⱯⱲⱳꜗꜘꜙꜚꜦꜧꝀꝁ꞉꞊ꞋꞌꞍꞒꞓꞨꞩꞪꞫꞭꞮꞱꞲꞳꞴꞵꞶꞷꞸꞹꟇꟈꟋꟌꟍꟚꟛꟜꭓ"
+
+/** The characters past ASCII that BarlowCondensed has, of those lyrics in European languages use. */
+private const val BARLOW_CHARS = "¡¢£¤¥¦§¨©ª«¬®¯°±²³´µ¶·¸¹º»¼½¾¿ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖ×ØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõö÷øùúûüýþÿĀāĂăĄąĆćĈĉĊċČčĎďĐđĒēĖėĘęĚěĜĝĞğĠġĢģĤĥĦħĨĩĪīĭĮįİıĳĴĵĶķĹĺĻļĽľŀŁłŃńŅņŇňŊŋŌōŏŐőŒœŔŕŖŗŘřŚśŜŝŞşŠšŢţŤťŦŧŨũŪūŬŭŮůŰűŲųŴŵŶŷŸŹźŻżŽžȘșȚț–—‘’‚“”„•…€"
+
+/** The characters past ASCII that Quicksand has, of those lyrics in European languages use. */
+private const val QUICKSAND_CHARS = "¡¢£¤¥¦§¨©ª«¬®¯°±²³´µ¶·¸¹º»¼½¾¿ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖ×ØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõö÷øùúûüýþÿĀāĂăĄąĆćĈĉĊċČčĎďĐđĒēĔĕĖėĘęĚěĜĝĞğĠġĢģĤĥĦħĨĩĪīĬĭĮįİıĲĳĴĵĶķĸĹĺĻļĽľĿŀŁłŃńŅņŇňŉŊŋŌōŎŏŐőŒœŔŕŖŗŘřŚśŜŝŞşŠšŢţŤťŦŧŨũŪūŬŭŮůŰűŲųŴŵŶŷŸŹźŻżŽžȘșȚț–—‘’‚“”„•…€"
+
+/** The characters past ASCII that Raleway has, of those lyrics in European languages use. */
+private const val RALEWAY_CHARS = "¡¢£¤¥¦§¨©ª«¬®¯°±²³´µ¶·¸¹º»¼½¾¿ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖ×ØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõö÷øùúûüýþÿĀāĂăĄąĆćĈĉĊċČčĎďĐđĒēĔĕĖėĘęĚěĜĝĞğĠġĢģĤĥĦħĨĩĪīĬĭĮįİıĲĳĴĵĶķĸĹĺĻļĽľĿŀŁłŃńŅņŇňŉŊŋŌōŎŏŐőŒœŔŕŖŗŘřŚśŜŝŞşŠšŢţŤťŦŧŨũŪūŬŭŮůŰűŲųŴŵŶŷŸŹźŻżŽžȘșȚț–—‘’‚“”„•…€"
+
+/** The characters past ASCII that Doto has, of those lyrics in European languages use. */
+private const val DOTO_CHARS = "¡¢£¥§¨©ª«®¯°´¶·¸º»¿ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖ×ØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõö÷øùúûüýþÿĀāĂăĄąĆćĊċČčĎďĐđĒēĖėĘęĚěĞğĠġĢģĦħĪīĮįİıĶķĹĺĻļĽľŁłŃńŅņŇňŐőŒœŔŕŘřŚśŞşŠšŤťŪūŮůŰűŲųŴŵŶŷŸŹźŻżŽžȘșȚț–—‘’‚“”„•…€"
+
+/** The characters past ASCII that Dancing Script has, of those lyrics in European languages use. */
+private const val DANCING_CHARS = "¡¢£¤¥¦§¨©ª«¬®¯°±²³´µ¶·¸¹º»¼½¾¿ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖ×ØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõö÷øùúûüýþÿĀāĂăĄąĆćĈĉĊċČčĎďĐđĒēĔĕĖėĘęĚěĜĝĞğĠġĢģĤĥĦħĨĩĪīĬĭĮįİıĲĳĴĵĶķĸĹĺĻļĽľĿŀŁłŃńŅņŇňŉŊŋŌōŎŏŐőŒœŔŕŖŗŘřŚśŜŝŞşŠšŢţŤťŦŧŨũŪūŬŭŮůŰűŲųŴŵŶŷŸŹźŻżŽžȘșȚț–—‘’‚“”„•…€"
 
 /** Whether the brush font draws [s] itself. */
 fun brushHas(s: String): Boolean = Lettering.BRUSH.has(s)

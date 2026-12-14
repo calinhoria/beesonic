@@ -65,6 +65,7 @@ import com.beesonic.tv.ui.LocalTemperature
 import com.beesonic.tv.ui.Pill
 import com.beesonic.tv.ui.PlayerScreen
 import com.beesonic.tv.viz.PresetPack
+import com.beesonic.tv.viz.VizQuality
 import com.beesonic.tv.viz.presetNames
 import com.beesonic.tv.viz.PresetOrder
 import com.beesonic.tv.viz.CYCLE_AUTO
@@ -117,6 +118,7 @@ class MainActivity : ComponentActivity() {
     /** Which preset pack the visualizer plays, and whether it shows its frame rate. */
     private var vizPack by mutableStateOf(PresetPack.CLASSIC)
     private var vizFps by mutableStateOf(false)
+    private var vizQuality by mutableStateOf(VizQuality.NORMAL)
     /** The one preset the visualizer keeps to; empty: any of the pack's. */
     private var vizPreset by mutableStateOf("")
     private var vizOrder by mutableStateOf(PresetOrder.PACK)
@@ -140,6 +142,7 @@ class MainActivity : ComponentActivity() {
         vizFull = prefs.getBoolean("vizFull", false)
         vizPack = PresetPack.of(prefs.getString("vizPack", null))
         vizFps = prefs.getBoolean("vizFps", false)
+        vizQuality = VizQuality.of(prefs.getString("vizQuality", null))
         vizPreset = prefs.getString("vizPreset", "") ?: ""
         vizOrder = PresetOrder.of(prefs.getString("vizOrder", null))
         vizFavorites = prefs.getStringSet("vizFavorites", null).orEmpty().toSet()
@@ -230,6 +233,7 @@ class MainActivity : ComponentActivity() {
         chooseVizPreset(wanted.vizPreset)
         chooseVizOrder(PresetOrder.of(wanted.vizOrder))
         chooseVizCycle(wanted.vizCycle)
+        chooseVizQuality(VizQuality.of(wanted.vizQuality))
     }
 
     private fun chooseVizPreset(name: String) {
@@ -249,6 +253,11 @@ class MainActivity : ComponentActivity() {
         prefs.edit().putBoolean("vizFps", on).apply()
     }
 
+    private fun chooseVizQuality(quality: VizQuality) {
+        vizQuality = quality
+        prefs.edit().putString("vizQuality", quality.key).apply()
+    }
+
     private fun chooseCast(on: Boolean) {
         castOn = on
         app.castEnabled = on
@@ -256,8 +265,8 @@ class MainActivity : ComponentActivity() {
 
     /** What the settings page shows. */
     private fun settings() = TvSettings(
-        deviceName, account.server, city, videoHeight, fullStart, castOn, viz = viz, vizFull = vizFull, vizPack = vizPack.key, vizFps = vizFps, vizPreset = vizPreset, vizOrder = vizOrder.key, vizFavorites = vizFavorites, vizNow = vizNow, vizCycle = vizCycle,
-        connect.state.value?.takeIf { !account.guest && app.signedIn }?.let {
+        deviceName, account.server, city, videoHeight, fullStart, castOn, viz = viz, vizFull = vizFull, vizPack = vizPack.key, vizFps = vizFps, vizQuality = vizQuality.key, vizPreset = vizPreset, vizOrder = vizOrder.key, vizFavorites = vizFavorites, vizNow = vizNow, vizCycle = vizCycle,
+        account = connect.state.value?.takeIf { !account.guest && app.signedIn }?.let {
             AccountSettings(account.user, it.fade, it.fadeCurve, it.fadeNext, !it.noYoutube, !it.noAutoDownload)
         },
     )
@@ -279,6 +288,7 @@ class MainActivity : ComponentActivity() {
         chooseVizFull(wanted.vizFull)
         chooseVizPack(PresetPack.of(wanted.vizPack))
         chooseVizFps(wanted.vizFps)
+        chooseVizQuality(VizQuality.of(wanted.vizQuality))
         chooseVizPreset(wanted.vizPreset)
         chooseVizOrder(PresetOrder.of(wanted.vizOrder))
         chooseVizCycle(wanted.vizCycle)
@@ -606,7 +616,7 @@ class MainActivity : ComponentActivity() {
                         // A guest's settings would be every unpicked TV's, so it has none.
                         shared?.takeIf { !guest }?.let { !it.noYoutube }, { connect.command("youtube") { put("on", it) } },
                         videoHeight, ::chooseVideoHeight, fullStart, ::chooseFullStart, castOn, ::chooseCast,
-                        viz, ::chooseViz, vizFull, ::chooseVizFull, vizPack, ::chooseVizPack, vizFps, ::chooseVizFps, setup) { app.leaveAccount() }
+                        viz, ::chooseViz, vizFull, ::chooseVizFull, vizPack, ::chooseVizPack, vizFps, ::chooseVizFps, vizQuality, ::chooseVizQuality, setup) { app.leaveAccount() }
                     is Screen.Artist -> {
                         LaunchedEffect(screen.key) { try { albums[screen.key] = client.artistAlbums(screen.card.id) } catch (e: Exception) { failure(e) } }
                         PlaylistsScreen(albums[screen.key], ::open)
@@ -645,7 +655,7 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                     }
-                    Screen.Playing -> PlayerScreen(player, connect, videoOn, { videoOn = it; prefs.edit().putBoolean("video", it).apply() }, full, { full = it }, viz, vizPack, vizFps, vizPreset, vizOrder, vizFavorites, vizCycle,
+                    Screen.Playing -> PlayerScreen(player, connect, videoOn, { videoOn = it; prefs.edit().putBoolean("video", it).apply() }, full, { full = it }, viz, vizPack, vizFps, vizQuality, vizPreset, vizOrder, vizFavorites, vizCycle,
                         // With changing off, a visualizer made again starts where the last one was.
                         vizAsked ?: vizNow.takeIf { vizCycle == CYCLE_OFF && it.isNotEmpty() }, { vizNow = it; if (it == vizAsked) vizAsked = null })
                 }

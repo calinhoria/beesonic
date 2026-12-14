@@ -94,6 +94,20 @@ import com.beesonic.tv.playback.Video
 import com.beesonic.tv.playback.VideoSurface
 import com.beesonic.tv.viz.Milkdrop
 import com.beesonic.tv.viz.MilkdropView
+import com.beesonic.tv.viz.songPresetNames
+import com.beesonic.tv.viz.timesImage
+import com.beesonic.tv.viz.infoImage
+import com.beesonic.tv.viz.plaqueImage
+import com.beesonic.tv.viz.TIMES_W
+import com.beesonic.tv.viz.TIMES_H
+import com.beesonic.tv.viz.TIMES
+import com.beesonic.tv.viz.SOUND_W
+import com.beesonic.tv.viz.SOUND_H
+import com.beesonic.tv.viz.SOUND
+import com.beesonic.tv.viz.INFO_W
+import com.beesonic.tv.viz.INFO_H
+import com.beesonic.tv.viz.INFO
+import com.beesonic.tv.viz.VizQuality
 import com.beesonic.tv.viz.PresetPack
 import com.beesonic.tv.viz.COVER_SIZE
 import com.beesonic.tv.viz.SongClock
@@ -193,6 +207,7 @@ fun PlayerScreen(
     vizPack: PresetPack = PresetPack.CLASSIC,
     /** The visualizer's frame rate in a corner, to see how the TV copes. */
     vizFps: Boolean = false,
+    vizQuality: VizQuality = VizQuality.NORMAL,
     vizPreset: String = "",
     vizOrder: PresetOrder = PresetOrder.PACK,
     vizFavorites: Set<String> = emptySet(),
@@ -249,11 +264,12 @@ fun PlayerScreen(
     )
     val vizContext = LocalContext.current
     val vizControl = remember(plan, vizFps) {
-        val songPresets = presetNames(vizContext, PresetPack.SONG).toSet()
-        VizControl(plan, vizFps, usesSong = plan.usesSong(songPresets), songPresets = songPresets)
+        val songPresets = songPresetNames(vizContext)
+        VizControl(plan, vizFps, usesSong = plan.usesSong(songPresets), songPresets = songPresets, ownScreen = presetNames(vizContext, PresetPack.NOW).toSet())
     }
     vizControl.asked = vizAsked
     vizControl.cycle = vizCycle
+    vizControl.quality = vizQuality
     vizControl.onShown = onVizShown
     LaunchedEffect(vizAsked) { vizAsked?.let { vizControl.view?.run { if (it != shown) play(it) } } }
     val fullShown = full && ((video != null && !song.radio) || withViz)
@@ -474,6 +490,7 @@ private fun FullVisualizer(player: Player, queue: Queue, position: Long, duratio
         player, queue, position, duration, focus, coverAlpha = 0f, note = control.preset.takeIf { named },
         // Lyric videos have the song on screen already.
         quiet = control.preset in control.songPresets,
+        bare = control.preset in control.ownScreen,
         keys = { key ->
             when (key) {
                 Key.DirectionUp -> { control.next(); asked = System.currentTimeMillis(); true }
@@ -499,6 +516,8 @@ private fun FullScreen(
     note: String? = null,
     /** No faint artist and title at the bottom once the details hide. */
     quiet: Boolean = false,
+    /** Only the picture: it has the song's details itself. */
+    bare: Boolean = false,
     keys: (Key) -> Boolean = { false },
     picture: @Composable () -> Unit,
 ) {
@@ -525,7 +544,7 @@ private fun FullScreen(
     ) { picture() }
     val alpha by animateFloatAsState(if (infoShown) 1f else 0f, tween(400), label = "full info")
     val shadow = Shadow(Color.Black.copy(alpha = 0.8f), Offset(0f, 2f), blurRadius = 8f)
-    ScreenOverlay {
+    if (!bare) ScreenOverlay {
         Box(Modifier.fillMaxSize()) {
             // The cover until the next song's picture moves.
             if (coverAlpha > 0f) StillCover(song.cover, Modifier.fillMaxSize().graphicsLayer { this.alpha = coverAlpha })
@@ -565,9 +584,12 @@ class VizControl(
     /** The song's images have to be made for it. */
     val usesSong: Boolean = false,
     val songPresets: Set<String> = emptySet(),
+    /** Presets that show the title and progress themselves: nothing of the app's goes over them in full screen. */
+    val ownScreen: Set<String> = emptySet(),
 ) {
     internal var asked: String? = null
     internal var cycle = CYCLE_AUTO
+    internal var quality = VizQuality.NORMAL
     internal var onShown: (String) -> Unit = {}
     internal var view: MilkdropView? = null
     var preset by mutableStateOf("")
@@ -606,6 +628,10 @@ private fun prepareSongImages(context: android.content.Context, view: MilkdropVi
     view.setImage(paletteImage(emptyList()))
     view.setImage(titleImage("", ""))
     view.setImage(lyricImage(""))
+    // The "Now playing" presets' words and sound.
+    view.setImage(blankImage(INFO, INFO_W, INFO_H))
+    view.setImage(blankImage(TIMES, TIMES_W, TIMES_H))
+    view.setImage(blankImage(SOUND, SOUND_W, SOUND_H))
     // The story's scenes and actors are large: blank ones of their size, filled when the story shows.
     StoryBook.of(context)?.let { book ->
         view.setImage(blankImage(STORY_A, book.sceneWidth, book.sceneHeight))
@@ -649,6 +675,7 @@ private fun MilkdropVisualizer(player: Player, queue: Queue, control: VizControl
                 prepareSongImages(context, view)
             }
             view.cycle = control.cycle
+            view.quality = control.quality
             if (view.plan != control.plan) view.change(control.plan, control.asked)
             // A new control for what is already playing: nothing will say which preset that is.
             else if (control.preset.isEmpty()) control.preset = view.shown
@@ -673,7 +700,10 @@ private fun MilkdropVisualizer(player: Player, queue: Queue, control: VizControl
 private fun SongFeed(context: android.content.Context, player: Player, queue: Queue, control: VizControl) {
     val song = queue.current ?: return
     val playing by rememberUpdatedState(queue.playing)
-    LaunchedEffect(control, queue.index, song.songId, song.videoId, song.title) {
+    // A "Now playing" preset shows no lyrics: nothing of them is made for it. Keyed on, so that a lyric video coming
+    // up gets them.
+    val card = letteringFor(control.preset).nowPlaying
+    LaunchedEffect(control, queue.index, song.songId, song.videoId, song.title, card) {
         val view = control.view ?: return@LaunchedEffect
         val cover = if (song.cover.isBlank()) null else runCatching {
             val request = coil.request.ImageRequest.Builder(context).data(largeCover(song.cover)).size(COVER_SIZE).allowHardware(false).build()
@@ -688,11 +718,13 @@ private fun SongFeed(context: android.content.Context, player: Player, queue: Qu
             view.setImage(blurImage(cover, accent, deep))
             view.setImage(softImage(cover, accent, deep))
             view.setImage(paletteImage(palette, coverLight(cover)))
-            view.setImage(lyricImage(""))
-            view.setImage(gardenImage(context, seed))
+            if (!card) {
+                view.setImage(lyricImage(""))
+                view.setImage(gardenImage(context, seed))
+            }
         }
-        val lines = if (control.lyrics) player.lyrics(song) else emptyList()
-        val book = StoryBook.of(context)
+        val lines = if (control.lyrics && !card) player.lyrics(song) else emptyList()
+        val book = if (card) null else StoryBook.of(context)
         val plan = book?.let { StoryPlan(it, seed, lines, player.duration()) }
         // The scene each of storya and storyb holds, by its index in the book.
         val held = intArrayOf(-1, -1)
@@ -701,7 +733,7 @@ private fun SongFeed(context: android.content.Context, player: Player, queue: Qu
         // The line each of the story's line textures holds; for the painted preset, the card in each of its two slots.
         val ring = IntArray(STORY_LINES.size) { -1 }
         val art = PaintArt(context)
-        val paintPlan = PaintBook.of(context)?.let { PaintPlan(it, seed, lines, player.duration(), song.title, song.artist) }
+        val paintPlan = if (card) null else PaintBook.of(context)?.let { PaintPlan(it, seed, lines, player.duration(), song.title, song.artist) }
         val paint = paintTones(swatches.map { it.rgb })
         val posters = kineticTones(palette)
         val kineticPlan = KineticPlan(lines, seed)
@@ -712,10 +744,11 @@ private fun SongFeed(context: android.content.Context, player: Player, queue: Qu
         // The tiled floor, laid out for this song, and the stop the camera's floor pictures were made round.
         // The player is read here, on the main thread; only the laying out goes off it.
         val length = player.duration()
-        val tilePlan = withContext(Dispatchers.Default) {
+        val tilePlan = if (card) null else withContext(Dispatchers.Default) {
             TilePlan(TilePalette.from(swatches.map { it.rgb }, seed), seed, phrased, length, song.title, song.artist)
         }
         var floorAt = -1
+        var second = -1L
         var lettering: Lettering? = null
         var shown = -2
         while (true) {
@@ -736,11 +769,21 @@ private fun SongFeed(context: android.content.Context, player: Player, queue: Qu
                 ring.fill(-1)
                 words = null
                 floorAt = -1
+                second = -1
                 view.setImage(withContext(Dispatchers.Default) { titleImage(song.title, song.artist, now) })
+                if (now.nowPlaying) view.setImage(withContext(Dispatchers.Default) {
+                    // The Christmas room has the song on its plaque.
+                    if (now == Lettering.XMAS) plaqueImage(context, song.title, song.artist) else infoImage(song.title, song.artist, now)
+                })
+            }
+            if (now.nowPlaying && now != Lettering.XMAS && position / 1000 != second) {
+                second = position / 1000
+                val total = player.duration()
+                view.setImage(withContext(Dispatchers.Default) { timesImage(position, total, song.radio, now) })
             }
             if (index != shown) {
                 shown = index
-                if (story == null && painted == null && now != Lettering.KINETIC && floorPlan == null) view.setImage(withContext(Dispatchers.Default) { lyricImage(line?.text.orEmpty(), now) })
+                if (!now.nowPlaying && story == null && painted == null && now != Lettering.KINETIC && floorPlan == null) view.setImage(withContext(Dispatchers.Default) { lyricImage(line?.text.orEmpty(), now) })
             }
             fun clock() = SongClock(
                 position, SystemClock.elapsedRealtime(), player.duration(), playing,
