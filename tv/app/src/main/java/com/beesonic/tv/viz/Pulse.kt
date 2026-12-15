@@ -13,6 +13,7 @@ package com.beesonic.tv.viz
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.log10
 import kotlin.math.pow
@@ -190,7 +191,8 @@ class Pulse(private val random: Random = Random.Default) {
 
     private fun shake(axis: Int, pulse: Float): Float {
         waveFrame[axis] += SHAKE_STEP * pulse * waveSpeed[axis]
-        if (waveFrame[axis] > SHAKE_WAVE) {
+        // A wave going backwards ends too, or that axis keeps the same wave for good.
+        if (abs(waveFrame[axis]) > SHAKE_WAVE) {
             waveFrame[axis] = 0f
             waveSize[axis] = 0.9f + 0.7f * random.nextFloat()
             waveSpeed[axis] = (0.9f + 0.7f * random.nextFloat()) * if (random.nextBoolean()) -1 else 1
