@@ -494,7 +494,9 @@ fun QueueScreen(meta: Map<Long, Track>, qy: androidx.compose.animation.core.Anim
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton({ ui.queue = false }) { Icon(Icons.Filled.KeyboardArrowDown, "Close", tint = C.text, modifier = Modifier.size(30.dp)) }
             Text("Queue", style = MaterialTheme.typography.titleLarge, color = C.text, modifier = Modifier.weight(1f))
-            TextButton({ a.connect.clearQueue() }) { Text("Clear", color = C.muted) }
+            // In somebody else's session nothing is cleared or taken out.
+            val joinedNow by a.connect.joined.collectAsStateWithLifecycle()
+            if (joinedNow?.guest != false) TextButton({ a.connect.clearQueue() }) { Text("Clear", color = C.muted) }
         }
         if (s == null || s.queue.isEmpty()) {
             Text("The queue is empty.", color = C.muted, modifier = Modifier.padding(24.dp))
@@ -575,6 +577,7 @@ fun QueueScreen(meta: Map<Long, Track>, qy: androidx.compose.animation.core.Anim
                         haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
                     },
                     onDrag = { dy -> onDrag(dy) }, onDragEnd = { endDrag() },
+                    locked = a.connect.limitedSession,
                     modifier = mod
                         .zIndex(if (dragging) 2f else 0f)
                         .graphicsLayer {
@@ -626,6 +629,8 @@ fun queueEntries(q: List<Long>): List<QEntry> {
 fun QueueRow(
     t: Track, onPlay: () -> Unit, onMore: () -> Unit, onRemove: () -> Unit, onPlayNext: () -> Unit,
     onLongPress: (Float) -> Unit, onDrag: (Float) -> Unit, onDragEnd: () -> Unit, modifier: Modifier = Modifier,
+    /** No swiping and no dragging: in somebody else's session nothing is removed or moved. */
+    locked: Boolean = false,
 ) {
     val scope = rememberCoroutineScope()
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
@@ -663,7 +668,8 @@ fun QueueRow(
         }
         Row(
             Modifier.fillMaxWidth().offset { androidx.compose.ui.unit.IntOffset(off.value.toInt(), 0) }.background(C.bg)
-                .pointerInput(t.id) {
+                .pointerInput(t.id, locked) {
+                    if (locked) return@pointerInput
                     detectHorizontalDragGestures(
                         onDragEnd = {
                             if (off.value >= threshold) scope.launch { off.animateTo(width, androidx.compose.animation.core.tween(160)); removeNow() }
@@ -683,7 +689,8 @@ fun QueueRow(
                         }
                     }
                 }
-                .pointerInput(t.id) {
+                .pointerInput(t.id, locked) {
+                    if (locked) return@pointerInput
                     detectDragGesturesAfterLongPress(
                         onDragStart = { longPressNow(it.y) },
                         onDrag = { change, d -> change.consume(); dragNow(d.y) },

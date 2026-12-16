@@ -61,6 +61,19 @@ class Prefs(ctx: Context) {
         get() = sp.getString("deviceName", null)?.takeIf { it.isNotBlank() } ?: defaultDeviceName
         set(value) = sp.edit().putString("deviceName", value.trim().take(64)).apply()
 
+    /** The account's own first and last name (kept from the server; shown in the greeting). */
+    var firstName: String
+        get() = sp.getString("firstName", "") ?: ""
+        set(v) = sp.edit().putString("firstName", v).apply()
+    var lastName: String
+        get() = sp.getString("lastName", "") ?: ""
+        set(v) = sp.edit().putString("lastName", v).apply()
+
+    /** Other devices may list this phone and play on it. Off: a phone is only its own remote. */
+    var allowAsTarget: Boolean
+        get() = sp.getBoolean("allowTarget", false)
+        set(v) = sp.edit().putBoolean("allowTarget", v).apply()
+
     /** The account's last 15 searches, newest first, shown when the search box is empty: the server keeps them
      *  (see ConnectClient.searches); the last list it sent stays here for offline use. */
     private val _recentSearches = MutableStateFlow(runCatching {

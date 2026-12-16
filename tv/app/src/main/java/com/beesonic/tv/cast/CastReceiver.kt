@@ -151,8 +151,9 @@ class CastReceiver(private val app: BeeSonicApp) {
         if (session !== active) return
         val player = app.player
         when (m.name) {
-            "setPlaylist" -> setPlaylist(m)
-            "updatePlaylist" -> updatePlaylist(m)
+            // A whole list replaces what plays only on a TV nobody has picked. On somebody's account a sender can add.
+            "setPlaylist" -> if (app.account.guest) setPlaylist(m) else addFromSender(session, m)
+            "updatePlaylist" -> if (app.account.guest) updatePlaylist(m)
             "addVideo", "addVideos", "insertVideo", "insertVideos" -> add(m)
             "next" -> skip(1)
             "previous" -> if (player.position() > 3000) seek(0) else skip(-1)
@@ -248,19 +249,35 @@ class CastReceiver(private val app: BeeSonicApp) {
         queueing = scope.launch { fill() }
     }
 
-    private fun add(m: InMessage) {
+    /** A play from a sender on somebody's account: the video comes next, a list comes at the end. */
+    private fun addFromSender(session: LoungeSession, m: InMessage) {
         val ids = videos(m)
         if (ids.isEmpty()) return
-        val next = m.name.startsWith("insert")
-        val at = list.indexOf(currentVideo()) + 1
-        list = if (next && at > 0) list.toMutableList().apply { addAll(at, ids) } else list + ids
+        val index = CastQueue.indexOf(ids, m.field("currentIndex")?.toIntOrNull() ?: 0, m.field("videoId"))
+        val picked = if (ids.size == 1) ids else ids.drop(index.coerceIn(0, ids.size))
+        add(picked, next = ids.size == 1)
+        android.os.Handler(android.os.Looper.getMainLooper()).post {
+            android.widget.Toast.makeText(app, "Added by ${session.client.name}", android.widget.Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun add(m: InMessage) = add(videos(m), m.name.startsWith("insert"))
+
+    private fun add(ids: List<String>, next: Boolean) {
+        if (ids.isEmpty()) return
         scope.launch {
-            val songs = ids.take(CastQueue.MAX).mapNotNull { runCatching { songId(it, resolve = false) }.getOrNull() }
-            if (songs.isNotEmpty()) app.connect.command("add_queue") { put("ids", JSONArray(songs)); put("next", next) }
+            // The list keeps only what was queued, so that it and the server's queue go on agreeing.
+            val found = ids.take(CastQueue.MAX).mapNotNull { id -> runCatching { songId(id, resolve = false) }.getOrNull()?.let { id to it } }
+            if (found.isEmpty()) return@launch
+            val at = list.indexOf(currentVideo()) + 1
+            val videos = found.map { it.first }
+            list = if (next && at > 0) list.toMutableList().apply { addAll(at, videos) } else list + videos
+            app.connect.command("add_queue") { put("ids", JSONArray(found.map { it.second })); put("next", next) }
         }
     }
 
     private fun skip(step: Int) {
+        if (!app.account.guest && !ours()) return
         val index = list.indexOf(wanted ?: currentVideo())
         val target = list.getOrNull(index + step) ?: return
         val song = songOf[target]

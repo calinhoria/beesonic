@@ -12,6 +12,10 @@ import androidx.compose.runtime.setValue
 import com.beesonic.tv.data.Account
 import com.beesonic.tv.data.Api
 import com.beesonic.tv.data.Connect
+import com.beesonic.tv.data.LanServer
+import com.beesonic.tv.data.ServerState
+import com.beesonic.tv.viz.PresetPack
+import com.beesonic.tv.viz.presetNames
 import com.beesonic.tv.data.guestAccount
 import com.beesonic.tv.playback.PlaybackService
 import com.beesonic.tv.playback.Player
@@ -44,6 +48,24 @@ class BeeSonicApp : Application() {
     private val scope = MainScope()
     private var asking: Job? = null
     private var cast: com.beesonic.tv.cast.CastReceiver? = null
+
+    val control by lazy { TvControl(this) }
+    /** The settings page, for as long as the app runs, on the screen or not. */
+    var lan by mutableStateOf<LanServer?>(null)
+        private set
+
+    private fun serveSettings() {
+        if (lan?.moved() == false) return
+        lan?.close()
+        lan = LanServer.start(
+            current = control::settings,
+            save = control::save,
+            play = control::playPreset,
+            favorite = control::favorite,
+            playlist = control::playlist,
+            presets = PresetPack.entries.associate { it.key to presetNames(this, it) },
+        )
+    }
 
     /** Whether the YouTube apps can cast to this TV. */
     var castEnabled: Boolean
@@ -80,6 +102,10 @@ class BeeSonicApp : Application() {
                 }
             }
 
+            override fun released(user: String, token: String) {
+                scope.launch { use(Account(account.server, user, token), pause = false) }
+            }
+
             override fun renewed(token: String) {
                 scope.launch {
                     account = account.copy(token = token)
@@ -94,12 +120,36 @@ class BeeSonicApp : Application() {
             }
         }
         player = Player(this, { api!! }, connect)
+        scope.launch { comeForSongs() }
     }
+
+    /** Whether the app is on the screen. */
+    var onScreen = false
+
+    /**
+     * A song started here from another device brings the app to the screen. Not the next song of a queue that plays by
+     * itself (this TV asks for that one), so music behind another app does not keep pulling it away.
+     */
+    private suspend fun comeForSongs() {
+        var last: ServerState? = null
+        connect.state.collect { s ->
+            val before = last
+            last = s
+            if (before == null || s == null || onScreen) return@collect
+            val here = s.active == connect.deviceId && s.playing
+            val was = before.active == connect.deviceId && before.playing
+            if (here && s.by != connect.deviceId && (!was || before.trackId != s.trackId)) show(playing = true)
+        }
+    }
+
+    /** What only this TV knows, so that the server gives its account to nobody else at home. */
+    fun deviceSecret(): String = prefs.getString("secret", null) ?: UUID.randomUUID().toString().replace("-", "").also { prefs.edit().putString("secret", it).apply() }
 
     fun defaultName() = "TV " + Build.MODEL.orEmpty().replace('_', ' ').trim()
 
     /** With a server set, the TV is one of the account's devices, and the service keeps it so when the app is not on the screen. */
     fun connectNow() {
+        serveSettings()
         if (account.server.isEmpty()) return
         // Newer Androids refuse this in some situations; the app then works while it is on the screen.
         runCatching { startForegroundService(Intent(this, PlaybackService::class.java)) }
@@ -120,7 +170,7 @@ class BeeSonicApp : Application() {
             var wait = 1000L
             while (!signedIn) {
                 try {
-                    val guest = guestAccount(account.server)
+                    val guest = guestAccount(account.server, connect.deviceId, deviceSecret())
                     if (guest.server == account.server) use(guest)
                 } catch (e: CancellationException) {
                     throw e
@@ -134,10 +184,10 @@ class BeeSonicApp : Application() {
     }
 
     /** Becomes this account. Whoever was here before stops hearing from this TV. */
-    fun use(next: Account) {
+    fun use(next: Account, pause: Boolean = true) {
         val other = next.user != account.user || next.server != account.server
         // First, while the old account's connection can still be told to pause.
-        if (other && signedIn) player.leave()
+        if (other && signedIn) player.leave(pause)
         account = next
         if (other || api == null) {
             api = Api(next, cacheDir)
@@ -146,6 +196,17 @@ class BeeSonicApp : Application() {
         problem = null
         save()
         connectNow()
+    }
+
+    /** Lets go of whoever picked this TV: the server sends it back to its own account, with the queue it had. */
+    fun disconnect() {
+        if (account.guest || !connect.connected.value || !connect.command("release")) return leaveAccount()
+        // An older server does not know the command, and one that cannot do it says nothing: then it is done here.
+        val asked = account
+        scope.launch {
+            delay(4000)
+            if (account == asked) leaveAccount()
+        }
     }
 
     /** Back to the guest, or to another server. */
@@ -166,8 +227,8 @@ class BeeSonicApp : Application() {
     }
 
     /** Brings the app to the screen, for somebody who has just picked this TV. */
-    private fun show() {
-        runCatching { startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+    fun show(playing: Boolean = false) {
+        runCatching { startActivity(Intent(this, MainActivity::class.java).putExtra(MainActivity.EXTRA_PLAYING, playing).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
             .onFailure { Log.w("BeeSonicTV", "show: ${it.message}") }
     }
 }

@@ -49,6 +49,8 @@ class Connect(val deviceId: String) {
     interface Owner {
         /** Somebody picked this TV. */
         fun joined(user: String, token: String)
+        /** This TV is let go by whoever picked it: back to its own account, with the queue it had. */
+        fun released(user: String, token: String)
         /** A fresh token for the same account, before the old one runs out. */
         fun renewed(token: String)
         /** The token is no longer good. */
@@ -164,6 +166,7 @@ class Connect(val deviceId: String) {
                 _changes.update { it + 1 }
             }
             "join" -> owner?.joined(m.optString("user"), m.optString("token"))
+            "release" -> owner?.released(m.optString("user"), m.optString("token"))
             "changed" -> _changes.update { it + 1 }
             "state" -> _state.value = parse(m.getJSONObject("s"))
             "searches" -> _searches.value = m.optJSONArray("q").let { a -> (0 until (a?.length() ?: 0)).map { a!!.optString(it) }.filter { it.isNotBlank() } }

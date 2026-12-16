@@ -150,6 +150,7 @@ func main() {
 	}
 
 	mux := http.NewServeMux()
+	h.EnableLAN(mux, env("BEESONIC_LAN_URL", os.Getenv("BEESONIC_SPEAKER_URL")))
 	if user, base := os.Getenv("BEESONIC_SPEAKER_USER"), os.Getenv("BEESONIC_SPEAKER_URL"); user != "" && base != "" {
 		streams := &api.OutputStreams{Server: apiSrv, Base: strings.TrimRight(base, "/")}
 		mux.Handle("/speaker/", streams)

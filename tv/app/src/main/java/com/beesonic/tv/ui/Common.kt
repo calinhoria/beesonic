@@ -217,3 +217,13 @@ fun clock(ms: Long): String {
     val s = ms.coerceAtLeast(0) / 1000
     return "%d:%02d".format(s / 60, s % 60)
 }
+
+/** A person's picture over their letter; the letter stays when they have none. */
+@Composable
+fun Avatar(url: String, name: String, size: androidx.compose.ui.unit.Dp) {
+    var failed by remember(url) { mutableStateOf(false) }
+    Box(Modifier.size(size).clip(CircleShape).background(Color(0xFF3F3F46)), contentAlignment = Alignment.Center) {
+        Text(name.firstOrNull()?.uppercase() ?: "?", color = Color.White, fontSize = (size.value * 0.45f).sp, fontWeight = FontWeight.SemiBold)
+        if (!failed && name.isNotEmpty()) AsyncImage(url, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, onError = { failed = true })
+    }
+}

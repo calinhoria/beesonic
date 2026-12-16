@@ -48,6 +48,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -64,6 +65,18 @@ import com.beesonic.client.ui.C
 
 @Composable
 fun app(): BeeSonicApp = LocalContext.current.applicationContext as BeeSonicApp
+
+/** A person's picture over their letter: the letter stays when they have no picture (or offline). */
+@Composable
+fun Avatar(name: String, size: androidx.compose.ui.unit.Dp, modifier: Modifier = Modifier) {
+    val a = app()
+    val ver by a.api.avatarVer.collectAsStateWithLifecycle()
+    var failed by androidx.compose.runtime.remember(name, ver) { androidx.compose.runtime.mutableStateOf(false) }
+    androidx.compose.foundation.layout.Box(modifier.size(size).clip(androidx.compose.foundation.shape.CircleShape).background(androidx.compose.ui.graphics.Color(0xFF3F3F46)), contentAlignment = androidx.compose.ui.Alignment.Center) {
+        Text(name.firstOrNull()?.uppercase() ?: "?", color = C.text, fontSize = (size.value * 0.45f).sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+        if (!failed && name.isNotEmpty()) AsyncImage(model = a.api.avatarUrl(name, ver), contentDescription = null, contentScale = ContentScale.Crop, onError = { failed = true }, modifier = Modifier.fillMaxSize())
+    }
+}
 
 /** Cover art from the server. [id] is a prefixed id such as al_3, ar_2 or pl_9. */
 @Composable

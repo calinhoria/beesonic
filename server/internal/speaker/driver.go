@@ -19,7 +19,7 @@ type status struct {
 	paused, finished, waiting bool
 }
 type receiver interface {
-	load(url, mime, title, artist string, pos int64) error
+	load(t api.OutputTrack, pos int64) error
 	control(cmd string, n int64) error
 	poll() (status, error)
 	close()
@@ -35,6 +35,11 @@ func Run(ctx context.Context, h *hub.Hub, streams *api.OutputStreams, user, link
 		device.id = "speaker-linkplay-" + id
 		o := h.AddOutput(child, u, "linkplay-"+id, name+" · LinkPlay")
 		go drive(o, streams, u, device)
+		return o.Done()
+	})
+	go discoverDLNA(ctx, func(child context.Context, id, name string, d *dlna) <-chan struct{} {
+		o := h.AddOutput(child, u, "dlna-"+id, name+" · DLNA")
+		go drive(o, streams, u, d)
 		return o.Done()
 	})
 	type found struct {
@@ -92,7 +97,7 @@ func drive(o *hub.Output, streams *api.OutputStreams, u *store.User, d receiver)
 		defer bank.close()
 		triggers = bank.trigger
 		var detach func()
-		controls, detach = streams.AttachControls(u.ID, link.id)
+		controls, detach = streams.AttachControls(link.id)
 		defer detach()
 	}
 	tick := time.NewTicker(time.Second)
@@ -191,12 +196,13 @@ func drive(o *hub.Output, streams *api.OutputStreams, u *store.User, d receiver)
 				release()
 				release = nil
 			}
-			url, mime, revoke, err := streams.Open(u.ID, s.Track.ID)
+			// The holder's library: the speaker may have changed hands since it started.
+			track, revoke, err := streams.Open(o.User().ID, s.Track.ID)
 			if err != nil {
 				return err
 			}
 			release = revoke
-			if err = d.load(url, mime, s.Track.Title, s.Track.Artist, s.PosMs); err != nil {
+			if err = d.load(track, s.PosMs); err != nil {
 				return err
 			}
 			song = s.Track.ID
@@ -260,9 +266,12 @@ func drive(o *hub.Output, streams *api.OutputStreams, u *store.User, d receiver)
 		pos = state.pos
 		stamp = time.Now().UnixMilli()
 		o.Report(s, pos, false)
-		if playing == state.paused || state.vol != volume {
+		// A renderer that cannot tell its volume (-1) keeps the session's.
+		if playing == state.paused || (state.vol >= 0 && state.vol != volume) {
 			playing = !state.paused
-			volume = state.vol
+			if state.vol >= 0 {
+				volume = state.vol
+			}
 			o.Controls(s, playing, volume)
 		}
 		return nil
@@ -284,7 +293,8 @@ func drive(o *hub.Output, streams *api.OutputStreams, u *store.User, d receiver)
 			station = false
 			link.preset = 0
 			clear(false)
-			o.Recall(ids, name)
+			who, _ := streams.Server.St.UserByID(key.User)
+			o.Recall(who, ids, name)
 			continue
 		case cmd := <-controls:
 			if cmd.Action == "save" {

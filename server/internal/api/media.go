@@ -35,7 +35,7 @@ func (s *Server) registerMedia() {
 	s.reg("stream", func(c *Ctx, r *Response) error { return s.stream(c, false) })
 	s.reg("download", func(c *Ctx, r *Response) error { return s.stream(c, true) })
 	s.reg("getCoverArt", s.coverArt)
-	s.reg("getAvatar", func(c *Ctx, r *Response) error { return notFound("Avatar") })
+	s.registerAvatar()
 	s.reg("hls", func(c *Ctx, r *Response) error { return generic("HLS is not supported") })
 	s.reg("getLyrics", func(c *Ctx, r *Response) error {
 		title := c.S1("title")
@@ -151,6 +151,16 @@ func (s *Server) stream(c *Ctx, download bool) error {
 	h := c.W.Header()
 	if !transcode {
 		h.Set("Content-Type", sg.Mime)
+		if c.tag != nil && sg.Mime == "audio/mpeg" && !download {
+			off := id3Size(f)
+			if off >= fi.Size() {
+				off = 0
+			}
+			h.Set("ETag", fmt.Sprintf(`"t%x-%x-%x"`, fi.ModTime().UnixNano(), off, len(c.tag)))
+			size := int64(len(c.tag)) + fi.Size() - off
+			http.ServeContent(c.W, c.R, filepath.Base(sg.Path), time.Time{}, io.NewSectionReader(tagged{c.tag, f, off}, 0, size))
+			return errHandled
+		}
 		if download {
 			h.Set("Content-Disposition", fmt.Sprintf(`attachment; filename="%s"`, strings.ReplaceAll(filepath.Base(sg.Path), `"`, "")))
 		}

@@ -36,6 +36,8 @@ class Api(context: Context, private val prefs: Prefs, cacheDir: java.io.File, pr
 
     fun useLocalAddress(address: String?) { _localConnection.value = address }
 
+    @Volatile internal var lanProof: String? = null
+
     val http: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(10, TimeUnit.SECONDS).readTimeout(30, TimeUnit.SECONDS)
         .pingInterval(25, TimeUnit.SECONDS).followRedirects(false)
@@ -68,6 +70,36 @@ class Api(context: Context, private val prefs: Prefs, cacheDir: java.io.File, pr
         b.addQueryParameter("id", coverId).addQueryParameter("size", size.toString())
         return b.build().toString()
     }
+    private val _avatarVer = MutableStateFlow(0)
+    /** Bumps when this account's picture changes, so every image of it is asked for again. */
+    val avatarVer: StateFlow<Int> = _avatarVer
+    /** A person's picture (404 when they have none: the badge is drawn instead). */
+    fun avatarUrl(name: String, ver: Int): String {
+        val b = "$serverAddress/rest/getAvatar".toHttpUrl().newBuilder()
+        authQuery(b, prefs.coverSalt)
+        b.addQueryParameter("username", name).addQueryParameter("v2", ver.toString())
+        return b.build().toString()
+    }
+    /** Reads the account's names from the server and keeps them. */
+    suspend fun refreshProfile() {
+        val u = call("getUser").optJSONObject("user") ?: return
+        prefs.firstName = u.optString("firstName"); prefs.lastName = u.optString("lastName")
+    }
+    suspend fun setProfile(first: String, last: String) {
+        call("setProfile", "firstName" to first.trim(), "lastName" to last.trim())
+        prefs.firstName = first.trim(); prefs.lastName = last.trim()
+    }
+    suspend fun setAvatar(bytes: ByteArray, mime: String) = withContext(Dispatchers.IO) {
+        val body = okhttp3.MultipartBody.Builder().setType(okhttp3.MultipartBody.FORM)
+            .addFormDataPart("file", "avatar", bytes.toRequestBody(mime.toMediaTypeOrNull())).build()
+        http.newCall(Request.Builder().url(url("setAvatar")).post(body).build()).execute().use { r ->
+            if (!r.isSuccessful) throw ApiException("HTTP ${r.code}")
+            val root = JSONObject(r.body!!.string()).getJSONObject("subsonic-response")
+            if (root.optString("status") != "ok") throw ApiException(root.optJSONObject("error")?.optString("message") ?: "Upload failed")
+        }
+        _avatarVer.value++
+    }
+    suspend fun deleteAvatar() { call("deleteAvatar"); _avatarVer.value++ }
     fun streamUrl(songId: Long) = url("stream", "id" to "tr_$songId")
     fun downloadUrl(songId: Long) = url("download", "id" to "tr_$songId")
 
@@ -322,7 +354,7 @@ class Api(context: Context, private val prefs: Prefs, cacheDir: java.io.File, pr
     }
     suspend fun starredSongs(): List<Track> = cached("starred", "getStarred2").optJSONObject("starred2")?.optJSONArray("song").objs().map(::track)
     suspend fun randomSongs(n: Int = 100): List<Track> = call("getRandomSongs", "size" to "$n").optJSONObject("randomSongs")?.optJSONArray("song").objs().map(::track)
-    suspend fun playQueueEntries(): List<Track> = call("getPlayQueue").optJSONObject("playQueue")?.optJSONArray("entry").objs().map(::track)
+    suspend fun playQueueEntries(): List<Track> = call("getPlayQueue", "device" to prefs.deviceId).optJSONObject("playQueue")?.optJSONArray("entry").objs().map(::track)
 
     suspend fun star(songId: Long, on: Boolean) { call(if (on) "star" else "unstar", "id" to "tr_$songId") }
     suspend fun starPlaylist(id: Long, on: Boolean) { call(if (on) "star" else "unstar", "id" to "pl_$id"); invalidate(listOf("home")) }

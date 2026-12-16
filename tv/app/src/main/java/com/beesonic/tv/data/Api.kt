@@ -14,10 +14,10 @@ import org.json.JSONObject
 
 /** Who the TV is: a token the server gave it, for the guest or for whoever picked this TV last. Nothing is typed. */
 data class Account(val server: String, val user: String, val token: String) {
-    val guest: Boolean get() = user == GUEST
+    val guest: Boolean get() = user.startsWith(GUEST)
 
     companion object {
-        /** The server's account for a TV nobody has picked: YouTube and radio, no library. */
+        /** The start of the name of the account the server keeps for a TV nobody has picked: its own, for this TV only. */
         const val GUEST = "TV guest"
     }
 }
@@ -64,9 +64,9 @@ fun videoIdOfFile(name: String): String? {
 class ApiException(message: String) : Exception(message)
 
 /** Asks the server for the guest account, which it gives to TVs on its home network. */
-suspend fun guestAccount(server: String): Account = withContext(Dispatchers.IO) {
+suspend fun guestAccount(server: String, device: String, secret: String): Account = withContext(Dispatchers.IO) {
     val http = OkHttpClient.Builder().connectTimeout(8, TimeUnit.SECONDS).build()
-    val request = Request.Builder().url("${server.trimEnd('/')}/tv/guest").header("X-BeeSonic-TV", "1").post(ByteArray(0).toRequestBody()).build()
+    val request = Request.Builder().url("${server.trimEnd('/')}/tv/guest?device=${java.net.URLEncoder.encode(device, "UTF-8")}").header("X-BeeSonic-TV", "1").header("X-BeeSonic-TV-Secret", secret).post(ByteArray(0).toRequestBody()).build()
     http.newCall(request).execute().use { r ->
         if (r.code == 403) throw ApiException("The server does not see this TV on its home network")
         if (!r.isSuccessful) throw ApiException("HTTP ${r.code} from $server. The server may need updating.")
@@ -90,6 +90,10 @@ class Api(@Volatile var account: Account, private val cacheDir: File) {
     }
 
     fun coverUrl(coverId: String, size: Int = 360) = url("getCoverArt", "id" to coverId, "size" to "$size")
+    /** A person's picture; a 404 means none, and the letter is drawn instead. */
+    fun avatarUrl(name: String) = url("getAvatar", "username" to name)
+    /** The first name of the signed-in person ("" when none is set; shown only, edited on the web and the phone). */
+    suspend fun firstName(): String = parse(raw("getUser")).optJSONObject("user")?.optString("firstName").orEmpty()
     fun streamUrl(songId: Long) = url("stream", "id" to "tr_$songId")
 
     private suspend fun raw(method: String, vararg params: Pair<String, String>): String = withContext(Dispatchers.IO) {

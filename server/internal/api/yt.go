@@ -217,7 +217,7 @@ func (s *Server) ytAPI() {
 		s.InitRadioCountry(c.R)
 		sections := s.HomeSections(c.User.ID)
 		// A TV nobody has picked yet has YouTube and radio; the library is for accounts.
-		if c.User.Name == store.GuestName {
+		if store.IsGuest(c.User.Name) {
 			sections = slices.DeleteFunc(sections, func(h HomeSection) bool { return h.Kind != "yt" && h.Kind != "radio" })
 			if !slices.ContainsFunc(sections, func(h HomeSection) bool { return h.Kind == "radio" }) {
 				// No station saved on this server yet: the popular ones, so that radio is there.

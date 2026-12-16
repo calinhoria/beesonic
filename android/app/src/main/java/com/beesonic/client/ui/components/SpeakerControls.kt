@@ -8,7 +8,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.ui.input.key.*
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -33,7 +33,7 @@ import kotlinx.coroutines.launch
 internal fun SpeakerControls(id: String, name: String) {
     var open by remember(id) { mutableStateOf(false) }
     IconButton(onClick = { open = true }) {
-        Icon(Icons.Filled.Tune, "Speaker controls for $name", tint = C.accentLight)
+        Icon(Icons.Filled.Settings, "Speaker controls for $name", tint = C.accentLight)
     }
     if (open) Dialog(onDismissRequest = { open = false }) {
         val application = app()

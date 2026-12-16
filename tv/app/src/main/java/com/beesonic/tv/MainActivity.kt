@@ -48,13 +48,13 @@ import com.beesonic.tv.data.Account
 import com.beesonic.tv.data.Api
 import com.beesonic.tv.data.Card
 import com.beesonic.tv.data.AccountSettings
-import com.beesonic.tv.data.LanServer
 import com.beesonic.tv.data.Section
 import com.beesonic.tv.data.Song
 import com.beesonic.tv.data.TvSettings
 import com.beesonic.tv.data.Weather
 import com.beesonic.tv.data.guestAccount
 import com.beesonic.tv.ui.Accent
+import com.beesonic.tv.ui.Avatar
 import com.beesonic.tv.ui.Bg
 import com.beesonic.tv.ui.CoverBackdrop
 import com.beesonic.tv.ui.IdleAccent
@@ -108,46 +108,61 @@ class MainActivity : ComponentActivity() {
     private val account: Account get() = app.account
     private var deviceName: String get() = app.deviceName
         set(value) { app.deviceName = value }
-    private var city by mutableStateOf("")
-    // Here, not in the screen, because the settings page changes them too.
-    private var videoHeight by mutableStateOf(720)
-    private var fullStart by mutableStateOf(false)
-    /** The MilkDrop visualizer in audio mode, and whether each song starts it over the whole screen. */
-    private var viz by mutableStateOf(false)
-    private var vizFull by mutableStateOf(false)
-    /** Which preset pack the visualizer plays, and whether it shows its frame rate. */
-    private var vizPack by mutableStateOf(PresetPack.CLASSIC)
-    private var vizFps by mutableStateOf(false)
-    private var vizQuality by mutableStateOf(VizQuality.NORMAL)
-    /** The one preset the visualizer keeps to; empty: any of the pack's. */
-    private var vizPreset by mutableStateOf("")
-    private var vizOrder by mutableStateOf(PresetOrder.PACK)
-    private var vizFavorites by mutableStateOf(emptySet<String>())
-    private var vizCycle by mutableStateOf(CYCLE_AUTO)
-    /** The preset the settings page asked for, until it shows, and the one showing. */
-    private var vizAsked by mutableStateOf<String?>(null)
-    private var vizNow = ""
-    private var castOn by mutableStateOf(true)
-    /** Goes up when the home screen's card or the notification asks for the player. */
-    private var showPlayer by mutableStateOf(0)
+    // Kept by the app, not the screen: the settings page changes them with or without one.
+    private val control get() = app.control
+    private var city: String
+        get() = control.city
+        set(value) { control.city = value }
+    private var videoHeight: Int
+        get() = control.videoHeight
+        set(value) { control.videoHeight = value }
+    private var fullStart: Boolean
+        get() = control.fullStart
+        set(value) { control.fullStart = value }
+    private var viz: Boolean
+        get() = control.viz
+        set(value) { control.viz = value }
+    private var vizFull: Boolean
+        get() = control.vizFull
+        set(value) { control.vizFull = value }
+    private var vizPack: PresetPack
+        get() = control.vizPack
+        set(value) { control.vizPack = value }
+    private var vizFps: Boolean
+        get() = control.vizFps
+        set(value) { control.vizFps = value }
+    private var vizQuality: VizQuality
+        get() = control.vizQuality
+        set(value) { control.vizQuality = value }
+    private var vizPreset: String
+        get() = control.vizPreset
+        set(value) { control.vizPreset = value }
+    private var vizOrder: PresetOrder
+        get() = control.vizOrder
+        set(value) { control.vizOrder = value }
+    private var vizFavorites: Set<String>
+        get() = control.vizFavorites
+        set(value) { control.vizFavorites = value }
+    private var vizCycle: Int
+        get() = control.vizCycle
+        set(value) { control.vizCycle = value }
+    private var vizAsked: String?
+        get() = control.vizAsked
+        set(value) { control.vizAsked = value }
+    private var vizNow: String
+        get() = control.vizNow
+        set(value) { control.vizNow = value }
+    private var castOn: Boolean
+        get() = control.castOn
+        set(value) { control.castOn = value }
+    private var showPlayer: Int
+        get() = control.showPlayer
+        set(value) { control.showPlayer = value }
 
     private val client get() = api!!
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        city = prefs.getString("city", "") ?: ""
-        videoHeight = prefs.getInt("videoHeight", 720)
-        fullStart = prefs.getBoolean("fullStart", false)
-        viz = prefs.getBoolean("viz", false)
-        vizFull = prefs.getBoolean("vizFull", false)
-        vizPack = PresetPack.of(prefs.getString("vizPack", null))
-        vizFps = prefs.getBoolean("vizFps", false)
-        vizQuality = VizQuality.of(prefs.getString("vizQuality", null))
-        vizPreset = prefs.getString("vizPreset", "") ?: ""
-        vizOrder = PresetOrder.of(prefs.getString("vizOrder", null))
-        vizFavorites = prefs.getStringSet("vizFavorites", null).orEmpty().toSet()
-        vizCycle = prefs.getInt("vizCycle", CYCLE_AUTO)
-        castOn = app.castEnabled
         if (savedInstanceState == null && intent.getBooleanExtra(EXTRA_PLAYING, false)) showPlayer++
         setContent {
             MaterialTheme(colorScheme = darkColorScheme(primary = IdleAccent, background = Bg)) {
@@ -167,141 +182,6 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /** Moves to a server that answers; null when it does, otherwise why not. */
-    private suspend fun connectTo(server: String): String? {
-        if (server == account.server && app.signedIn) return null
-        val guest = try {
-            guestAccount(server)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            return e.message ?: "Cannot reach $server"
-        }
-        app.use(guest)
-        return null
-    }
-
-    private fun chooseVideoHeight(height: Int) {
-        videoHeight = height
-        com.beesonic.tv.youtube.Youtube.maxHeight = height
-        prefs.edit().putInt("videoHeight", height).apply()
-    }
-
-    private fun chooseFullStart(on: Boolean) {
-        fullStart = on
-        prefs.edit().putBoolean("fullStart", on).apply()
-    }
-
-    private fun chooseViz(on: Boolean) {
-        viz = on
-        prefs.edit().putBoolean("viz", on).apply()
-    }
-
-    private fun chooseVizFull(on: Boolean) {
-        vizFull = on
-        prefs.edit().putBoolean("vizFull", on).apply()
-    }
-
-    private fun chooseVizOrder(order: PresetOrder) {
-        vizOrder = order
-        prefs.edit().putString("vizOrder", order.key).apply()
-    }
-
-    /** The settings page starred or unstarred a preset. */
-    private suspend fun favorite(name: String, on: Boolean) = withContext(Dispatchers.Main) {
-        vizFavorites = if (on) vizFavorites + name else vizFavorites - name
-        prefs.edit().putStringSet("vizFavorites", vizFavorites).apply()
-    }
-
-    /** The settings page asked for a preset now: the visualizer goes on and the player comes up with it. */
-    private suspend fun playPreset(pack: String, name: String) = withContext(Dispatchers.Main) {
-        chooseViz(true)
-        chooseVizPack(PresetPack.of(pack))
-        chooseVizPreset(name)
-        vizAsked = name
-        showPlayer++
-    }
-
-    private fun chooseVizCycle(seconds: Int) {
-        vizCycle = seconds
-        prefs.edit().putInt("vizCycle", seconds).apply()
-    }
-
-    /** The settings page changed what the visualizer plays: at once, without Save. */
-    private suspend fun playlist(wanted: TvSettings) = withContext(Dispatchers.Main) {
-        chooseVizPack(PresetPack.of(wanted.vizPack))
-        chooseVizPreset(wanted.vizPreset)
-        chooseVizOrder(PresetOrder.of(wanted.vizOrder))
-        chooseVizCycle(wanted.vizCycle)
-        chooseVizQuality(VizQuality.of(wanted.vizQuality))
-    }
-
-    private fun chooseVizPreset(name: String) {
-        vizPreset = name
-        prefs.edit().putString("vizPreset", name).apply()
-    }
-
-    private fun chooseVizPack(pack: PresetPack) {
-        // A preset belongs to its pack.
-        if (pack != vizPack) chooseVizPreset("")
-        vizPack = pack
-        prefs.edit().putString("vizPack", pack.key).apply()
-    }
-
-    private fun chooseVizFps(on: Boolean) {
-        vizFps = on
-        prefs.edit().putBoolean("vizFps", on).apply()
-    }
-
-    private fun chooseVizQuality(quality: VizQuality) {
-        vizQuality = quality
-        prefs.edit().putString("vizQuality", quality.key).apply()
-    }
-
-    private fun chooseCast(on: Boolean) {
-        castOn = on
-        app.castEnabled = on
-    }
-
-    /** What the settings page shows. */
-    private fun settings() = TvSettings(
-        deviceName, account.server, city, videoHeight, fullStart, castOn, viz = viz, vizFull = vizFull, vizPack = vizPack.key, vizFps = vizFps, vizQuality = vizQuality.key, vizPreset = vizPreset, vizOrder = vizOrder.key, vizFavorites = vizFavorites, vizNow = vizNow, vizCycle = vizCycle,
-        account = connect.state.value?.takeIf { !account.guest && app.signedIn }?.let {
-            AccountSettings(account.user, it.fade, it.fadeCurve, it.fadeNext, !it.noYoutube, !it.noAutoDownload)
-        },
-    )
-
-    /** From the settings page. */
-    private suspend fun save(wanted: TvSettings): String? = withContext(Dispatchers.Main) {
-        if (wanted.leave) {
-            app.leaveAccount()
-            return@withContext null
-        }
-        val server = serverAddress(wanted.server)
-        deviceName = wanted.name.ifEmpty { app.defaultName() }
-        city = wanted.city
-        prefs.edit().putString("name", deviceName).putString("city", city).apply()
-        chooseVideoHeight(wanted.videoHeight)
-        chooseFullStart(wanted.fullVideo)
-        chooseCast(wanted.cast)
-        chooseViz(wanted.viz)
-        chooseVizFull(wanted.vizFull)
-        chooseVizPack(PresetPack.of(wanted.vizPack))
-        chooseVizFps(wanted.vizFps)
-        chooseVizQuality(VizQuality.of(wanted.vizQuality))
-        chooseVizPreset(wanted.vizPreset)
-        chooseVizOrder(PresetOrder.of(wanted.vizOrder))
-        chooseVizCycle(wanted.vizCycle)
-        wanted.account?.let { a ->
-            connect.command("fade") { put("sec", a.fade); put("mode", a.curve); put("on", a.fadeNext) }
-            connect.command("youtube") { put("on", a.youtube) }
-            connect.command("autodownload") { put("on", a.autoDownload) }
-        }
-        val problem = if (server.isEmpty()) null else connectTo(server)
-        app.connectNow()
-        problem
-    }
-
     /** The remote's play, pause and skip keys work on every screen. */
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         val action: (() -> Unit)? = when (event.keyCode) {
@@ -319,9 +199,15 @@ class MainActivity : ComponentActivity() {
         return true
     }
 
+    override fun onStop() {
+        app.onScreen = false
+        super.onStop()
+    }
+
     // The music goes on, and the TV stays one of the user's devices, when the app leaves the screen.
     override fun onStart() {
         super.onStart()
+        app.onScreen = true
         app.connectNow()
     }
 
@@ -336,28 +222,14 @@ class MainActivity : ComponentActivity() {
         var signingIn by remember { mutableStateOf(false) }
         var loginError by remember { mutableStateOf<String?>(null) }
 
-        // The settings page listens for as long as the app is open.
-        var lan by remember { mutableStateOf<LanServer?>(null) }
-        DisposableEffect(Unit) {
-            val server = LanServer.start(
-                current = ::settings,
-                save = ::save,
-                play = ::playPreset,
-                favorite = ::favorite,
-                playlist = ::playlist,
-                presets = PresetPack.entries.associate { it.key to presetNames(this@MainActivity, it) },
-            )
-            lan = server
-                onDispose { server?.close() }
-        }
-        val setup: @Composable () -> Unit = { SetupHelp(lan?.address) }
+        val setup: @Composable () -> Unit = { SetupHelp(app.lan?.address) }
 
         if (!app.signedIn) {
             SetupScreen(account.server, loginError ?: app.problem, signingIn, setup) { server ->
                 signingIn = true
                 loginError = null
                 scope.launch {
-                    loginError = connectTo(server)
+                    loginError = control.connectTo(server)
                     signingIn = false
                 }
             }
@@ -502,6 +374,12 @@ class MainActivity : ComponentActivity() {
             }
         }
 
+        // The signed-in person's first name, for the greeting and the top bar (guests have none).
+        var firstName by remember { mutableStateOf("") }
+        LaunchedEffect(account.user, connected) {
+            firstName = if (guest || !connected) "" else try { client.firstName() } catch (e: Exception) { "" }
+        }
+
         // What was open belonged to whoever was here before.
         var owner by remember { mutableStateOf(account.user) }
         LaunchedEffect(account.user) {
@@ -592,12 +470,15 @@ class MainActivity : ComponentActivity() {
                 }
                 Spacer(Modifier.weight(1f))
                 (message ?: if (connected) null else "Reconnecting…")?.let { Text(it, color = Color(0xFFFBBF24), fontSize = 13.sp, maxLines = 1) }
-                if (!guest) Text(account.user, color = Color(0xFFA1A1AA), fontSize = 13.sp, maxLines = 1)
+                if (!guest) {
+                    Avatar(client.avatarUrl(account.user), account.user, 30.dp)
+                    Text(firstName.ifEmpty { account.user }, color = Color(0xFFA1A1AA), fontSize = 13.sp, maxLines = 1)
+                }
                 Pill("Settings", icon = Icons.Filled.Settings, active = screen == Screen.Settings) { tab(Screen.Settings) }
             }
             holder.SaveableStateProvider(screen.key) {
                 when (screen) {
-                    Screen.Home -> HomeScreen(home, !guest, youtubeOn, filter, { filter = it }, refreshing, ::refresh, ::open) { section, index ->
+                    Screen.Home -> HomeScreen(home, !guest, youtubeOn, filter, { filter = it }, firstName, refreshing, ::refresh, ::open) { section, index ->
                         val item = section.items[index]
                         if (section.key == "singles") start { player.playYoutubeList(item.title, item.id) }
                         else start { player.play(section.title, section.items.map { Song(it.title, it.subtitle, it.cover, songId = it.id.toLongOrNull() ?: 0) }, index) }
@@ -615,8 +496,8 @@ class MainActivity : ComponentActivity() {
                     Screen.Settings -> SettingsScreen(deviceName, city, account, connected, fade, { connect.command("fade") { put("on", it) } },
                         // A guest's settings would be every unpicked TV's, so it has none.
                         shared?.takeIf { !guest }?.let { !it.noYoutube }, { connect.command("youtube") { put("on", it) } },
-                        videoHeight, ::chooseVideoHeight, fullStart, ::chooseFullStart, castOn, ::chooseCast,
-                        viz, ::chooseViz, vizFull, ::chooseVizFull, vizPack, ::chooseVizPack, vizFps, ::chooseVizFps, vizQuality, ::chooseVizQuality, setup) { app.leaveAccount() }
+                        videoHeight, control::chooseVideoHeight, fullStart, control::chooseFullStart, castOn, control::chooseCast,
+                        viz, control::chooseViz, vizFull, control::chooseVizFull, vizPack, control::chooseVizPack, vizFps, control::chooseVizFps, vizQuality, control::chooseVizQuality, setup) { app.disconnect() }
                     is Screen.Artist -> {
                         LaunchedEffect(screen.key) { try { albums[screen.key] = client.artistAlbums(screen.card.id) } catch (e: Exception) { failure(e) } }
                         PlaylistsScreen(albums[screen.key], ::open)

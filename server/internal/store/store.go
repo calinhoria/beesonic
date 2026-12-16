@@ -47,6 +47,8 @@ CREATE TABLE IF NOT EXISTS users(
   id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE COLLATE NOCASE, password TEXT NOT NULL,
   email TEXT NOT NULL DEFAULT '', is_admin INTEGER NOT NULL DEFAULT 0,
   api_key TEXT NOT NULL UNIQUE, created INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS avatars(
+  user_id INTEGER PRIMARY KEY, img BLOB NOT NULL, ver INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS folders(
   id INTEGER PRIMARY KEY, mf INTEGER NOT NULL, parent_id INTEGER NOT NULL DEFAULT 0,
   path TEXT NOT NULL UNIQUE, name TEXT NOT NULL, seen INTEGER NOT NULL DEFAULT 0);
@@ -166,21 +168,23 @@ func (s *Store) SetSetting(k, v string) error {
 // ---- users ----
 
 type User struct {
-	ID       int64
-	Name     string
-	Password string
-	Email    string
-	Admin    bool
-	APIKey   string
-	Created  int64
+	ID        int64
+	Name      string
+	Password  string
+	Email     string
+	Admin     bool
+	APIKey    string
+	Created   int64
+	FirstName string
+	LastName  string
 }
 
-const userCols = `id,name,password,email,is_admin,api_key,created`
+const userCols = `id,name,password,email,is_admin,api_key,created,first_name,last_name`
 
 func scanUser(r interface{ Scan(...any) error }) (*User, error) {
 	u := &User{}
 	var adm int
-	if err := r.Scan(&u.ID, &u.Name, &u.Password, &u.Email, &adm, &u.APIKey, &u.Created); err != nil {
+	if err := r.Scan(&u.ID, &u.Name, &u.Password, &u.Email, &adm, &u.APIKey, &u.Created, &u.FirstName, &u.LastName); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, ErrNotFound
 		}
@@ -201,7 +205,7 @@ func (s *Store) UserByKey(k string) (*User, error) {
 }
 
 func (s *Store) Users() ([]*User, error) {
-	rows, err := s.DB.Query(`SELECT `+userCols+` FROM users WHERE name<>? ORDER BY name`, GuestName)
+	rows, err := s.DB.Query(`SELECT `+userCols+` FROM users WHERE `+notGuestSQL+` ORDER BY name`, GuestName, GuestName)
 	if err != nil {
 		return nil, err
 	}
@@ -218,6 +222,13 @@ func (s *Store) Users() ([]*User, error) {
 }
 
 func (s *Store) CreateUser(name, pass, email string, admin bool) (*User, error) {
+	if IsGuest(strings.TrimSpace(name)) {
+		return nil, errors.New("that name is kept for TVs")
+	}
+	return s.createUser(name, pass, email, admin)
+}
+
+func (s *Store) createUser(name, pass, email string, admin bool) (*User, error) {
 	name = strings.TrimSpace(name)
 	if name == "" || pass == "" {
 		return nil, errors.New("name and password required")
@@ -275,7 +286,7 @@ func (s *Store) DeleteUser(id int64) error {
 		`DELETE FROM play_queue WHERE user_id=?`, `DELETE FROM bookmarks WHERE user_id=?`,
 		`DELETE FROM shares WHERE user_id=?`, `DELETE FROM users WHERE id=?`,
 		`DELETE FROM yt_cards WHERE section='user:'||?`, `DELETE FROM settings WHERE k='yt_channel:'||?`,
-		`DELETE FROM search_history WHERE user_id=?`,
+		`DELETE FROM search_history WHERE user_id=?`, `DELETE FROM avatars WHERE user_id=?`,
 	} {
 		if _, err := tx.Exec(q, id); err != nil {
 			return err
@@ -290,6 +301,23 @@ func (s *Store) DeleteUser(id int64) error {
 
 func (s *Store) UserCount() int {
 	var n int
-	_ = s.DB.QueryRow(`SELECT COUNT(*) FROM users WHERE name<>?`, GuestName).Scan(&n)
+	_ = s.DB.QueryRow(`SELECT COUNT(*) FROM users WHERE `+notGuestSQL, GuestName, GuestName).Scan(&n)
 	return n
 }
+
+// SetNames sets the first and last name shown for an account (either may be empty).
+func (s *Store) SetNames(id int64, first, last string) error {
+	_, err := s.DB.Exec(`UPDATE users SET first_name=?, last_name=? WHERE id=?`, strings.TrimSpace(first), strings.TrimSpace(last), id)
+	return err
+}
+
+// Display is the name to greet a person with: the first name, else the username.
+func (u *User) Display() string {
+	if u.FirstName != "" {
+		return u.FirstName
+	}
+	return u.Name
+}
+
+// Full is first and last name together, empty when none is set.
+func (u *User) Full() string { return strings.TrimSpace(u.FirstName + " " + u.LastName) }

@@ -181,6 +181,16 @@ func (s *Server) loadTemplates() {
 			}
 			return "?"
 		},
+		// avatar: the person's picture over their letter badge (the picture is dropped again when they have none).
+		"avatar": func(n, cls string) template.HTML {
+			first := "?"
+			for _, r := range n {
+				first = strings.ToUpper(string(r))
+				break
+			}
+			return template.HTML(`<span class="relative grid shrink-0 place-items-center overflow-hidden rounded-full bg-zinc-800 font-semibold text-zinc-300 ` + template.HTMLEscapeString(cls) + `">` + template.HTMLEscapeString(first) +
+				`<img src="/rest/getAvatar?username=` + url.QueryEscape(n) + `" alt="" loading="lazy" data-avatar class="absolute inset-0 size-full object-cover" onerror="this.remove()"></span>`)
+		},
 		"icon": func(n string, c ...string) template.HTML {
 			cls := "i"
 			if len(c) > 0 {
@@ -467,7 +477,17 @@ func (s *Server) tvGuest(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "only for a TV on the home network", http.StatusForbidden)
 		return
 	}
-	g, err := s.st.Guest()
+	device := r.FormValue("device")
+	if device != "" && !store.ValidDevice(device) {
+		http.Error(w, "bad device id", http.StatusBadRequest)
+		return
+	}
+	// A TV that has an id also has a secret; an old one without them gets the account all old TVs share.
+	if device != "" && (r.Header.Get("X-BeeSonic-TV-Secret") == "" || !s.st.ClaimTV(device, r.Header.Get("X-BeeSonic-TV-Secret"))) {
+		http.Error(w, "this device id belongs to another TV", http.StatusForbidden)
+		return
+	}
+	g, err := s.st.Guest(device)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
@@ -487,6 +507,11 @@ func (s *Server) ws(w http.ResponseWriter, r *http.Request) {
 	u, _, err := s.st.UserByTVToken(tok)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusUnauthorized)
+		return
+	}
+	// A TV's own account is for that TV, at home.
+	if store.IsGuest(u.Name) && (!s.hub.AtHome(r) || (u.Name != store.GuestName && u.Name != store.GuestNameFor(r.URL.Query().Get("device")))) {
+		http.Error(w, "this account is for one TV at home", http.StatusForbidden)
 		return
 	}
 	s.hub.Serve(w, r, u)

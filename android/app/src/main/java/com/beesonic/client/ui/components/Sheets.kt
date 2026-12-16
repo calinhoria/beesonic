@@ -20,6 +20,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.filled.Album
+import androidx.compose.material.icons.filled.Tv
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
@@ -111,7 +113,7 @@ fun TrackMenu() {
             SheetRow(if (liked) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder, if (liked) "Remove from Liked" else "Like", if (liked) C.accentLight else C.text) {
                 liked = !liked; scope.launch { runCatching { a.api.star(t.id, liked) } }; ui.menuTrack = null
             }
-            if (inQueue != null) SheetRow(Icons.Filled.Delete, "Remove from queue") { a.connect.removeAt(inQueue); ui.message = "Removed from queue"; ui.menuTrack = null }
+            if (inQueue != null && !a.connect.limitedSession) SheetRow(Icons.Filled.Delete, "Remove from queue") { a.connect.removeAt(inQueue); ui.message = "Removed from queue"; ui.menuTrack = null }
             SheetRow(Icons.Filled.SkipNext, "Play next") { a.connect.addToQueue(listOf(t.id), true); ui.message = "Playing next"; ui.menuTrack = null }
             SheetRow(Icons.Filled.QueueMusic, "Add to queue") { a.connect.addToQueue(listOf(t.id), false); ui.message = "Added to queue"; ui.menuTrack = null }
             SheetRow(Icons.AutoMirrored.Filled.PlaylistAdd, "Add to playlist") { ui.pickerTrack = t; ui.menuTrack = null }
@@ -174,26 +176,59 @@ fun DevicesSheet() {
     val connected by a.connect.connected.collectAsStateWithLifecycle()
     val offline by a.connect.offline.collectAsStateWithLifecycle()
     val localOnly = offline || !connected
+    val joined by a.connect.joined.collectAsStateWithLifecycle()
+    var asking by remember { mutableStateOf<com.beesonic.client.data.Device?>(null) }
+    asking?.let { tv -> TvAsk(tv, st?.playing == true, { asking = null; ui.devices = false }, { asking = null }) }
+    val context = androidx.compose.ui.platform.LocalContext.current
     ModalBottomSheet(onDismissRequest = { ui.devices = false }, containerColor = C.surface) {
         Column(Modifier.navigationBarsPadding().padding(bottom = 16.dp)) {
             Text(if (localOnly) "This device" else "Connect to a device", style = MaterialTheme.typography.titleLarge, color = C.text, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
-            val others = if (localOnly) emptyList() else devices.filter { it.id != a.prefs.deviceId }
+            // Hidden in Settings → Devices, unless it is the one playing.
+            val others = if (localOnly) emptyList() else devices.filter { it.id != a.prefs.deviceId && (!it.hidden || st?.active == it.id) }
             val rows = listOf(a.prefs.deviceId to (a.prefs.deviceName to "phone")) + others.map { it.id to (it.name to it.type) }
             rows.forEach { (id, nt) ->
                 val active = offline || st?.active == id
                 val playingHere = st?.active == id && st?.playing == true
-                Row(Modifier.fillMaxWidth().clickable(enabled = !localOnly) {
-                    a.connect.transfer(id, st?.playing == true)
-                    ui.devices = false
+                val tv = others.firstOrNull { it.id == id && it.shared }
+                // While in a TV's session the list is for leaving it: the server would ignore a move.
+                Row(Modifier.fillMaxWidth().clickable(enabled = !localOnly && joined == null) {
+                    // A TV of the home that is somebody's, or nobody's: ask first, so that nobody is cut off.
+                    if (tv != null && tv.guest && !tv.active) { a.connect.transfer(id, st?.playing == true); ui.devices = false } // free and idle: nobody to ask
+                    else if (tv != null) asking = tv
+                    else { a.connect.transfer(id, st?.playing == true); ui.devices = false }
                 }.padding(horizontal = 20.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(when (nt.second) { "phone" -> Icons.Filled.PhoneAndroid; "speaker" -> Icons.Filled.Speaker; else -> Icons.Filled.Computer }, null, tint = if (active) C.accentLight else C.muted, modifier = Modifier.size(28.dp))
+                    if (tv != null && !tv.guest && tv.host.isNotEmpty()) Avatar(tv.host, 28.dp)
+                    else Icon(when (nt.second) { "phone" -> Icons.Filled.PhoneAndroid; "speaker" -> Icons.Filled.Speaker; "tv" -> Icons.Filled.Tv; else -> Icons.Filled.Computer }, null, tint = if (active) C.accentLight else C.muted, modifier = Modifier.size(28.dp))
                     Spacer(Modifier.width(16.dp))
                     Column(Modifier.weight(1f)) {
                         Text(nt.first, color = if (active) C.accentLight else C.text, style = MaterialTheme.typography.titleMedium)
-                        Text(if (playingHere) "Playing" else if (active) "Active" else if (others.any { it.id == id && it.shared }) "Shared TV" else "Available", color = if (active) C.accentLight else C.muted, style = MaterialTheme.typography.bodySmall)
+                        val kind = if (nt.second == "speaker") "Speaker" else "TV"
+                        Text(if (playingHere) "Playing" else if (active) "Active" else if (tv != null) (if (tv.guest) "$kind · free to join" else (if (tv.active) "$kind · ${tv.host} is listening" else "$kind · ${tv.host}'s, not playing")) else "Available", color = if (active) C.accentLight else C.muted, style = MaterialTheme.typography.bodySmall)
                     }
                     if (playingHere) EqBars()
-                    if (id.startsWith("speaker-linkplay-")) SpeakerControls(id, nt.first)
+                    // A speaker somebody else is listening on is theirs to turn up or down.
+                    if (id.startsWith("speaker-linkplay-") && tv == null) SpeakerControls(id, nt.first)
+                    // A TV's own settings page: only a TV at home has one.
+                    val web = others.firstOrNull { it.id == id }?.web.orEmpty()
+                    if (web.isNotEmpty()) androidx.compose.material3.IconButton({ com.beesonic.client.DevicePageActivity.open(context, nt.first, web) }) { Icon(Icons.Filled.Settings, "${nt.first} settings", tint = C.accentLight) }
+                }
+            }
+            val session by a.connect.session.collectAsStateWithLifecycle()
+            if (joined == null && !localOnly && devices.any { it.id == st?.active && it.type == "tv" }) {
+                // This account's own session is on a TV: others at home may be let in.
+                Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Let others at home join", color = C.text)
+                        Text(if (session.guests.isEmpty()) "Off by default. Turning it off sends everybody out." else "Listening: " + session.guests.joinToString(", "), color = C.muted, style = MaterialTheme.typography.bodySmall)
+                        if (session.guests.isNotEmpty()) Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) { session.guests.take(6).forEach { Avatar(it, 24.dp) } }
+                    }
+                    androidx.compose.material3.Switch(session.allow, { a.connect.setAllowJoin(it) })
+                }
+            }
+            joined?.let { j ->
+                Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("In the session of ${j.name}", color = C.accentLight, modifier = Modifier.weight(1f))
+                    androidx.compose.material3.TextButton({ a.connect.leaveSession(); ui.devices = false }) { Text("Leave session") }
                 }
             }
             Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -205,6 +240,54 @@ fun DevicesSheet() {
             }
         }
     }
+}
+
+/** Spotify's "is listening on" question, for a TV of the home that is not this account's. */
+@Composable
+private fun TvAsk(tv: com.beesonic.client.data.Device, playing: Boolean, done: () -> Unit, close: () -> Unit) {
+    val a = app()
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = close,
+        title = { Row(verticalAlignment = Alignment.CenterVertically) {
+            if (!tv.guest && tv.host.isNotEmpty()) { Avatar(tv.host, 36.dp); Spacer(Modifier.width(12.dp)) }
+            Text(if (tv.guest) "${tv.name} is free" else "${tv.host} is listening on ${tv.name}")
+        } },
+        text = {
+            Text(when {
+                tv.type == "speaker" -> "Ask ${tv.host} to give you ${tv.name}, once. If none of ${tv.host}'s devices is on to answer, it is yours at once."
+                tv.guest -> "Join its session to play and queue together with whoever else is there, or take it over for your own library."
+                tv.join -> "Join the session to play, skip and add songs next to ${tv.host}, or ask ${tv.host} to give you the TV."
+                !tv.active -> "${tv.host} is not playing on ${tv.name} right now, so there is nothing to join. You can ask ${tv.host} to give you the TV, once."
+                else -> "${tv.host} has not opened the session for joining. You can ask ${tv.host} to give you the TV, once."
+            })
+        },
+        confirmButton = {
+            if (tv.guest || tv.join) androidx.compose.material3.Button({ a.connect.joinSession(tv.id); done() }) { Text("Join session") }
+            else androidx.compose.material3.Button({ a.connect.requestTake(tv.id, playing); done() }) { Text("Ask to take over") }
+        },
+        dismissButton = {
+            Row {
+                if (tv.guest) androidx.compose.material3.TextButton({ a.connect.transfer(tv.id, playing); done() }) { Text("Take over ${tv.name}") }
+                else if (tv.join) androidx.compose.material3.TextButton({ a.connect.requestTake(tv.id, playing); done() }) { Text("Ask to take over") }
+                androidx.compose.material3.TextButton(close) { Text("Cancel") }
+            }
+        },
+    )
+}
+
+/** Somebody at home asks for the TV this account has: yes or no. */
+@Composable
+fun TakeOverAsk() {
+    val a = app()
+    val req by a.connect.takeRequest.collectAsStateWithLifecycle()
+    val r = req ?: return
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = { a.connect.answerTake(r.rid, false) },
+        title = { Row(verticalAlignment = Alignment.CenterVertically) { Avatar(r.from, 36.dp); Spacer(Modifier.width(12.dp)); Text("${r.from} would like ${r.tv}") } },
+        text = { Text("Giving it away ends your session on the TV. Music that plays there stops.") },
+        confirmButton = { androidx.compose.material3.Button({ a.connect.answerTake(r.rid, true) }) { Text("Give it") } },
+        dismissButton = { androidx.compose.material3.TextButton({ a.connect.answerTake(r.rid, false) }) { Text("Not now") } },
+    )
 }
 
 /** Edit a saved radio station: name, stream url, logo (url or uploaded image), website; or delete it. */

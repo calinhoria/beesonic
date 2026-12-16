@@ -29,7 +29,8 @@ is open. The TV must be on the same home network as the server.
 
 No password is ever typed on the TV.
 
-- Until someone picks it, the TV plays as a **guest**: YouTube (if the server has it) and radio.
+- Until someone picks it, the TV plays as a **guest**, with an account of its own that works for this TV at home only: YouTube (if the server has it) and radio. Phones can join its session and cast senders play into it. When playback moves back to a phone, or you choose **Disconnect**, the TV returns to this state with the last queue, and anything it plays is its own.
+- Casting to a TV that somebody has picked only adds songs after the current one.
 - Choose the TV in the device list of your phone app or web player. It switches to your library at once and stays
   yours until someone else picks it, or until **Settings → Disconnect**.
 - Anyone on your home network with an account can take it over.

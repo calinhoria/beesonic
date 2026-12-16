@@ -41,6 +41,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.beesonic.client.Hud
 import com.beesonic.client.ui.components.DevicesSheet
+import com.beesonic.client.ui.components.TakeOverAsk
 import com.beesonic.client.ui.components.MiniPlayer
 import com.beesonic.client.ui.components.NowPlaying
 import com.beesonic.client.ui.components.PlaylistPicker
@@ -68,6 +69,8 @@ fun AppRoot(hud: MutableState<Hud?>, ui: UiState) {
     ui.navigate = { route -> nav.navigate(route) { launchSingleTop = true } }
     LaunchedEffect(authFailed) { if (authFailed) { a.prefs.signOut(); nav.navigate("login") { popUpTo(0) } } }
     LaunchedEffect(ui.message) { ui.message?.let { snack.showSnackbar(it); ui.message = null } }
+    val notice by a.connect.notice.collectAsStateWithLifecycle()
+    LaunchedEffect(notice) { notice?.let { ui.message = it; a.connect.noticeShown() } }
 
     val entry by nav.currentBackStackEntryAsState()
     val route = entry?.destination?.route ?: "home"
@@ -127,11 +130,12 @@ fun AppRoot(hud: MutableState<Hud?>, ui: UiState) {
                 NavHost(nav, startDestination = if (a.prefs.loggedIn) "home" else "login",
                     modifier = Modifier.padding(chrome).consumeWindowInsets(PaddingValues(top = chrome.calculateTopPadding()))) {
                     composable("login") { LoginScreen { nav.navigate("home") { popUpTo(0) } } }
-                    composable("offline") { OfflineScreen { nav.navigate("settings") } }
+                    composable("offline") { OfflineScreen { nav.navigate("settings/offline") } }
                     composable("home") { HomeScreen { nav.navigate(it) } }
                     composable("search") { SearchScreen { nav.navigate(it) } }
                     composable("library") { LibraryScreen { nav.navigate(it) } }
                     composable("settings") { SettingsScreen({ nav.popBackStack() }) { nav.navigate("login") { popUpTo(0) } } }
+                    composable("settings/offline") { SettingsScreen({ nav.popBackStack() }, "offline") { nav.navigate("login") { popUpTo(0) } } }
                     composable("album/{id}", listOf(navArgument("id") { type = NavType.LongType })) { AlbumScreen(it.arguments!!.getLong("id"), { r -> nav.navigate(r) }) { nav.popBackStack() } }
                     composable("artist/{id}", listOf(navArgument("id") { type = NavType.LongType })) { ArtistScreen(it.arguments!!.getLong("id"), { r -> nav.navigate(r) }) { nav.popBackStack() } }
                     composable("ytpl/{id}", listOf(navArgument("id") { type = NavType.StringType })) { YtPlaylistScreen(it.arguments!!.getString("id")!!) { nav.popBackStack() } }
@@ -139,7 +143,7 @@ fun AppRoot(hud: MutableState<Hud?>, ui: UiState) {
                 }
             }
             NowPlaying()
-            TrackMenu(); PlaylistPicker(); DevicesSheet(); RadioEditor()
+            TrackMenu(); PlaylistPicker(); DevicesSheet(); TakeOverAsk(); RadioEditor()
             VolumeHud(hud)
         }
     }

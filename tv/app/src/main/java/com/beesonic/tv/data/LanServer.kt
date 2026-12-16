@@ -57,7 +57,7 @@ private val CURVES = listOf("equal_power" to "Equal power", "linear" to "Linear"
 private val HOME_NAME = Regex("(\\d{1,3}(\\.\\d{1,3}){3}|[A-Za-z0-9-]+(\\.local|\\.lan|\\.home)?)(:\\d+)?")
 
 /**
- * The TV's small web server, on the home network only while the app is open: the settings page. Anyone on the network
+ * The TV's small web server, on the home network while the app runs: the settings page. Anyone on the network
  * can use it; other web sites open in their browser cannot.
  */
 class LanServer private constructor(
@@ -78,6 +78,9 @@ class LanServer private constructor(
     private val one = Mutex()
 
     val address = "http://$host:${socket.localPort}"
+
+    /** The TV's address changed (another network, a new lease): the server has to start again. */
+    fun moved() = lanIp() != host
 
     private fun serve() {
         scope.launch {
@@ -136,6 +139,11 @@ class LanServer private constructor(
                 }
                 val wanted = read(form, current())
                 val problem = save(wanted)
+                // The page saves each change by itself, and only needs to hear how it went.
+                if (form["auto"] == "1") {
+                    reply(client, "text/plain", problem ?: "Saved.", if (problem == null) "200 OK" else "400 Bad Request")
+                    return@withLock
+                }
                 // What was just chosen for the account: the server's echo may not be here yet.
                 val shown = if (problem == null) current().let { it.copy(account = if (wanted.leave) it.account else wanted.account ?: it.account) } else wanted
                 reply(client, "text/html", page(shown, problem ?: "Saved.", problem == null))
@@ -274,7 +282,20 @@ ${choice("Quality (finer may move less smoothly)", "vizQuality", s.vizQuality, V
 <small id="said">These apply as you change them.</small>
 ${check("Show the frame rate", "vizFps", s.vizFps)}
 ${accountFields(s.account)}
-<button>Save</button>${s.account?.let { "<button class=\"quiet\" name=\"leave\" value=\"1\">Disconnect ${escape(it.user)} from this TV</button>" }.orEmpty()}</form></body></html>"""
+<p id="autosaid" class="ok" hidden></p>
+${s.account?.let { "<input type=\"hidden\" name=\"leave\" value=\"1\" id=\"leave\" disabled><button type=\"button\" class=\"quiet\" id=\"leaveBtn\" data-user=\"${escape(it.user)}\">Disconnect ${escape(it.user)} from this TV</button>" }.orEmpty()}</form>
+$AUTOSAVE</body></html>"""
+
+    /** Each change saves itself: a box or a list at once, a text field when it is left or Enter is pressed. The
+     *  visualizer's lists have their own (/viz). There is no Save button, so Enter cannot set off Disconnect. */
+    private val AUTOSAVE = """<script>(function(){var f=document.querySelector('form'),said=document.getElementById('autosaid'),t,own=['vizPack','vizOrder','vizCycle','vizQuality'];
+function tell(text,good){said.hidden=false;said.textContent=text;said.className=good?'ok':'bad'}
+function save(){var d=new URLSearchParams(new FormData(f));d.set('auto','1');tell('Saving\u2026',true);
+fetch('/',{method:'POST',body:d}).then(function(r){return r.text().then(function(x){tell(x,r.ok)})},function(){tell('The TV did not answer.',false)})}
+f.addEventListener('change',function(e){var n=e.target.name;if(!n||e.target.id==='find'||own.indexOf(n)>=0)return;clearTimeout(t);t=setTimeout(save,150)});
+f.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target.tagName==='INPUT'&&e.target.id!=='find'){e.preventDefault();e.target.blur()}});
+f.addEventListener('submit',function(e){e.preventDefault()});
+var leave=document.getElementById('leaveBtn');if(leave)leave.onclick=function(){if(!confirm('Disconnect '+leave.dataset.user+' from this TV?'))return;document.getElementById('leave').disabled=false;f.submit()}})()</script>"""
 
     override fun close() {
         scope.cancel()

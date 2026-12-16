@@ -258,6 +258,8 @@ val Sources = listOf(
 @Composable
 fun HomeScreen(
     sections: List<Section>?, library: Boolean, youtube: Boolean, filter: String?, onFilter: (String?) -> Unit,
+    /** The first name to greet; empty for none. */
+    who: String,
     /** The YouTube section being read again, if one is. */
     refreshing: String?, onRefresh: (String) -> Unit,
     onCard: (Card) -> Unit, onSong: (Section, Int) -> Unit,
@@ -275,7 +277,7 @@ fun HomeScreen(
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 36.dp, end = 36.dp, bottom = 48.dp)) {
         item("filters") {
             Row(Modifier.padding(start = 6.dp, bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(greeting, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(end = 14.dp))
+                Text(if (who.isNotEmpty()) "$greeting, $who" else greeting, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(end = 14.dp))
                 Sources.filter { (library || it.first != "lib") && (youtube || it.first != "yt") }.forEach { (key, label, icon) -> Pill(label, icon = icon, active = filter == key) { onFilter(if (filter == key) null else key) } }
             }
         }

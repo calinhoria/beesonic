@@ -2,6 +2,7 @@ package store
 
 import (
 	"database/sql"
+	"log"
 	"path/filepath"
 	"strings"
 	"time"
@@ -14,10 +15,15 @@ func migrate(db *sql.DB) {
 		`ALTER TABLE playlists ADD COLUMN src_mtime INTEGER NOT NULL DEFAULT 0`,
 		`ALTER TABLE playlists ADD COLUMN src_size INTEGER NOT NULL DEFAULT 0`,
 		`ALTER TABLE playlists ADD COLUMN src_miss INTEGER NOT NULL DEFAULT 0`,
+		`ALTER TABLE users ADD COLUMN first_name TEXT NOT NULL DEFAULT ''`,
+		`ALTER TABLE users ADD COLUMN last_name TEXT NOT NULL DEFAULT ''`,
 		`ALTER TABLE radios ADD COLUMN cover TEXT NOT NULL DEFAULT ''`,
 		`CREATE TABLE IF NOT EXISTS radio_live(file TEXT PRIMARY KEY, station TEXT NOT NULL, name TEXT NOT NULL, cover TEXT NOT NULL DEFAULT '', url TEXT NOT NULL)`,
 	} {
-		_, _ = db.Exec(q)
+		// "duplicate column" means it was done before; anything else is worth a line in the log.
+		if _, err := db.Exec(q); err != nil && !strings.Contains(err.Error(), "duplicate column") {
+			log.Printf("migrate: %v", err)
+		}
 	}
 }
 

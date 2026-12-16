@@ -80,6 +80,10 @@ fun HomeScreen(nav: (String) -> Unit) {
     suspend fun reload() { runCatching { sections = a.api.home() } }
     val ver by a.api.changes.collectAsStateWithLifecycle()
     LaunchedEffect(ver, offline) { if (!offline || sections.isEmpty()) reload() }
+    LaunchedEffect(offline) { if (!offline) runCatching { a.api.refreshProfile() } }
+    val avVer by a.api.avatarVer.collectAsStateWithLifecycle()
+    var first by remember(avVer) { mutableStateOf(a.prefs.firstName) }
+    LaunchedEffect(sections) { first = a.prefs.firstName }
     val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
     val greeting = when { hour < 5 -> "Good night"; hour < 12 -> "Good morning"; hour < 18 -> "Good afternoon"; else -> "Good evening" }
 
@@ -112,7 +116,8 @@ fun HomeScreen(nav: (String) -> Unit) {
         LazyColumn(Modifier.fillMaxSize(), state = homeList, contentPadding = PaddingValues(bottom = 24.dp)) {
             item {
                 Row(Modifier.padding(start = 16.dp, end = 4.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(greeting, style = MaterialTheme.typography.headlineMedium, color = C.text, modifier = Modifier.weight(1f))
+                    Text(if (first.isNotBlank()) "$greeting, $first" else greeting, style = MaterialTheme.typography.headlineMedium, color = C.text, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                    com.beesonic.client.ui.components.Avatar(a.prefs.user, 32.dp, Modifier.clickable { nav("settings") })
                     IconButton(onClick = { nav("settings") }) { Icon(Icons.Filled.Settings, "Settings", tint = C.muted) }
                 }
             }

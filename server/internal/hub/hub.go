@@ -75,6 +75,10 @@ type State struct {
 type Prefs struct {
 	NoYoutube      bool `json:"noYoutube"`
 	NoAutoDownload bool `json:"noAutoDownload"`
+	// AllowJoin: other accounts at home may join this account's session, while a TV plays it. Off unless asked for.
+	AllowJoin bool `json:"allowJoin"`
+	// HiddenDevices: devices this account leaves out of its device list (Settings → Devices).
+	HiddenDevices []string `json:"hiddenDevices,omitempty"`
 }
 
 // Prefs returns the account's settings.
@@ -94,6 +98,23 @@ type Device struct {
 	Active bool   `json:"active"`
 	// Shared: a TV offered to everyone at home, signed in as somebody else just now.
 	Shared bool `json:"shared,omitempty"`
+	// Guest: that TV is nobody's, so it can be joined; otherwise Host is whose it is just now.
+	Guest bool `json:"guest,omitempty"`
+	// Join: its session can be joined (it is nobody's, or the owner allows it).
+	Join bool   `json:"join,omitempty"`
+	Host string `json:"host,omitempty"`
+	// Web: the device's own settings page on the home network (a BeeSonic TV's), for devices at home.
+	Web string `json:"web,omitempty"`
+	// Hidden: the account has hidden it from its device list; Settings lists it to show it again.
+	Hidden bool `json:"hidden,omitempty"`
+	// Target: a phone that has been set to accept playback from other devices. A phone is otherwise only its own
+	// remote: other devices neither list it nor can send playback to it.
+	Target bool `json:"-"`
+}
+
+// offeredTo reports whether d is listed for, and may be played on by, the device asking.
+func (d Device) offeredTo(asking string) bool {
+	return d.Type != "phone" || d.Target || d.ID == asking
 }
 
 type NowPlaying struct {
@@ -104,6 +125,8 @@ type NowPlaying struct {
 }
 
 type Hub struct {
+	lan lanChecks
+
 	st    *store.Store
 	mu    sync.Mutex
 	rooms map[int64]*room
@@ -113,6 +136,9 @@ type Hub struct {
 	// HomeHost is the public name of the home's connection, empty when there is none.
 	HomeHost string
 	lookup   func(string) ([]net.IP, error)
+	// hidden: the speakers an admin hid, id → name (see output.go)
+	hidden atomic.Pointer[map[string]string]
+	hideMu sync.Mutex
 }
 
 type room struct {
@@ -126,9 +152,18 @@ type room struct {
 	savedAt  time.Time
 	curSong  int64
 	counted  bool
+	guest    bool        // a TV's own account: nobody's session, so anybody may join it
+	allow    atomic.Bool // AllowJoin, readable without the room's lock
+	// activeDev: the device that plays this room's session, readable without the room's lock; a change is told to
+	// every account, as the TVs on offer say whether they are the one playing.
+	activeDev atomic.Pointer[string]
+	// playing: State.Playing, readable without the room's lock (whether a speaker it plays on is busy).
+	playing atomic.Bool
 }
 
 type conn struct {
+	proof *lanProof
+
 	h      *Hub
 	rm     *room
 	ws     *websocket.Conn
@@ -138,11 +173,16 @@ type conn struct {
 	closed atomic.Bool
 	user   *store.User
 	home   bool // on the home network, so it may see and take the shared TVs
+	// part: this connection has joined the session of a TV that is nobody's (see joinSession). It is in that room,
+	// not its own, and is not one of its devices.
+	part atomic.Bool
+	// host: the room that part is about; cleared when it leaves.
+	host atomic.Pointer[room]
 }
 
 func New(st *store.Store) *Hub {
 	return &Hub{st: st, rooms: map[int64]*room{}, now: map[int64]NowPlaying{}, lookup: net.LookupIP,
-		share: sharing{tvs: map[string]*conn{}, joins: map[string]join{}}}
+		share: sharing{tvs: map[string]*conn{}, outs: map[string]*Output{}, joins: map[string]join{}, asked: map[string]map[int64]bool{}, reqs: map[int64]*takeReq{}}}
 }
 
 func nowMs() int64 { return time.Now().UnixMilli() }
@@ -156,6 +196,9 @@ func (h *Hub) room(uid int64) *room {
 		return r
 	}
 	r := &room{uid: uid, conns: map[*conn]struct{}{}}
+	if u, err := h.st.UserByID(uid); err == nil {
+		r.guest = store.IsGuest(u.Name)
+	}
 	r.s = State{Queue: []int64{}, Volume: 80, Repeat: "off", FadeCurve: "equal_power", TsMs: nowMs()}
 	if q, err := h.st.LoadQueue(uid); err == nil {
 		if songs, err := h.st.SongsByIDs(uid, q.IDs); err == nil {
@@ -190,6 +233,7 @@ func (h *Hub) room(uid int64) *room {
 			}
 			r.s.Fade, r.s.FadeNext, r.s.Endless = ex.Fade, ex.FadeNext, ex.Endless
 			r.s.Prefs = ex.Prefs
+			r.allow.Store(ex.Prefs.AllowJoin)
 			if ex.FadeCurve != "" {
 				r.s.FadeCurve = ex.FadeCurve
 			}
@@ -232,9 +276,78 @@ func (r *room) settle() {
 	r.s.TsMs = n
 }
 
+// participantMay is what a phone that has joined somebody's session can do there.
+// They add one song at a time, play one (which adds it first), and play what is in the queue; they take nothing out
+// and cannot clear, move or replace it.
+var participantMay = map[string]bool{"play": true, "pause": true, "toggle": true, "seek": true, "next": true, "prev": true,
+	"play_index": true, "add_queue": true, "play_one": true, "volume": true}
+
+// sessionMsg says who has joined this session and whether joining is on. r is locked.
+func (r *room) sessionMsg() []byte {
+	names := []string{}
+	for c := range r.conns {
+		if c.part.Load() && c.user != nil && !slices.Contains(names, c.user.Name) {
+			names = append(names, c.user.Name)
+		}
+	}
+	slices.Sort(names)
+	b, _ := json.Marshal(map[string]any{"t": "session", "allow": r.s.AllowJoin, "guests": names})
+	return b
+}
+
+// pushSession tells the session's own devices. r is locked.
+func (h *Hub) pushSession(r *room) {
+	b := r.sessionMsg()
+	for c := range r.conns {
+		if !c.part.Load() {
+			c.send(b)
+		}
+	}
+}
+
+// kickGuests sends everybody who joined this session back to their own. A phone that does not go is cut off. r is
+// locked.
+func (h *Hub) kickGuests(r *room) {
+	end, _ := json.Marshal(map[string]any{"t": "sessionended"})
+	for c := range r.conns {
+		if !c.part.Load() {
+			continue
+		}
+		c.send(end)
+		time.AfterFunc(3*time.Second, func() {
+			if c.host.Load() == r {
+				c.close() // it reconnects into its own session
+			}
+		})
+	}
+}
+
+// hasTV reports whether a TV of its own is in the room, as opposed to only the phones that joined it. r is locked.
+func (r *room) hasTV() bool {
+	for c := range r.conns {
+		if c.dev.Type == "tv" && !c.part.Load() {
+			return true
+		}
+	}
+	return false
+}
+
+// tvPlays reports whether the session plays on one of the room's TVs; joined people control nothing once it moved.
+func (r *room) tvPlays() bool {
+	for c := range r.conns {
+		if c.dev.Type == "tv" && !c.part.Load() && r.s.Active == c.dev.ID {
+			return true
+		}
+	}
+	return false
+}
+
 func (r *room) devices() []Device {
 	out := make([]Device, 0, len(r.conns))
 	for c := range r.conns {
+		if c.part.Load() || (c.dev.Type == "speaker" && c.h != nil && c.h.speakerHidden(c.dev.ID)) {
+			continue
+		}
 		d := c.dev
 		d.Active = d.ID == r.s.Active
 		out = append(out, d)
@@ -283,30 +396,47 @@ func (h *Hub) pushState(r *room) {
 	if r.s.Playing || !strings.HasPrefix(r.s.Active, "speaker-linkplay-") {
 		r.s.SpeakerPreset = ""
 	}
+	if cur := r.s.Active; r.activeDev.Load() == nil || *r.activeDev.Load() != cur {
+		r.activeDev.Store(&cur)
+		go h.pushDevicesAll()
+	} else if r.playing.Load() != r.s.Playing && strings.HasPrefix(cur, "speaker-") {
+		go h.pushDevicesAll() // the speaker turns busy or free for everybody else
+	}
+	r.playing.Store(r.s.Playing)
 	r.s.V++
 	r.dirty = true
-	b, _ := json.Marshal(map[string]any{"t": "state", "s": r.s, "now": nowMs()})
-	r.broadcast(b)
+	r.broadcastState()
 	h.trackNow(r)
 }
 
 func (h *Hub) pushDevices(r *room) {
 	own := r.devices()
 	all := own
-	for _, tv := range h.sharedTVs() {
+	for _, tv := range append(h.sharedTVs(), h.sharedOutputs(r)...) {
 		if !slices.ContainsFunc(own, func(d Device) bool { return d.ID == tv.ID }) {
 			all = append(all, tv)
 		}
 	}
-	// Only devices at home are offered the TVs of other accounts.
-	away, _ := json.Marshal(map[string]any{"t": "devices", "d": own})
-	home, _ := json.Marshal(map[string]any{"t": "devices", "d": all})
-	for c := range r.conns {
-		if c.home {
-			c.send(home)
-		} else {
-			c.send(away)
+	// The account's hidden devices are marked: the picker leaves them out, Settings shows them.
+	if hidden := r.s.Prefs.HiddenDevices; len(hidden) > 0 {
+		mark := func(list []Device) []Device {
+			list = slices.Clone(list)
+			for i := range list {
+				list[i].Hidden = slices.Contains(hidden, list[i].ID)
+			}
+			return list
 		}
+		own, all = mark(own), mark(all)
+	}
+	// Only devices at home are offered the TVs of other accounts, and a phone is only listed for itself.
+	for c := range r.conns {
+		list := own
+		if c.local() {
+			list = all
+		}
+		list = slices.DeleteFunc(slices.Clone(list), func(d Device) bool { return !d.offeredTo(c.dev.ID) })
+		b, _ := json.Marshal(map[string]any{"t": "devices", "d": visibleDevices(list, c)})
+		c.send(b)
 	}
 }
 
@@ -383,6 +513,35 @@ func (h *Hub) Snapshot(uid int64) State {
 	return s
 }
 
+// Session is what a device of the account sees and plays: the state of the session that device has joined, which is
+// the very same object as the host's, so the queue a joined phone lists is the host's; else the account's own. Joining
+// is the device's, not the account's: a caller that names no device (Symfonium, savePlayQueue's readers) gets its own.
+func (h *Hub) Session(uid int64, device string) State {
+	if device == "" {
+		return h.Snapshot(uid)
+	}
+	h.mu.Lock()
+	rooms := make([]*room, 0, len(h.rooms))
+	for _, r := range h.rooms {
+		rooms = append(rooms, r)
+	}
+	h.mu.Unlock()
+	for _, r := range rooms {
+		r.mu.Lock()
+		for c := range r.conns {
+			if c.part.Load() && c.user != nil && c.user.ID == uid && c.dev.ID == device {
+				r.settle()
+				s := r.s
+				s.Queue = slices.Clone(s.Queue)
+				r.mu.Unlock()
+				return s
+			}
+		}
+		r.mu.Unlock()
+	}
+	return h.Snapshot(uid)
+}
+
 // SetQueueREST applies a Subsonic savePlayQueue to the live state and notifies devices.
 func (h *Hub) SetQueueREST(uid int64, ids []int64, current int64, posMs int64, by string) {
 	r := h.room(uid)
@@ -439,16 +598,27 @@ func (h *Hub) flush(r *room, force bool) {
 		return
 	}
 	r.dirty, r.posDirty, r.savedAt = false, false, time.Now()
+	// An account that has been deleted keeps no queue.
+	if _, err := h.st.UserByID(r.uid); err != nil {
+		r.mu.Unlock()
+		return
+	}
 	r.settle()
-	ex, _ := json.Marshal(map[string]any{"shuffle": r.s.Shuffle, "repeat": r.s.Repeat, "volume": r.s.Volume, "src": r.s.Src,
-		"fade": r.s.Fade, "fadeCurve": r.s.FadeCurve, "fadeNext": r.s.FadeNext, "endless": r.s.Endless,
-		"noYoutube": r.s.NoYoutube, "noAutoDownload": r.s.NoAutoDownload})
-	q := &store.PlayQueue{IDs: slices.Clone(r.s.Queue), Current: r.s.Index, Position: r.s.PosMs,
-		Changed: nowMs(), ChangedBy: r.s.By, Extra: string(ex)}
+	q := r.playQueue(r.s.Prefs)
 	r.mu.Unlock()
 	if err := h.st.SaveQueue(r.uid, q); err != nil {
 		log.Printf("hub: save queue: %v", err)
 	}
+}
+
+// playQueue is the state as it is saved. The YouTube settings are the account's own, so a copy for another account
+// says what it wants.
+func (r *room) playQueue(p Prefs) *store.PlayQueue {
+	ex, _ := json.Marshal(map[string]any{"shuffle": r.s.Shuffle, "repeat": r.s.Repeat, "volume": r.s.Volume, "src": r.s.Src,
+		"fade": r.s.Fade, "fadeCurve": r.s.FadeCurve, "fadeNext": r.s.FadeNext, "endless": r.s.Endless,
+		"noYoutube": p.NoYoutube, "noAutoDownload": p.NoAutoDownload, "allowJoin": p.AllowJoin, "hiddenDevices": p.HiddenDevices})
+	return &store.PlayQueue{IDs: slices.Clone(r.s.Queue), Current: r.s.Index, Position: r.s.PosMs,
+		Changed: nowMs(), ChangedBy: r.s.By, Extra: string(ex)}
 }
 
 // ---- websocket endpoint ----
@@ -474,6 +644,8 @@ type msg struct {
 	Q      string  `json:"q"`
 	// Ref is what set_queue plays, when it is one thing: "playlist:12".
 	Ref string `json:"ref"`
+	// Rid is a request to take a TV over, in the answer to it.
+	Rid int64 `json:"rid"`
 }
 
 func clip(s string, n int) string {
@@ -508,9 +680,18 @@ func (h *Hub) Serve(w http.ResponseWriter, req *http.Request, u *store.User) {
 		id = store.RandHex(6)
 	}
 	c := &conn{h: h, ws: ws, out: make(chan []byte, 64), cancel: cancel, user: u, home: h.atHome(req),
-		dev: Device{ID: id, Name: clip(q.Get("name"), 64), Type: clip(q.Get("type"), 16)}}
+		dev: Device{ID: id, Name: clip(q.Get("name"), 64), Type: clip(q.Get("type"), 16), Target: q.Get("target") == "1"}}
+	if !c.home && h.lan.origin != "" && (c.dev.Type == "web" || c.dev.Type == "phone") {
+		c.proof = &lanProof{origin: req.Header.Get("Origin"), secret: store.RandHex(32), user: u.ID}
+	}
 	if c.dev.Name == "" {
 		c.dev.Name = "Browser"
+	}
+	// A BeeSonic TV serves its settings page on the home network, on its own port (see the TV app's LanServer).
+	if c.home && c.dev.Type == "tv" {
+		if ip := h.clientIP(req); ip != nil && (ip.IsPrivate() || ip.IsLinkLocalUnicast()) {
+			c.dev.Web = "http://" + net.JoinHostPort(ip.String(), "8585") + "/"
+		}
 	}
 	r := h.room(u.ID)
 	c.rm = r
@@ -524,12 +705,16 @@ func (h *Hub) Serve(w http.ResponseWriter, req *http.Request, u *store.User) {
 			o.close()
 		}
 	}
+	if len(r.conns) == 0 {
+		h.prune(r)
+	}
 	r.conns[c] = struct{}{}
 	r.settle()
-	shared := c.home && c.dev.Type == "tv" && q.Get("shared") == "1"
+	shared := c.home && c.dev.Type == "tv" && q.Get("shared") == "1" && BearerToken(req) != "" // a TV signs in with its token
 	if shared {
 		h.shareTV(c)
 	}
+	sessionNow := r.sessionMsg()
 	greeting := map[string]any{"t": "hello", "now": nowMs(), "device": id, "user": u.Name}
 	// A TV's token is renewed well before it runs out.
 	if tok := BearerToken(req); tok != "" {
@@ -538,9 +723,10 @@ func (h *Hub) Serve(w http.ResponseWriter, req *http.Request, u *store.User) {
 		}
 	}
 	hello, _ := json.Marshal(greeting)
-	st, _ := json.Marshal(map[string]any{"t": "state", "s": r.s, "now": nowMs()})
+	st := r.stateMessage(c.local())
 	c.send(hello)
 	c.send(st)
+	c.send(sessionNow)
 	if searches != nil {
 		c.send(searches)
 	}
@@ -553,6 +739,9 @@ func (h *Hub) Serve(w http.ResponseWriter, req *http.Request, u *store.User) {
 		h.pushDevicesAll()
 	}
 
+	if c.proof != nil {
+		go c.checkLAN(ctx)
+	}
 	go c.writer(ctx)
 	c.reader(ctx)
 
@@ -560,7 +749,7 @@ func (h *Hub) Serve(w http.ResponseWriter, req *http.Request, u *store.User) {
 	ws.CloseNow()
 	h.nconn.Add(-1)
 	gone := h.unshareTV(c)
-	h.drop(r, c)
+	h.drop(c.rm, c)
 	if gone {
 		h.pushDevicesAll()
 	}
@@ -626,6 +815,8 @@ func (c *conn) reader(ctx context.Context) {
 			continue
 		}
 		switch m.T {
+		case "lan":
+			c.verifyLAN(m.Device)
 		case "ping":
 			b, _ := json.Marshal(map[string]any{"t": "pong", "now": nowMs(), "client": m.Client})
 			c.send(b)
@@ -650,36 +841,132 @@ func (h *Hub) drop(r *room, c *conn) {
 			h.pushState(r)
 		}
 		h.pushDevices(r)
+		if c.part.Load() {
+			h.pushSession(r)
+		}
+		if c.dev.Type == "tv" && !c.part.Load() {
+			// The TV was what they joined: they go back to their own sessions.
+			end, _ := json.Marshal(map[string]any{"t": "sessionended"})
+			for o := range r.conns {
+				if o.part.Load() {
+					o.send(end)
+				}
+			}
+		}
 	}
 	empty := len(r.conns) == 0
 	r.mu.Unlock()
+	// The room stays, as the one place that account's playback lives for as long as the server runs: nobody can be
+	// handed a room that has just been thrown away. Its queue is saved, and a device that joins it later tidies it.
 	if empty {
 		h.flush(r, true)
 		h.mu.Lock()
-		r.mu.Lock()
-		if len(r.conns) == 0 {
-			delete(h.rooms, r.uid)
-			delete(h.now, r.uid)
-		}
-		r.mu.Unlock()
+		delete(h.now, r.uid)
 		h.mu.Unlock()
 	}
+}
+
+// Forget closes the connections of an account that has been deleted, and its room.
+func (h *Hub) Forget(uid int64) {
+	h.mu.Lock()
+	r := h.rooms[uid]
+	delete(h.rooms, uid)
+	delete(h.now, uid)
+	h.mu.Unlock()
+	if r == nil {
+		return
+	}
+	r.mu.Lock()
+	for c := range r.conns {
+		if c.dev.Type != "speaker" { // a speaker is the home's: the next pick takes it out of this room
+			c.close()
+		}
+	}
+	r.mu.Unlock()
+}
+
+// prune takes the songs out of the queue that are no longer in the library, as a room does when it is made. r is
+// locked.
+func (h *Hub) prune(r *room) {
+	if len(r.s.Queue) == 0 {
+		return
+	}
+	songs, err := h.st.SongsByIDs(r.uid, r.s.Queue)
+	if err != nil || len(songs) == len(r.s.Queue) {
+		return
+	}
+	have := make(map[int64]bool, len(songs))
+	for _, s := range songs {
+		have[s.ID] = true
+	}
+	cur := int64(0)
+	if r.s.Index >= 0 && r.s.Index < len(r.s.Queue) {
+		cur = r.s.Queue[r.s.Index]
+	}
+	r.s.Queue = slices.DeleteFunc(slices.Clone(r.s.Queue), func(id int64) bool { return !have[id] })
+	r.s.Index = max(slices.Index(r.s.Queue, cur), 0)
+	r.orig, r.curSong = nil, 0
+	h.loadTrack(r)
 }
 
 // ---- commands ----
 
 func (h *Hub) command(c *conn, m *msg) {
+	if !c.local() {
+		r := c.rm
+		r.mu.Lock()
+		denied := (m.C == "transfer" && r.internal(m.Device)) || (r.internal(r.s.Active) && m.C != "transfer")
+		r.mu.Unlock()
+		if denied {
+			return
+		}
+	}
 	if h.searchCommand(c, m) {
 		return
 	}
-	if m.C == "transfer" && h.invite(c, m.Device, m.Play) {
+	switch m.C {
+	case "transfer":
+		if h.speakerHidden(m.Device) {
+			return
+		}
+		if !c.part.Load() && (h.pickOutput(c, m.Device, m.Play) || h.invite(c, m.Device, m.Play)) {
+			return
+		}
+	case "joinsession":
+		h.joinSession(c, m.Device)
 		return
+	case "leavesession":
+		h.leaveSession(c)
+		return
+	case "requesttake":
+		h.requestTake(c, m.Device, m.Play)
+		return
+	case "takeanswer":
+		h.answerTake(c, m.Rid, m.On != nil && *m.On)
+		return
+	}
+	if c.part.Load() {
+		switch m.C {
+		case "transfer", "release", "youtube", "autodownload", "allowjoin", "hidedevice":
+			return // a guest of somebody's TV leaves the settings and the devices alone
+		}
 	}
 	r := c.rm
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if _, ok := r.conns[c]; !ok {
 		return
+	}
+	// Without the TV there is nothing to play on: the phone is told to leave, and until it does, it changes nothing.
+	if c.part.Load() {
+		// Joining may have been turned off, and with nothing to play on there is nothing to control. In somebody's
+		// session a guest plays, skips, seeks and adds songs; in a TV's own, everything but the settings.
+		if !r.hasTV() || !(r.guest || (r.allow.Load() && r.tvPlays())) || !(r.guest || participantMay[m.C]) {
+			return
+		}
+		if !r.guest && m.C == "add_queue" && len(m.IDs) != 1 {
+			return // not a whole playlist
+		}
 	}
 	r.settle()
 	s := &r.s
@@ -756,6 +1043,28 @@ func (h *Hub) command(c *conn, m *msg) {
 		} else {
 			s.Playing = false
 		}
+	case "play_one":
+		// A song picked in somebody else's session: it is added after the playing one, and plays.
+		if len(m.IDs) != 1 {
+			return
+		}
+		id := m.IDs[0]
+		at := slices.Index(s.Queue, id)
+		if at < 0 {
+			if len(s.Queue) >= maxQueue {
+				return
+			}
+			at = min(s.Index+1, len(s.Queue))
+			if len(s.Queue) == 0 {
+				at = 0
+			}
+			s.Queue = slices.Insert(s.Queue, at, id)
+			if r.orig != nil {
+				r.orig = append(r.orig, id)
+			}
+		}
+		s.Index, s.PosMs, s.Playing = at, 0, true
+		h.claim(r, c)
 	case "add_queue":
 		// a song already in the queue is moved to the new place instead of being added twice;
 		// the playing song stays where it is
@@ -847,6 +1156,27 @@ func (h *Hub) command(c *conn, m *msg) {
 		if m.On != nil {
 			s.Endless = *m.On
 		}
+	case "allowjoin":
+		if m.On != nil && *m.On != s.AllowJoin {
+			s.AllowJoin = *m.On
+			r.allow.Store(s.AllowJoin)
+			if !s.AllowJoin {
+				h.kickGuests(r)
+			}
+			go h.pushDevicesAll() // the TV is offered, or not, for joining
+			h.pushSession(r)
+		}
+	case "hidedevice":
+		id := clip(m.Device, 64)
+		if m.On == nil || id == "" {
+			return
+		}
+		list := slices.DeleteFunc(slices.Clone(s.HiddenDevices), func(d string) bool { return d == id })
+		if *m.On && len(list) < 100 {
+			list = append(list, id)
+		}
+		s.HiddenDevices = list
+		h.pushDevices(r)
 	case "youtube":
 		if m.On != nil {
 			s.NoYoutube = !*m.On
@@ -879,9 +1209,27 @@ func (h *Hub) command(c *conn, m *msg) {
 		if m.Mode == "off" || m.Mode == "all" || m.Mode == "one" {
 			s.Repeat = m.Mode
 		}
+	case "release":
+		// A TV lets go of the account it was picked by.
+		if c.dev.Type != "tv" || !h.release(r, c) {
+			return
+		}
+		// The music goes on if it plays on another device.
+		if s.Active == c.dev.ID {
+			s.Playing = false
+			s.Active = ""
+		}
 	case "transfer":
 		for o := range r.conns {
-			if o.dev.ID == m.Device {
+			if o.dev.ID == m.Device && o.dev.offeredTo(c.dev.ID) {
+				if prev := s.Active; prev != "" && prev != m.Device {
+					// Playback leaves a TV: the TV goes back to being nobody's.
+					for tv := range r.conns {
+						if tv.dev.ID == prev && tv.dev.Type == "tv" {
+							h.release(r, tv)
+						}
+					}
+				}
 				s.Active = m.Device
 				if m.Play != nil {
 					s.Playing = *m.Play && len(s.Queue) > 0
@@ -904,6 +1252,18 @@ func (h *Hub) command(c *conn, m *msg) {
 
 // claim makes the sender the active device when nobody is (or the active one is gone).
 func (h *Hub) claim(r *room, c *conn) {
+	if c.part.Load() {
+		// A joined phone does not play itself: the TV whose session this is does.
+		c = nil
+		for o := range r.conns {
+			if o.dev.Type == "tv" && !o.part.Load() {
+				c = o
+			}
+		}
+		if c == nil {
+			return
+		}
+	}
 	if r.s.Active != "" {
 		for o := range r.conns {
 			if o.dev.ID == r.s.Active {
@@ -1073,7 +1433,11 @@ func (h *Hub) searchesMsg(uid int64) []byte {
 // and sends the new list to all its devices. It reports whether m was one of these commands.
 func (h *Hub) searchCommand(c *conn, m *msg) bool {
 	var err error
+	// A phone that has joined a TV keeps its own searches: they are its account's, not the TV's.
 	uid := c.rm.uid
+	if c.part.Load() && c.user != nil {
+		uid = c.user.ID
+	}
 	switch m.C {
 	case "search":
 		err = h.st.AddSearch(uid, m.Q)
@@ -1088,10 +1452,17 @@ func (h *Hub) searchCommand(c *conn, m *msg) bool {
 		log.Printf("hub: %s: %v", m.C, err)
 	}
 	if b := h.searchesMsg(uid); b != nil {
-		r := c.rm
-		r.mu.Lock()
-		r.broadcast(b)
-		r.mu.Unlock()
+		h.mu.Lock()
+		r := h.rooms[uid]
+		h.mu.Unlock()
+		if r != nil {
+			r.mu.Lock()
+			r.broadcast(b)
+			r.mu.Unlock()
+		}
+		if c.part.Load() {
+			c.send(b) // its own room is not the one it is in
+		}
 	}
 	return true
 }

@@ -12,6 +12,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
 	"os/exec"
 	"path"
 	"path/filepath"
@@ -67,6 +68,8 @@ type Ctx struct {
 	W    http.ResponseWriter
 	R    *http.Request
 	User *store.User
+	// tag, when set, goes in front of an MP3 stream instead of the file's own (a speaker's stream, see id3tag.go).
+	tag []byte
 }
 
 type apiErr struct {
@@ -99,6 +102,8 @@ func New(st *store.Store, h *hub.Hub, sc *scanner.Scanner, roots []string, cache
 	s.registerCatalog()
 	st.OnCatalogChange = func() { s.catalog.dirty.Store(true) }
 	s.registerMedia()
+	s.reg("castTicket", s.castTicket)
+	s.reg("castStream", s.castStream)
 	s.registerUserData()
 	s.ytAPI()
 	s.radioAPI()
@@ -189,7 +194,11 @@ func ts(unix int64) string {
 
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	name := strings.TrimSuffix(path.Base(r.URL.Path), ".view")
-	r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
+	limit := int64(1 << 20)
+	if name == "setAvatar" || name == "radioLogo" {
+		limit = 17 << 20 // a picture upload
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, limit)
 	_ = r.ParseForm()
 	c := &Ctx{S: s, W: w, R: r}
 	resp := &Response{Xmlns: "http://subsonic.org/restapi", Status: "ok", Version: apiVersion,
@@ -200,11 +209,13 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case !ok:
 		err = &apiErr{70, "Unknown endpoint: " + name}
+	case name == "castStream":
+		// The handler verifies a scoped ticket instead of account credentials.
 	case name == "getOpenSubsonicExtensions":
 		// public per spec
 	default:
 		c.User, err = s.authenticate(c, name)
-		if err == nil && c.User.Name == store.GuestName && !guestMay[name] {
+		if err == nil && store.IsGuest(c.User.Name) && !guestMay[name] {
 			err = &apiErr{50, "A TV nobody has picked has YouTube and radio only"}
 		}
 		if err == nil && ytUses[name] && s.prefs(c.User.ID).NoYoutube {
@@ -268,8 +279,23 @@ var guestMay = map[string]bool{"ping": true, "getOpenSubsonicExtensions": true, 
 	"getSong": true, "getPlayQueue": true, "ytSearch": true, "ytPlaylist": true, "ytQueue": true, "ytRefreshSection": true,
 	"radioPopular": true, "radioSearch": true, "radioPlay": true, "radioAddStation": true}
 
-var cookieOK = map[string]bool{"ytSearch": true, "ytPlaylist": true, "ytPlay": true, "ytQueue": true, "ytAddPlaylist": true, "ytStatus": true, "ytDownload": true, "ytDownloads": true, "ytDownloadTracks": true, "ytDownloadCtl": true, "ytStream": true, "ytRefreshSection": true, "getHome": true, "getRadioCountry": true, "setRadioCountry": true, "radioPlay": true, "radioSearch": true, "radioPopular": true, "radioInfo": true, "radioAdd": true, "radioAddStation": true, "radioGet": true, "radioSave": true, "radioDelete": true, "radioLogo": true, "stream": true, "download": true, "getCoverArt": true, "getAvatar": true,
+var cookieOK = map[string]bool{"ytSearch": true, "ytPlaylist": true, "ytPlay": true, "ytQueue": true, "ytAddPlaylist": true, "ytStatus": true, "ytDownload": true, "ytDownloads": true, "ytDownloadTracks": true, "ytDownloadCtl": true, "ytStream": true, "ytRefreshSection": true, "getHome": true, "getRadioCountry": true, "setRadioCountry": true, "radioPlay": true, "radioSearch": true, "radioPopular": true, "radioInfo": true, "radioAdd": true, "radioAddStation": true, "radioGet": true, "radioSave": true, "radioDelete": true, "radioLogo": true, "stream": true, "download": true, "getCoverArt": true, "getAvatar": true, "setAvatar": true, "setProfile": true, "deleteAvatar": true,
 	"getLyrics": true, "getLyricsBySongId": true}
+
+// cookieWrite are the cookie calls that change an account. The cookie is SameSite=Lax, which a link from another site
+// still carries, so these take the cookie only on a POST that the server's own page sent.
+var cookieWrite = map[string]bool{"setAvatar": true, "setProfile": true, "deleteAvatar": true}
+
+func sameOriginPost(r *http.Request) bool {
+	if r.Method != http.MethodPost {
+		return false
+	}
+	if site := r.Header.Get("Sec-Fetch-Site"); site != "" {
+		return site == "same-origin"
+	}
+	o, err := url.Parse(r.Header.Get("Origin"))
+	return err == nil && o.Host != "" && o.Host == r.Host
+}
 
 func (s *Server) authenticate(c *Ctx, name string) (*store.User, error) {
 	f := c.R.Form
@@ -291,7 +317,7 @@ func (s *Server) authenticate(c *Ctx, name string) (*store.User, error) {
 		}
 		return usr, nil
 	case u == "":
-		if cookieOK[name] && s.CookieAuth != nil {
+		if cookieOK[name] && s.CookieAuth != nil && (!cookieWrite[name] || sameOriginPost(c.R)) {
 			if usr := s.CookieAuth(c.R); usr != nil {
 				return usr, nil
 			}

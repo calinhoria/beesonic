@@ -51,6 +51,20 @@ func (s *Server) pageRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /ui/apikey", s.auth(s.apiKey))
 	mux.HandleFunc("POST /ui/users", s.adminOnly(s.userCreate))
 	mux.HandleFunc("DELETE /ui/users/{id}", s.adminOnly(s.userDelete))
+	mux.HandleFunc("POST /ui/speakers/{id}", s.adminOnly(func(w http.ResponseWriter, r *http.Request, u *store.User) {
+		if err := s.hub.HideSpeaker(r.PathValue("id"), r.FormValue("hide") == "1"); err != nil {
+			http.Error(w, err.Error(), 400)
+			return
+		}
+		w.Header().Set("HX-Refresh", "true")
+	}))
+	mux.HandleFunc("DELETE /ui/tvs/{device}", s.adminOnly(func(w http.ResponseWriter, r *http.Request, u *store.User) {
+		if err := s.st.ForgetTV(r.PathValue("device")); err != nil {
+			http.Error(w, err.Error(), 500)
+			return
+		}
+		w.Header().Set("HX-Refresh", "true")
+	}))
 }
 
 func (s *Server) pg(u *store.User, nav, title string, data any) *Page {
@@ -463,7 +477,7 @@ func (s *Server) star(w http.ResponseWriter, r *http.Request, u *store.User) {
 // ---- queue ----
 
 func (s *Server) queue(w http.ResponseWriter, r *http.Request, u *store.User) {
-	st := s.hub.Snapshot(u.ID)
+	st := s.hub.Session(u.ID, r.FormValue("device"))
 	songs, _ := s.st.SongsByIDs(u.ID, st.Queue)
 	// SongsByIDs skips missing/duplicated ids poorly for duplicates; rebuild in queue order.
 	by := make(map[int64]*store.Song, len(songs))
@@ -495,6 +509,8 @@ func (s *Server) settings(w http.ResponseWriter, r *http.Request, u *store.User)
 	data["YT"], data["YTChannel"] = s.api.YTEnabled(), s.api.YTChannel(u.ID)
 	if u.Admin {
 		data["Users"], _ = s.st.Users()
+		data["TVs"] = s.st.TVClaims()
+		data["Speakers"] = s.hub.Speakers()
 	}
 	s.render(w, r, "settings", s.pg(u, "settings", "Settings", data))
 }
@@ -581,6 +597,7 @@ func (s *Server) userDelete(w http.ResponseWriter, r *http.Request, u *store.Use
 		http.Error(w, err.Error(), 500)
 		return
 	}
+	s.hub.Forget(id)
 	w.Header().Set("HX-Refresh", "true")
 }
 

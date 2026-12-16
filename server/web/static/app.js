@@ -10,6 +10,8 @@
   let audio = $('#audio'), spare = new Audio();
   spare.preload = 'auto';
   const devId = sessionStorage.getItem('cbDev') || (() => { const v = Math.random().toString(36).slice(2, 10); sessionStorage.setItem('cbDev', v); return v; })();
+  // The queue panel lists the session this tab has joined, if it has: the server tells by the device.
+  document.addEventListener('htmx:configRequest', (e) => { if (/\/ui\/queue$/.test(e.detail.path)) e.detail.parameters.device = devId; });
   const fmt = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
 
   function deviceName() {
@@ -58,8 +60,20 @@
     ws.onerror = () => ws.close();
   }
 
+  // Verify LAN reachability even when this tab uses the public HTTPS address.
+  // Never send cookies or follow redirects to the private endpoint.
+  async function checkLAN(url, socket) {
+    try {
+      const response = await fetch(url, { targetAddressSpace: 'local', credentials: 'omit',
+        redirect: 'error', referrerPolicy: 'no-referrer', cache: 'no-store', signal: AbortSignal.timeout(30000) });
+      const proof = response.ok && await response.text();
+      if (socket === ws && /^[0-9a-f]{64}$/.test(proof)) send({ t: 'lan', device: proof });
+    } catch { /* Away from home or local network access denied. */ }
+  }
+
   function handle(m) {
     switch (m.t) {
+      case 'lan': checkLAN(m.url, ws); break;
       case 'hello': offset = m.now - Date.now(); break;
       case 'pong': { const rtt = Date.now() - m.client; if (rtt < bestRtt) { bestRtt = rtt; offset = m.now + rtt / 2 - Date.now(); } break; }
       case 'state': applyState(m.s); break;
@@ -69,6 +83,8 @@
       case 'dl': dlChanged(); break;
       case 'ytadd': ytAddEvent(m); break;
       case 'searches': searchesChanged(); break;
+      case 'takeover': send({ t: 'cmd', c: 'takeanswer', rid: m.rid, on: confirm(`${m.from} asks for ${m.tv}. Give it?`) }); break;
+      case 'takeresult': toast(m.ok ? `${m.tv} is yours` : m.why === 'asked' ? `You have asked for ${m.tv} already` : m.why === 'away' ? `Nobody is on to answer for ${m.tv}` : m.why === 'timeout' ? `No answer about ${m.tv}` : m.why === 'gone' ? `${m.tv} has changed hands` : `${m.tv} was not given`); break;
     }
   }
 
@@ -364,17 +380,47 @@
     $('#pl-devices-btn').classList.toggle('on', !!(st && st.active && st.active !== devId));
   }
 
+  // Settings → Devices: every device of the list, hidden ones too, with a switch to show or hide it and, for a TV,
+  // its own settings page (a plain-HTTP page on the home network, so a tab of its own: an HTTPS page cannot frame it).
+  function renderSettingsDevices() {
+    const ul = $('#set-devices'); if (!ul) return;
+    ul.replaceChildren();
+    const others = devices.filter((d) => d.id !== devId);
+    if (!others.length) { const li = document.createElement('li'); li.className = 'py-2 text-sm text-zinc-500'; li.textContent = 'No other devices are on just now.'; ul.appendChild(li); return; }
+    for (const d of others) {
+      const li = document.createElement('li'); li.className = 'flex items-center gap-3 py-2.5';
+      const kind = d.type === 'tv' ? 'TV' : d.type === 'speaker' ? 'Speaker' : d.type === 'phone' || d.type === 'android' ? 'Phone' : 'Browser';
+      li.innerHTML = `<svg class="i size-5 shrink-0 text-zinc-400" aria-hidden="true"><use href="#i-${d.type === 'phone' || d.type === 'android' ? 'phone' : 'devices'}"/></svg><span class="min-w-0 flex-1"><span class="block truncate text-sm"></span><span class="block text-xs text-zinc-500"></span></span>`;
+      $('span span', li).textContent = d.name;
+      $('span span + span', li).textContent = kind + (d.hidden ? ' · hidden' : '');
+      if (d.web) {
+        const g = document.createElement('a'); g.href = d.web; g.target = '_blank'; g.rel = 'noopener';
+        g.className = 'rounded-md p-2 text-zinc-400 hover:bg-white/5 hover:text-zinc-100'; g.title = `${d.name} settings`; g.setAttribute('aria-label', g.title);
+        g.innerHTML = '<svg class="i size-4" aria-hidden="true"><use href="#i-settings"/></svg>';
+        li.appendChild(g);
+      }
+      const sw = document.createElement('label'); sw.className = 'flex items-center gap-2 text-xs text-zinc-400';
+      sw.innerHTML = '<input type="checkbox" class="accent-violet-500">Show';
+      const box = $('input', sw); box.checked = !d.hidden;
+      box.onchange = () => cmd('hidedevice', { device: d.id, on: !box.checked });
+      li.appendChild(sw); ul.appendChild(li);
+    }
+  }
+  document.body.addEventListener('htmx:afterSettle', () => renderSettingsDevices());
+
   function renderDevices() {
+    renderSettingsDevices();
     const box = $('#pl-devices'); if (!box) return;
     box.replaceChildren();
     const h = document.createElement('div'); h.className = 'px-3 pb-1 pt-2 text-xs font-medium uppercase tracking-wider text-zinc-500'; h.textContent = 'Play on'; box.appendChild(h);
     for (const d of devices) {
+      if (d.hidden && !(st && st.active === d.id)) continue; // hidden in Settings → Devices, unless it plays now
       const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'menuitem');
       const active = st && st.active === d.id;
       b.className = 'flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm transition-colors hover:bg-white/5 ' + (active ? 'text-violet-300' : 'text-zinc-200');
       b.innerHTML = `<svg class="i size-5 shrink-0" aria-hidden="true"><use href="#i-${d.type === 'phone' ? 'phone' : 'devices'}"/></svg><span class="min-w-0 flex-1"><span class="block truncate"></span><span class="block text-xs text-zinc-500"></span></span>`;
       $('span span', b).textContent = d.name + (d.id === devId ? ' (this device)' : '');
-      $('span span + span', b).textContent = active ? (st.playing ? 'Playing' : 'Active') : d.shared ? 'Shared TV' : 'Available';
+      $('span span + span', b).textContent = active ? (st.playing ? 'Playing' : 'Active') : d.shared ? (d.type === 'speaker' ? `${d.host} is listening · ask` : 'Shared TV') : 'Available';
       b.onclick = () => { cmd('transfer', { device: d.id, play: !!(st && st.playing) }); box.classList.add('hidden'); };
       box.appendChild(b);
     }
@@ -898,4 +944,31 @@
         if (location.pathname.replace(B, '') === '/' && window.htmx) htmx.ajax('GET', B + '/', { target: '#main', select: '#main', swap: 'outerHTML' }); } catch (e2) { toast(e2.message); }
     });
   }
+})();
+
+// Profile: picture and names, on the Settings page (the page is swapped in, so the listeners sit on the document).
+(function () {
+  const $ = (q) => document.querySelector(q);
+  async function call(method, params, body) {
+    const q = new URLSearchParams(Object.assign({ f: 'json', v: '1.16.1', c: 'beesonic-web' }, params || {}));
+    const r = await fetch((document.documentElement.dataset.base || '') + '/rest/' + method + '?' + q, { method: 'POST', body: body || null, credentials: 'same-origin' });
+    const j = (await r.json())['subsonic-response'];
+    if (j.status !== 'ok') throw new Error(j.error && j.error.message || 'Request failed');
+  }
+  const say = (t) => { const n = $('#pf-notice'); if (n) n.textContent = t; };
+  document.addEventListener('change', async (e) => {
+    if (!e.target || e.target.id !== 'pf-file' || !e.target.files[0]) return;
+    const fd = new FormData(); fd.append('file', e.target.files[0]); e.target.value = '';
+    try { await call('setAvatar', {}, fd); say('Picture saved.'); location.reload(); } catch (err) { say(err.message); }
+  });
+  document.addEventListener('click', async (e) => {
+    if (!e.target.closest || !e.target.closest('#pf-remove')) return;
+    try { await call('deleteAvatar'); say('Picture removed.'); location.reload(); } catch (err) { say(err.message); }
+  });
+  document.addEventListener('submit', async (e) => {
+    if (!e.target || e.target.id !== 'pf-form') return;
+    e.preventDefault();
+    const f = new FormData(e.target);
+    try { await call('setProfile', { firstName: f.get('firstName'), lastName: f.get('lastName') }); say('Saved.'); } catch (err) { say(err.message); }
+  });
 })();

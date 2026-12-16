@@ -1,6 +1,7 @@
 package speaker
 
 import (
+	"beesonic/internal/api"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -44,12 +45,12 @@ func (l *linkPlay) command(cmd string) error {
 	_, err := l.request("setPlayerCmd:" + cmd)
 	return err
 }
-func (l *linkPlay) load(url, mime, title, artist string, pos int64) error {
+func (l *linkPlay) load(t api.OutputTrack, pos int64) error {
 	l.preset = 0
 	l.started = false
 	l.last = 0
 	l.pending = pos
-	return l.command("play:" + url)
+	return l.command("play:" + t.URL)
 }
 func (l *linkPlay) control(cmd string, n int64) error {
 	switch cmd {

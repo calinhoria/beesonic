@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- Settings → Devices on the web and phone: show or hide each device in your device list. BeeSonic TVs and LinkPlay speakers have a gear that opens their settings (a TV's page on the home network).
+- Phone: Settings is split into sections, each on its own page.
+- TV: the settings page saves as you change it, and is served while the app runs in the background.
+- TV: a song played on the TV from another device brings the app to the screen (Android 10 and later need "display over other apps" allowed).
+- Speakers: any UPnP/DLNA media renderer on the home network (a Hisense VIDAA TV, other smart TVs) is found and played on like the LinkPlay and Cast speakers, shared with every account at home. A TV shows the title, artist and cover (MP3s sent to speakers carry a small tag with a square cover); changing songs no longer flashes the TV's last input.
+- Speakers (LinkPlay, Google Cast) are the home's, not one account's: every account at home sees them and plays on them. A free speaker is taken by a pick; one somebody is listening on is asked for, and taken at once when none of their devices is on to answer. The physical keys play the library of whoever saved them. Settings → TVs lets an admin free a TV's device id.
+- A phone is no longer offered as a play target by the web, the TV or other phones (Settings → "Let other devices play on this phone" turns it back on).
+- Each TV has its own guest account, for that TV at home only. When playback moves off a TV that was picked (to your phone, say), the TV goes back to its own account with the queue it had, and plays on by itself from there. Disconnect on the TV does the same.
+- Joining: a TV nobody has picked can be joined from the phone's device list, or taken. An account's session on a TV can be joined by others at home only if its owner turns on "Let others at home join my session" (off by default); they can play, pause, skip, seek and add songs, and turning it off sends everybody out. A TV that is somebody's is no longer taken by a pick: ask its owner, who answers yes or no, and an account asks once per session. Disconnect on the TV frees it.
+- The server keeps one playback room for each account for as long as it runs, so devices that connect and leave at the same moment can no longer end up in separate rooms.
+- Cast: a full playlist push replaces the queue only on a TV nobody has picked. On somebody's account a cast adds songs after the current one.
 - Per-account settings: turn YouTube off, or play YouTube songs without saving them to the library.
 - TV: an option to show each song in full-screen video when it starts.
 - Phone: crossfade on/off, length and curve in Settings.

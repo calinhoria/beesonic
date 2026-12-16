@@ -63,6 +63,33 @@ class ConnectClient(private val prefs: Prefs, private val api: Api) {
     private val _authFailed = MutableStateFlow(false)
     val state: StateFlow<PState?> = _state
     val devices: StateFlow<List<Device>> = _devices
+
+    /** The TV whose own session this phone has joined: what is shown and controlled is that TV's, not this phone's. */
+    private val _joined = MutableStateFlow<Device?>(null)
+    val joined: StateFlow<Device?> = _joined
+    fun joinSession(id: String) = cmd("joinsession") { put("device", id) }
+
+    /** Somebody at home who asks to take over a TV that this account has. */
+    data class TakeRequest(val rid: Long, val from: String, val tv: String)
+    private val _takeRequest = MutableStateFlow<TakeRequest?>(null)
+    val takeRequest: StateFlow<TakeRequest?> = _takeRequest
+    fun answerTake(rid: Long, ok: Boolean) { _takeRequest.value = null; cmd("takeanswer") { put("rid", rid); put("on", ok) } }
+    /** Asks the account that has a TV for it. The server lets an account ask once in a session. */
+    fun requestTake(id: String, play: Boolean) = cmd("requesttake") { put("device", id); put("play", play) }
+
+    /** Who joined this phone's session on a TV, and whether joining is on. */
+    data class Session(val allow: Boolean = false, val guests: List<String> = emptyList())
+    private val _session = MutableStateFlow(Session())
+    val session: StateFlow<Session> = _session
+    fun setAllowJoin(on: Boolean) = cmd("allowjoin") { put("on", on) }
+    /** Hides a device from this account's device list, or shows it again (kept by the server for every device). */
+    fun hideDevice(id: String, hide: Boolean) = cmd("hidedevice") { put("device", id); put("on", hide) }
+
+    /** Short things to tell the person: the answer to a request. */
+    private val _notice = MutableStateFlow<String?>(null)
+    val notice: StateFlow<String?> = _notice
+    fun noticeShown() { _notice.value = null }
+    fun leaveSession() = cmd("leavesession")
     val connected: StateFlow<Boolean> = _connected
     val authFailed: StateFlow<Boolean> = _authFailed
 
@@ -97,11 +124,14 @@ class ConnectClient(private val prefs: Prefs, private val api: Api) {
         loop = scope.launch { runLoop() }
     }
 
+    /** Reconnects now, for a setting the server learns of when the socket opens. */
+    fun reconnect() { ws?.close(1000, "settings") }
+
     @Synchronized
     fun stop() {
         running = false
         loop?.cancel(); ws?.close(1000, "bye"); ws = null
-        _connected.value = false; _state.value = null; _devices.value = emptyList()
+        _connected.value = false; _state.value = null; _devices.value = emptyList(); _joined.value = null; _takeRequest.value = null; _session.value = Session()
         api.useLocalAddress(null)
         _ytSong.value = emptyMap()
         automaticOffline = false
@@ -131,7 +161,7 @@ class ConnectClient(private val prefs: Prefs, private val api: Api) {
                 val closed = CompletableDeferred<Unit>()
                 val url = address.toHttpUrl().newBuilder().addPathSegment("ws")
                     .addQueryParameter("device", prefs.deviceId).addQueryParameter("name", prefs.deviceName)
-                    .addQueryParameter("type", "phone").build()
+                    .addQueryParameter("type", "phone").apply { if (prefs.allowAsTarget) addQueryParameter("target", "1") }.build()
                 socket = api.http.newWebSocket(Request.Builder().url(url).build(), object : WebSocketListener() {
                     override fun onOpen(webSocket: WebSocket, response: Response) {
                         if (ws !== webSocket) return
@@ -168,6 +198,8 @@ class ConnectClient(private val prefs: Prefs, private val api: Api) {
                 socket?.cancel()
             }
             _connected.value = false
+            _joined.value = null // a new connection starts in this phone's own session
+            _takeRequest.value = null; _session.value = Session()
             // A download can finish while the socket is down, so its last progress is no longer live.
             _ytSong.value = emptyMap()
             if (!running) break
@@ -177,9 +209,33 @@ class ConnectClient(private val prefs: Prefs, private val api: Api) {
         }
     }
 
+    private fun verifyLocalNetwork(address: String) {
+        val socket = ws ?: return
+        val url = runCatching { address.toHttpUrl() }.getOrNull() ?: return
+        if (!url.encodedPath.matches(Regex("/lan-check/[a-f0-9]{40}")) ||
+            com.beesonic.client.data.LocalServer.normalize(address) == null) return
+        scope.launch(Dispatchers.IO) {
+            runCatching {
+                val client = api.http.newBuilder().cookieJar(okhttp3.CookieJar.NO_COOKIES)
+                    .followRedirects(false).callTimeout(5, java.util.concurrent.TimeUnit.SECONDS).build()
+                client.newCall(Request.Builder().url(url).build()).execute().use { r ->
+                    val proof = r.peekBody(65).string()
+                    if (r.isSuccessful && ws === socket && proof.matches(Regex("[a-f0-9]{64}"))) {
+                        api.lanProof = proof
+                        socket.send(JSONObject().put("t", "lan").put("device", proof).toString())
+                    }
+                }
+            }
+        }
+    }
+
     private fun handle(m: JSONObject) {
         when (m.optString("t")) {
-            "hello" -> offset = m.optLong("now") - System.currentTimeMillis()
+            "lan" -> verifyLocalNetwork(m.optString("url"))
+            "hello" -> {
+                api.lanProof = null
+                offset = m.optLong("now") - System.currentTimeMillis()
+            }
             "pong" -> {
                 val rtt = System.currentTimeMillis() - m.optLong("client")
                 if (rtt < bestRtt) { bestRtt = rtt; offset = m.optLong("now") + rtt / 2 - System.currentTimeMillis() }
@@ -187,6 +243,19 @@ class ConnectClient(private val prefs: Prefs, private val api: Api) {
             "state" -> acceptServerState(parseState(m.getJSONObject("s")))
             "changed" -> m.optJSONArray("k")?.let { a -> api.invalidate(List(a.length()) { a.getString(it) }) }
             "devices" -> _devices.value = parseDevices(m.optJSONArray("d"))
+            "joined" -> _joined.value = m.optString("device").takeIf { it.isNotEmpty() }?.let { Device(it, m.optString("name"), "tv", false, guest = m.optBoolean("guest")) }
+            // The TV that was joined is gone: back to this phone's own session.
+            "sessionended" -> cmd("leavesession")
+            "session" -> _session.value = Session(m.optBoolean("allow"), m.optJSONArray("guests").let { a -> List(a?.length() ?: 0) { a!!.optString(it) } })
+            "takeover" -> _takeRequest.value = TakeRequest(m.optLong("rid"), m.optString("from"), m.optString("tv"))
+            "takeresult" -> _notice.value = when {
+                m.optBoolean("ok") -> "${m.optString("tv")} is yours"
+                m.optString("why") == "asked" -> "You have asked for ${m.optString("tv")} already"
+                m.optString("why") == "away" -> "Nobody is on to answer for ${m.optString("tv")}"
+                m.optString("why") == "timeout" -> "No answer about ${m.optString("tv")}"
+                m.optString("why") == "gone" -> "${m.optString("tv")} has changed hands"
+                else -> "${m.optString("tv")} was not given"
+            }
             "searches" -> m.optJSONArray("q")?.let { a -> prefs.saveRecent(List(a.length()) { a.optString(it) }.filter { it.isNotBlank() }) }
             "yt" -> {
                 val id = m.optString("id"); val sid = m.optLong("sid"); val st = m.optString("st")
@@ -220,7 +289,7 @@ class ConnectClient(private val prefs: Prefs, private val api: Api) {
     }
 
     private fun parseDevices(a: JSONArray?): List<Device> =
-        if (a == null) emptyList() else List(a.length()) { a.getJSONObject(it).let { d -> Device(d.optString("id"), d.optString("name"), d.optString("type"), d.optBoolean("active"), d.optBoolean("shared")) } }
+        if (a == null) emptyList() else List(a.length()) { a.getJSONObject(it).let { d -> Device(d.optString("id"), d.optString("name"), d.optString("type"), d.optBoolean("active"), d.optBoolean("shared"), d.optBoolean("guest"), d.optString("host"), d.optBoolean("join"), d.optBoolean("hidden"), d.optString("web")) } }
 
     // ---------- recent searches (kept per account on the server, shown on every device) ----------
     val searches: StateFlow<List<String>> get() = prefs.recentSearches
@@ -347,12 +416,17 @@ class ConnectClient(private val prefs: Prefs, private val api: Api) {
     fun setShuffle(on: Boolean) = cmd("shuffle") { put("on", on) }
     fun setEndless(on: Boolean) = cmd("endless") { put("on", on) }
     fun cycleRepeat() = cmd("repeat") { put("mode", when (_state.value?.repeat) { "off" -> "all"; "all" -> "one"; else -> "off" }) }
+    /** In somebody else's session: songs are added one at a time and played, and nothing is taken out or moved. */
+    val limitedSession: Boolean get() = _joined.value?.let { !it.guest } == true
+    private fun notAllowed(): Boolean { _notice.value = "In someone else's session you can add and play songs, one at a time"; return false }
+
     fun playIndex(i: Int) = cmd("play_index") { put("index", i) }
-    fun removeAt(i: Int) = cmd("remove") { put("index", i) }
+    fun removeAt(i: Int) = if (limitedSession) notAllowed() else cmd("remove") { put("index", i) }
     /** Moves the queue entry at [from] to position [to] (the playing song keeps playing). */
-    fun move(from: Int, to: Int) = cmd("move") { put("from", from); put("to", to) }
-    fun clearQueue() = cmd("clear")
-    fun addToQueue(ids: List<Long>, next: Boolean) = cmd("add_queue") { put("ids", JSONArray(ids)); put("next", next) }
+    fun move(from: Int, to: Int) = if (limitedSession) notAllowed() else cmd("move") { put("from", from); put("to", to) }
+    fun clearQueue() = if (limitedSession) notAllowed() else cmd("clear")
+    fun addToQueue(ids: List<Long>, next: Boolean) =
+        if (limitedSession && ids.size != 1) notAllowed() else cmd("add_queue") { put("ids", JSONArray(ids)); put("next", next) }
     fun transfer(deviceId: String, play: Boolean) {
         preferRemote = deviceId != prefs.deviceId
         cmd("transfer") { put("device", deviceId); put("play", play) }
@@ -362,6 +436,10 @@ class ConnectClient(private val prefs: Prefs, private val api: Api) {
     /** [ref]: what is played, when it is one thing ("playlist:12"), for the server's "Last played". */
     fun playQueue(ids: List<Long>, index: Int, shuffle: Boolean = false, src: String = "", forceLocal: Boolean = false, ref: String = "") {
         if (ids.isEmpty()) return
+        if (limitedSession) { // the song picked is added after the playing one, and plays
+            cmd("play_one") { put("ids", JSONArray(listOf(ids[index.coerceIn(0, ids.lastIndex)]))) }
+            return
+        }
         if (shuffle && _state.value?.shuffle != true) setShuffle(true)
         val (win, i) = if (ids.size <= 500) ids to index else {
             val s = maxOf(0, minOf(index - 100, ids.size - 500)); ids.subList(s, s + 500) to (index - s)

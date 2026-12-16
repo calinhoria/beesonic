@@ -11,28 +11,42 @@ import (
 	"time"
 )
 
+// savedKey is what a physical key of the speaker plays: a song or playlist of the account that saved it.
 type savedKey struct {
 	Source string
 	ID     int64
 	Path   string
+	User   int64
 }
+
+// presetBank is the speaker's keys. They are the speaker's, one set for the whole home: each plays the library of
+// whoever saved it, in their room.
 type presetBank struct {
 	link    *linkPlay
 	streams *api.OutputStreams
-	user    int64
 	keys    map[int]savedKey
 	remove  map[int]func()
 	trigger chan savedKey
 }
 
 func (b *presetBank) setting(n int) string {
-	return fmt.Sprintf("speakerKey:%d:%s:%d", b.user, b.link.id, n)
+	return fmt.Sprintf("speakerKey:%s:%d", b.link.id, n)
 }
-func newBank(l *linkPlay, s *api.OutputStreams, user int64) *presetBank {
-	b := &presetBank{l, s, user, map[int]savedKey{}, map[int]func(){}, make(chan savedKey, 4)}
+
+// newBank reads the keys. legacy is the account the speakers belonged to when keys were saved per account: such a
+// key is that account's.
+func newBank(l *linkPlay, s *api.OutputStreams, legacy int64) *presetBank {
+	b := &presetBank{l, s, map[int]savedKey{}, map[int]func(){}, make(chan savedKey, 4)}
 	for n := 1; n <= 10; n++ {
 		var key savedKey
-		if json.Unmarshal([]byte(s.Server.St.Setting(b.setting(n))), &key) == nil && strings.HasPrefix(key.Path, "/speaker/key/") {
+		raw := s.Server.St.Setting(b.setting(n))
+		if raw == "" {
+			raw = s.Server.St.Setting(fmt.Sprintf("speakerKey:%d:%s:%d", legacy, l.id, n))
+		}
+		if json.Unmarshal([]byte(raw), &key) == nil && strings.HasPrefix(key.Path, "/speaker/key/") {
+			if key.User == 0 {
+				key.User = legacy
+			}
 			b.attach(n, key)
 		}
 	}
@@ -62,15 +76,15 @@ func (b *presetBank) attach(n int, key savedKey) {
 func (b *presetBank) resolve(key savedKey) ([]int64, string, error) {
 	st := b.streams.Server.St
 	if key.Source == "track" {
-		t, err := st.Song(b.user, key.ID)
+		t, err := st.Song(key.User, key.ID)
 		if err == nil {
 			return []int64{t.ID}, t.Title, nil
 		}
 	}
 	if key.Source == "playlist" {
-		p, err := st.Playlist(b.user, key.ID)
+		p, err := st.Playlist(key.User, key.ID)
 		if err == nil {
-			tracks, err := st.PlaylistSongs(b.user, key.ID)
+			tracks, err := st.PlaylistSongs(key.User, key.ID)
 			if err == nil && len(tracks) > 0 && len(tracks) <= 2000 {
 				ids := make([]int64, len(tracks))
 				for i, t := range tracks {
@@ -112,7 +126,10 @@ func keyBody(name, url string) string {
 }
 func (b *presetBank) save(cmd api.SpeakerCommand) error {
 	n := cmd.Value
-	key := savedKey{cmd.Source, cmd.SourceID, "/speaker/key/" + store.RandHex(24) + ".mp3"}
+	if cmd.User == nil {
+		return errors.New("Sign in to save a key")
+	}
+	key := savedKey{cmd.Source, cmd.SourceID, "/speaker/key/" + store.RandHex(24) + ".mp3", cmd.User.ID}
 	_, name, err := b.resolve(key)
 	if err != nil {
 		return err

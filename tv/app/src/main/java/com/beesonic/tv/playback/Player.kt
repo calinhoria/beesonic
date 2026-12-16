@@ -465,8 +465,9 @@ class Player(context: Context, private val api: () -> Api, private val connect: 
     }
 
     /** Signing out or in as somebody else: the music of this TV stops, music on another device is not touched. */
-    fun leave() {
-        if (_queue.value.here) connect.command("pause")
+    fun leave(pause: Boolean = true) {
+        // Not when the account has just taken the playback back to another device: that is playing now.
+        if (pause && _queue.value.here) connect.command("pause")
         reclaim = false
         unload()
     }

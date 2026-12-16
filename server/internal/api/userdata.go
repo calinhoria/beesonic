@@ -18,7 +18,7 @@ func (s *Server) baseURL(r *http.Request) string {
 }
 
 func (s *Server) userOut(u *store.User) User {
-	return User{Username: u.Name, Email: u.Email, ScrobblingEnabled: true, AdminRole: u.Admin, SettingsRole: true,
+	return User{Username: u.Name, Email: u.Email, FirstName: u.FirstName, LastName: u.LastName, ScrobblingEnabled: true, AdminRole: u.Admin, SettingsRole: true,
 		DownloadRole: true, PlaylistRole: true, CoverArtRole: u.Admin, CommentRole: true, StreamRole: true,
 		ShareRole: true, UploadRole: false}
 }
@@ -260,7 +260,7 @@ func (s *Server) registerUserData() {
 
 	// ---- play queue (shared with the WebSocket sync hub) ----
 	queue := func(c *Ctx, byIndex bool) (*PlayQueue, error) {
-		st := s.Hub.Snapshot(c.User.ID)
+		st := s.Hub.Session(c.User.ID, c.R.FormValue("device"))
 		songs, err := s.St.SongsByIDs(c.User.ID, st.Queue)
 		if err != nil {
 			return nil, err
@@ -619,7 +619,11 @@ func (s *Server) registerUserData() {
 		if u.ID == c.User.ID {
 			return generic("cannot delete yourself")
 		}
-		return s.St.DeleteUser(u.ID)
+		if err := s.St.DeleteUser(u.ID); err != nil {
+			return err
+		}
+		s.Hub.Forget(u.ID)
+		return nil
 	})
 	s.reg("changePassword", func(c *Ctx, r *Response) error {
 		n, err := c.Need("username")

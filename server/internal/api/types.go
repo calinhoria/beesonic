@@ -5,6 +5,8 @@ import "encoding/xml"
 // One set of structs serves both the XML and JSON encodings of the Subsonic protocol.
 
 type Response struct {
+	CastTicket *castTicket `xml:"castTicket,omitempty" json:"castTicket,omitempty"`
+
 	XMLName       xml.Name `xml:"subsonic-response" json:"-"`
 	Xmlns         string   `xml:"xmlns,attr" json:"-"`
 	Status        string   `xml:"status,attr" json:"status"`
@@ -357,6 +359,8 @@ type Share struct {
 type User struct {
 	Username          string  `xml:"username,attr" json:"username"`
 	Email             string  `xml:"email,attr,omitempty" json:"email,omitempty"`
+	FirstName         string  `xml:"firstName,attr,omitempty" json:"firstName,omitempty"`
+	LastName          string  `xml:"lastName,attr,omitempty" json:"lastName,omitempty"`
 	ScrobblingEnabled bool    `xml:"scrobblingEnabled,attr" json:"scrobblingEnabled"`
 	AdminRole         bool    `xml:"adminRole,attr" json:"adminRole"`
 	SettingsRole      bool    `xml:"settingsRole,attr" json:"settingsRole"`

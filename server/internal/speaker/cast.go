@@ -1,6 +1,7 @@
 package speaker
 
 import (
+	"beesonic/internal/api"
 	"crypto/tls"
 	"encoding/binary"
 	"encoding/json"
@@ -134,7 +135,7 @@ func (c *cast) receiver(cmd string) error {
 	}
 	return fmt.Errorf("Cast receiver unavailable")
 }
-func (c *cast) load(url, mime, title, artist string, pos int64) error {
+func (c *cast) load(t api.OutputTrack, pos int64) error {
 	if c.conn == nil {
 		// Cast devices present self-signed certificates on the local network.
 		conn, err := tls.DialWithDialer(&net.Dialer{Timeout: 4 * time.Second}, "tcp", c.addr, &tls.Config{InsecureSkipVerify: true})
@@ -154,7 +155,8 @@ func (c *cast) load(url, mime, title, artist string, pos int64) error {
 		}
 	}
 	b, err := c.call(c.transport, nsMedia, payload{"type": "LOAD", "autoplay": true, "currentTime": float64(pos) / 1000,
-		"media": payload{"contentId": url, "contentType": mime, "streamType": "BUFFERED", "metadata": payload{"metadataType": 3, "title": title, "artist": artist}}})
+		"media": payload{"contentId": t.URL, "contentType": t.Mime, "streamType": "BUFFERED", "metadata": payload{"metadataType": 3, "title": t.Title, "artist": t.Artist, "albumName": t.Album,
+			"images": []payload{{"url": t.Cover}}}}})
 	if err != nil {
 		return err
 	}

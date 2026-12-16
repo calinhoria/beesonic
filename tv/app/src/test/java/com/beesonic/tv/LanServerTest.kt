@@ -48,6 +48,13 @@ class LanServerTest {
             assertEquals(TvSettings("Kitchen TV", "", videoHeight = 1080, fullVideo = true, cast = false,
                 account = account.copy(fade = 0, autoDownload = false)), saved)
 
+            // The page saves each change by itself: no Save button, a short answer for its script.
+            assertTrue("<button>Save</button>" !in page && "id=\"leaveBtn\"" in page)
+            val auto = post(it.address + "/", "name=Den&server=&auto=1&account=ana", origin = it.address)
+            assertTrue(auto.startsWith("HTTP/1.1 200") && auto.endsWith("Saved.") && "<html" !in auto)
+            assertEquals("Den", saved!!.name)
+            assertTrue(!saved!!.leave)
+
             // A page made for somebody else changes nothing of this account's.
             post(it.address + "/", "name=x&account=bob&fade=3")
             assertEquals(null, saved!!.account)

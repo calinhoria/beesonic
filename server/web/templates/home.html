@@ -1,6 +1,6 @@
 {{define "content"}}<title>{{.Title}} · BeeSonic</title>
 <header class="mb-8">
-  <h1 class="text-2xl font-semibold tracking-tight md:text-3xl">Good {{greeting}}, {{.User.Name}}</h1>
+  <h1 class="text-2xl font-semibold tracking-tight md:text-3xl">Good {{greeting}}, {{.User.Display}}</h1>
   <p class="mt-1 text-sm text-zinc-400">{{.Scan.Songs}} songs · {{.Scan.Albums}} albums · {{.Scan.Artists}} artists</p>
 </header>
 {{if .Data.Empty}}

@@ -26,7 +26,9 @@ app uses it whenever it can reach it.
 
 ## Playing on the TV
 
-Open the device list in the player and choose the TV marked **Shared TV**. It switches to your account.
+Open the device list in the player and choose a TV of the home. If nobody has picked it you can **Join session**, to play and queue together with whoever else is there, or **Take over**, which switches it to your account. If somebody else has it you can **Join session** only when they have turned on **Let others at home join my session** (off by default; you can play, skip and add songs, and they can turn it off to send everybody out), or **Ask to take over**: they answer yes or no, and you can ask once in a session. Choosing **This phone** again moves playback back to the phone, and the TV carries on by itself with the queue it had.
+
+A phone is not shown in the device lists of other devices. **Settings → Let other devices play on this phone** changes that.
 
 <img src="screenshots/phone-devices.png" width="230" alt="Device list with the shared TV">
 

@@ -35,7 +35,7 @@ class ClientTest {
         val server = System.getenv("BEESONIC_TEST")
         assumeTrue(server != null)
         val dir = File.createTempFile("cbtv", "").apply { delete(); mkdirs() }
-        val guest = guestAccount(server!!)
+        val guest = guestAccount(server!!, "test-tv", "test-secret")
         val visitor = Api(guest, dir)
         visitor.ping()
         val shown = visitor.freshHome()

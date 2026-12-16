@@ -20,7 +20,9 @@ internal suspend fun Api.speakerControl(id: String, action: String, value: Int, 
         val form = FormBody.Builder().add("device", id).add("action", action)
             .add("value", value.toString()).add("source", source).add("sourceId", sourceId.toString())
             .add("expected", expected).add("replace", expected.isNotBlank().toString()).build()
-        val request = Request.Builder().url(url("speakerControl")).post(form).build()
+        val request = Request.Builder().url(url("speakerControl")).post(form).apply {
+            lanProof?.let { header("X-BeeSonic-LAN", it) }
+        }.build()
         http.newCall(request).execute().use { response ->
             if (!response.isSuccessful) throw ApiException("Speaker unavailable")
             val s = JSONObject(response.body!!.string()).optJSONObject("speaker")
