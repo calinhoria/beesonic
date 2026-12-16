@@ -6,6 +6,7 @@ import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.widget.Toast
+import androidx.media3.common.DeviceInfo
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
@@ -23,8 +24,11 @@ import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.SettableFuture
 import android.os.Bundle
 import com.beesonic.client.BeeSonicApp
+import com.beesonic.client.remotePlaying
+import com.beesonic.client.remoteVolume
 import com.beesonic.client.MainActivity
 import com.beesonic.client.data.PState
+import com.beesonic.client.data.speakerControl
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -76,7 +80,7 @@ class PlaybackService : MediaLibraryService() {
         setMediaNotificationProvider(androidx.media3.session.DefaultMediaNotificationProvider(this).also { it.setSmallIcon(com.beesonic.client.R.drawable.ic_stat) })
 
         scope.launch {
-            combine(app.connect.state, app.api.localConnection) { state, _ -> state }.collectLatest { s ->
+            combine(app.connect.state, app.api.localConnection, app.connect.connected) { state, _, _ -> state }.collectLatest { s ->
                 if (s != null) sync(s)
                 shared.refresh()
             }
@@ -191,7 +195,7 @@ class PlaybackService : MediaLibraryService() {
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? = session
 
     override fun onTaskRemoved(rootIntent: Intent?) {
-        if (!exo.playWhenReady) stopSelf()
+        if (!exo.playWhenReady && !app.remotePlaying()) stopSelf()
     }
 
     override fun onDestroy() {
@@ -317,11 +321,36 @@ class PlaybackService : MediaLibraryService() {
             Player.COMMAND_SET_MEDIA_ITEM, Player.COMMAND_CHANGE_MEDIA_ITEMS,
         ).build()
 
+        private val remoteCommands = cmds.buildUpon().addAll(
+            Player.COMMAND_GET_DEVICE_VOLUME, Player.COMMAND_SET_DEVICE_VOLUME_WITH_FLAGS,
+            Player.COMMAND_ADJUST_DEVICE_VOLUME_WITH_FLAGS,
+        ).build()
+        private val remoteInfo = DeviceInfo.Builder(DeviceInfo.PLAYBACK_TYPE_REMOTE).setMaxVolume(100).build()
+
+        override fun handleSetDeviceVolume(volume: Int, flags: Int) = remoteVolume(volume)
+        override fun handleIncreaseDeviceVolume(flags: Int) = remoteVolume(null, 5)
+        override fun handleDecreaseDeviceVolume(flags: Int) = remoteVolume(null, -5)
+        private fun remoteVolume(value: Int?, delta: Int = 0): ListenableFuture<*> {
+            app.remoteVolume(value, delta)
+            return Futures.immediateVoidFuture()
+        }
+
         fun refresh() = invalidateState()
 
         override fun getState(): State {
             val b = State.Builder().setAvailableCommands(cmds)
             val s = app.connect.state.value
+            if (s != null && app.connect.connected.value && s.active.isNotEmpty() && !app.connect.isActiveHere(s)) {
+                b.setAvailableCommands(remoteCommands).setDeviceInfo(remoteInfo).setDeviceVolume(s.volume.coerceIn(0, 100))
+                if (s.speakerPreset.isNotBlank()) {
+                    val md = MediaMetadata.Builder().setTitle(s.speakerPreset).setArtist(app.connect.activeDevice(s)?.name).build()
+                    val item = MediaItem.Builder().setMediaId("station:" + s.active).setMediaMetadata(md).build()
+                    val preset = MediaItemData.Builder(item.mediaId).setMediaItem(item).setMediaMetadata(md).build()
+                    return b.setPlaylist(listOf(preset)).setCurrentMediaItemIndex(0)
+                        .setPlaybackState(Player.STATE_READY).setPlayWhenReady(true, Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST)
+                        .build()
+                }
+            }
             val t = s?.track ?: return b.setPlaybackState(Player.STATE_IDLE).build()
             val md = MediaMetadata.Builder().setTitle(t.title).setArtist(t.artist).setAlbumTitle(t.album)
                 .setArtworkUri(Uri.parse(app.api.coverUrl("tr_${t.id}", 512))).build()
@@ -338,7 +367,10 @@ class PlaybackService : MediaLibraryService() {
         }
 
         override fun handleSetPlayWhenReady(playWhenReady: Boolean): ListenableFuture<*> {
-            if (playWhenReady) app.connect.play() else app.connect.pause()
+            val state = app.connect.state.value
+            if (state != null && state.speakerPreset.isNotBlank()) {
+                if (!playWhenReady) scope.launch { runCatching { app.api.speakerControl(state.active, "stop", 0) } }
+            } else if (playWhenReady) app.connect.play() else app.connect.pause()
             return Futures.immediateVoidFuture()
         }
         override fun handleSetMediaItems(mediaItems: List<MediaItem>, startIndex: Int, startPositionMs: Long): ListenableFuture<*> {
@@ -348,7 +380,7 @@ class PlaybackService : MediaLibraryService() {
             if (ids.isNotEmpty()) app.connect.playQueue(ids, startIndex.coerceIn(0, ids.lastIndex), false, src, forceLocal = true)
             return Futures.immediateVoidFuture()
         }
-        override fun handleStop(): ListenableFuture<*> { app.connect.pause(); return Futures.immediateVoidFuture() }
+        override fun handleStop(): ListenableFuture<*> = handleSetPlayWhenReady(false)
         override fun handlePrepare(): ListenableFuture<*> = Futures.immediateVoidFuture()
         override fun handleSeek(mediaItemIndex: Int, positionMs: Long, seekCommand: Int): ListenableFuture<*> {
             when {

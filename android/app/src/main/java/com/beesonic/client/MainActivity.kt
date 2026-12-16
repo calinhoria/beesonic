@@ -50,14 +50,7 @@ class MainActivity : ComponentActivity() {
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
         if (keyCode != KeyEvent.KEYCODE_VOLUME_UP && keyCode != KeyEvent.KEYCODE_VOLUME_DOWN) return super.onKeyDown(keyCode, event)
         val up = keyCode == KeyEvent.KEYCODE_VOLUME_UP
-        val c = app.connect
-        val s = c.state.value
-        if (s != null && s.active.isNotEmpty() && s.active != c.deviceId && c.connected.value) {
-            val v = (s.volume + if (up) 5 else -5).coerceIn(0, 100)
-            c.setVolume(v)
-            val name = c.activeDevice(s)?.name ?: "Other device"
-            app.hud.tryEmit(Hud(v, name))
-        } else {
+        if (!app.remoteVolume(null, if (up) 5 else -5)) {
             val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
             am.adjustStreamVolume(AudioManager.STREAM_MUSIC, if (up) AudioManager.ADJUST_RAISE else AudioManager.ADJUST_LOWER, 0)
             val max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)

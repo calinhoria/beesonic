@@ -50,6 +50,7 @@ data class PState(
     /** The account's YouTube settings. */
     val noYoutube: Boolean = false,
     val noAutoDownload: Boolean = false,
+    val speakerPreset: String = "",
 )
 
 /** One Home tile built by the server: kind is album, playlist or yt (cover is a coverArt id, or a URL for yt). */

@@ -12,13 +12,15 @@ import (
 )
 
 type linkPlay struct {
-	id      string
-	preset  int
-	mu      sync.RWMutex
-	addr    string
-	started bool
-	last    int64
-	pending int64
+	id        string
+	preset    int
+	names     []string
+	lastTitle string
+	mu        sync.RWMutex
+	addr      string
+	started   bool
+	last      int64
+	pending   int64
 }
 
 var localHTTP = &http.Client{Timeout: 4 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}

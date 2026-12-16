@@ -7,6 +7,7 @@ import (
 )
 
 type SpeakerSettings struct {
+	Volume  int      `json:"volume"`
 	Loading bool     `json:"loading"`
 	Mute    bool     `json:"mute"`
 	EQ      int      `json:"eq"`
@@ -15,9 +16,13 @@ type SpeakerSettings struct {
 	Error   string   `json:"error,omitempty"`
 }
 type SpeakerCommand struct {
-	Action string
-	Value  int
-	Reply  chan SpeakerSettings
+	Source   string
+	SourceID int64
+	Expected string
+	Replace  bool
+	Action   string
+	Value    int
+	Reply    chan SpeakerSettings
 }
 type speakerKey struct {
 	user int64
@@ -42,7 +47,7 @@ func (s *OutputStreams) RegisterControls() {
 		if !ok {
 			return notFound("Speaker")
 		}
-		cmd := SpeakerCommand{c.S1("action"), c.Int("value", -1), make(chan SpeakerSettings, 1)}
+		cmd := SpeakerCommand{Action: c.S1("action"), Value: c.Int("value", -1), Source: c.S1("source"), SourceID: c.I64("sourceId"), Expected: c.S1("expected"), Replace: c.Bool("replace"), Reply: make(chan SpeakerSettings, 1)}
 		ctx, cancel := context.WithTimeout(c.R.Context(), 12*time.Second)
 		defer cancel()
 		select {

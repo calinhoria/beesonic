@@ -216,7 +216,7 @@ class ConnectClient(private val prefs: Prefs, private val api: Api) {
         return PState(o.optLong("v"), queue, o.optInt("index"), o.optBoolean("playing"), o.optLong("posMs"), o.optLong("ts"),
             o.optInt("volume", 80), o.optBoolean("shuffle"), o.optString("repeat", "off"), o.optString("active"), t, o.optString("by"), o.optString("src"),
             o.optInt("fade"), o.optString("fadeCurve", "equal_power"), o.optBoolean("fadeNext"), o.optBoolean("endless"),
-            o.optBoolean("noYoutube"), o.optBoolean("noAutoDownload"))
+            o.optBoolean("noYoutube"), o.optBoolean("noAutoDownload"), o.optString("speakerPreset"))
     }
 
     private fun parseDevices(a: JSONArray?): List<Device> =

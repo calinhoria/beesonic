@@ -7,6 +7,7 @@ import okhttp3.Request
 import org.json.JSONObject
 
 internal data class SpeakerState(
+    val volume: Int,
     val mute: Boolean,
     val eq: Int,
     val preset: Int,
@@ -14,10 +15,11 @@ internal data class SpeakerState(
     val names: List<String>?
 )
 
-internal suspend fun Api.speakerControl(id: String, action: String, value: Int): SpeakerState =
+internal suspend fun Api.speakerControl(id: String, action: String, value: Int, source: String = "", sourceId: Long = 0, expected: String = ""): SpeakerState =
     withContext(Dispatchers.IO) {
         val form = FormBody.Builder().add("device", id).add("action", action)
-            .add("value", value.toString()).build()
+            .add("value", value.toString()).add("source", source).add("sourceId", sourceId.toString())
+            .add("expected", expected).add("replace", expected.isNotBlank().toString()).build()
         val request = Request.Builder().url(url("speakerControl")).post(form).build()
         http.newCall(request).execute().use { response ->
             if (!response.isSuccessful) throw ApiException("Speaker unavailable")
@@ -25,6 +27,6 @@ internal suspend fun Api.speakerControl(id: String, action: String, value: Int):
                 ?: throw ApiException("Check the speaker connection and server version.")
             if (s.has("error")) throw ApiException(s.getString("error"))
             val names = s.optJSONArray("presets")?.let { a -> List(a.length()) { a.getString(it) } }
-            SpeakerState(s.getBoolean("mute"), s.getInt("eq"), s.getInt("preset"), s.optBoolean("loading"), names)
+            SpeakerState(s.optInt("volume"), s.getBoolean("mute"), s.getInt("eq"), s.getInt("preset"), s.optBoolean("loading"), names)
         }
     }

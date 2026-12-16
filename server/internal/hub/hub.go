@@ -47,6 +47,8 @@ type Track struct {
 }
 
 type State struct {
+	SpeakerPreset string `json:"speakerPreset,omitempty"`
+
 	V       int64   `json:"v"`
 	Queue   []int64 `json:"queue"`
 	Index   int     `json:"index"`
@@ -278,6 +280,9 @@ func (c *conn) close() {
 }
 
 func (h *Hub) pushState(r *room) {
+	if r.s.Playing || !strings.HasPrefix(r.s.Active, "speaker-linkplay-") {
+		r.s.SpeakerPreset = ""
+	}
 	r.s.V++
 	r.dirty = true
 	b, _ := json.Marshal(map[string]any{"t": "state", "s": r.s, "now": nowMs()})

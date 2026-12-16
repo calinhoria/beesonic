@@ -2,6 +2,7 @@ package speaker
 
 import (
 	"beesonic/internal/api"
+	"encoding/hex"
 	"encoding/json"
 	"encoding/xml"
 	"fmt"
@@ -13,10 +14,16 @@ import (
 )
 
 func (l *linkPlay) soap(action string, value int) ([]byte, error) {
+	return l.soapRequest(action, value, "")
+}
+func (l *linkPlay) soapRequest(action string, value int, mapping string) ([]byte, error) {
 	ns, path := "urn:schemas-upnp-org:service:RenderingControl:1", "rendercontrol1"
 	args := fmt.Sprintf("<InstanceID>0</InstanceID><Channel>Master</Channel><DesiredEqualizer>%d</DesiredEqualizer>", value)
-	if action == "GetKeyMapping" {
+	if action == "GetKeyMapping" || action == "SetKeyMapping" {
 		ns, path, args = "urn:schemas-wiimu-com:service:PlayQueue:1", "PlayQueue1", ""
+	}
+	if action == "SetKeyMapping" {
+		args = "<QueueContext>" + escaped(mapping) + "</QueueContext>"
 	}
 	body := fmt.Sprintf(`<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" s:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"><s:Body><u:%s xmlns:u="%s">%s</u:%s></s:Body></s:Envelope>`, action, ns, args, action)
 	l.mu.RLock()
@@ -72,15 +79,20 @@ func (l *linkPlay) settings(cmd api.SpeakerCommand) (api.SpeakerSettings, bool) 
 	case "read", "preset":
 		b, err := l.request("getStatusEx")
 		var info struct {
-			Count string `json:"preset_key"`
+			Count   string `json:"preset_key"`
+			Project string
 		}
 		if err != nil || json.Unmarshal(b, &info) != nil {
 			return fail("Speaker unavailable")
 		}
 		count, _ := strconv.Atoi(info.Count)
+		if info.Project == "AudioPro_C5I" {
+			count = min(count, 4)
+		}
 		if count > 0 && count <= 10 {
 			keys, _ := l.soap("GetKeyMapping", 0)
 			result.Presets = presetNames(keys, count)
+			l.names = result.Presets
 		}
 		if cmd.Action == "preset" {
 			if n < 1 || n > len(result.Presets) || result.Presets[n-1] == "" {
@@ -98,6 +110,10 @@ func (l *linkPlay) settings(cmd api.SpeakerCommand) (api.SpeakerSettings, bool) 
 			return fail("Cannot stop preset")
 		}
 		l.preset = 0
+	case "volume":
+		if n < 0 || n > 100 || l.control("volume", int64(n)) != nil {
+			return fail("Cannot change volume")
+		}
 	case "mute":
 		if n < 0 || n > 1 || l.command(fmt.Sprintf("mute:%d", n)) != nil {
 			return fail("Cannot change mute")
@@ -117,15 +133,35 @@ func (l *linkPlay) settings(cmd api.SpeakerCommand) (api.SpeakerSettings, bool) 
 		time.Sleep(250 * time.Millisecond)
 	}
 	b, err := l.request("getPlayerStatus")
-	var state struct{ Mute, EQ, Status string }
+	var state struct{ Mute, EQ, Status, Vol, Title, Mode string }
 	if err != nil || json.Unmarshal(b, &state) != nil {
 		return api.SpeakerSettings{Error: "Cannot read speaker status"}, takeover
 	}
+	if (state.Status == "play" || state.Status == "load" || state.Status == "none") && state.Mode == "10" && state.Title != "" && state.Title != l.lastTitle && !takeover {
+		l.lastTitle = state.Title
+		if l.names == nil && cmd.Action == "status" {
+			// Read the mapping only on a new title, not on every status poll.
+			data, _ := l.soap("GetKeyMapping", 0)
+			l.names = presetNames(data, 4)
+		}
+		title := state.Title
+		if raw, err := hex.DecodeString(title); err == nil {
+			title = string(raw)
+		}
+		for i, name := range l.names {
+			if name != "" && name == title {
+				l.preset = i + 1
+				break
+			}
+		}
+	}
 	if state.Status == "stop" && !takeover {
+		l.lastTitle = ""
 		l.preset = 0
 	}
 	result.Preset = l.preset
 	result.Loading = l.preset != 0 && (state.Status == "load" || state.Status == "stop")
+	result.Volume, _ = strconv.Atoi(state.Vol)
 	result.Mute = state.Mute == "1"
 	result.EQ, err = strconv.Atoi(state.EQ)
 	if err != nil {

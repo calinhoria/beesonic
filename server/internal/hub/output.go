@@ -76,3 +76,38 @@ func (o *Output) Controls(s State, playing bool, volume int) {
 	r.s.Volume = max(0, min(100, volume))
 	o.c.h.pushState(r)
 }
+
+// A hardware station is separate from the queue. Keep the queue paused at
+// its current position and the output selected for shared volume commands.
+func (o *Output) Station(name string, volume int) {
+	r := o.c.rm
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if name == "" && r.s.Active != o.c.dev.ID {
+		return
+	}
+	r.settle()
+	r.s.Active = o.c.dev.ID
+	r.s.Playing = false
+	r.s.SpeakerPreset = name
+	r.s.Volume = max(0, min(volume, 100))
+	o.c.h.pushState(r)
+	o.c.h.pushDevices(r)
+}
+
+func (o *Output) Recall(ids []int64, name string) {
+	if len(ids) == 0 {
+		return
+	}
+	r := o.c.rm
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.s.Queue, _ = uniqueIDs(ids[:min(maxQueue, len(ids))], 0)
+	r.s.Index, r.s.PosMs, r.s.TsMs = 0, 0, nowMs()
+	r.s.Src, r.s.Active, r.s.Playing = name, o.c.dev.ID, true
+	r.s.Shuffle, r.s.Endless, r.s.Repeat = false, false, "off"
+	r.orig, r.curSong = nil, 0
+	o.c.h.loadTrack(r)
+	o.c.h.pushState(r)
+	o.c.h.pushDevices(r)
+}

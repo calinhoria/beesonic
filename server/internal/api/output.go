@@ -15,6 +15,7 @@ type OutputStreams struct {
 	Base     string
 	streams  sync.Map
 	controls sync.Map
+	keys     sync.Map
 }
 type outputTrack struct{ user, song int64 }
 
@@ -33,6 +34,10 @@ func (s *OutputStreams) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "private, no-store")
 	if r.Method == "OPTIONS" {
 		w.WriteHeader(204)
+		return
+	}
+	if k, ok := s.keys.Load(r.URL.Path); ok {
+		k.(*keyTrigger).serve(w, r)
 		return
 	}
 	v, ok := s.streams.Load(r.URL.Path)
