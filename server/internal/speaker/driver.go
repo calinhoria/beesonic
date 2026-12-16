@@ -6,7 +6,6 @@ import (
 	"beesonic/internal/hub"
 	"beesonic/internal/store"
 	"context"
-	"encoding/json"
 	"fmt"
 	"github.com/vishen/go-chromecast/dns"
 	"log"
@@ -32,18 +31,11 @@ func Run(ctx context.Context, h *hub.Hub, streams *api.OutputStreams, user, link
 		log.Print("speaker account unavailable")
 		return
 	}
-	if net.ParseIP(link).IsPrivate() {
-		device := &linkPlay{addr: link}
-		var info struct{ DeviceName string }
-		if b, err := device.request("getStatusEx"); err == nil {
-			_ = json.Unmarshal(b, &info)
-		}
-		if info.DeviceName == "" {
-			info.DeviceName = link
-		}
-		go drive(h.AddOutput(ctx, u, "linkplay-"+link, info.DeviceName+" · LinkPlay"), streams, u, device)
-		log.Printf("LinkPlay output enabled for %s at %s", user, link)
-	}
+	go discoverLinkPlay(ctx, link, func(child context.Context, id, name string, device *linkPlay) <-chan struct{} {
+		o := h.AddOutput(child, u, "linkplay-"+id, name+" · LinkPlay")
+		go drive(o, streams, u, device)
+		return o.Done()
+	})
 	type found struct {
 		cancel context.CancelFunc
 		seen   time.Time

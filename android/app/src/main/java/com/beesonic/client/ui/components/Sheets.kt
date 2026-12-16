@@ -25,6 +25,7 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PhoneAndroid
+import androidx.compose.material.icons.filled.Speaker
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.QueueMusic
 import androidx.compose.material.icons.filled.Delete
@@ -185,7 +186,7 @@ fun DevicesSheet() {
                     a.connect.transfer(id, st?.playing == true)
                     ui.devices = false
                 }.padding(horizontal = 20.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(if (nt.second == "phone") Icons.Filled.PhoneAndroid else Icons.Filled.Computer, null, tint = if (active) C.accentLight else C.muted, modifier = Modifier.size(28.dp))
+                    Icon(when (nt.second) { "phone" -> Icons.Filled.PhoneAndroid; "speaker" -> Icons.Filled.Speaker; else -> Icons.Filled.Computer }, null, tint = if (active) C.accentLight else C.muted, modifier = Modifier.size(28.dp))
                     Spacer(Modifier.width(16.dp))
                     Column(Modifier.weight(1f)) {
                         Text(nt.first, color = if (active) C.accentLight else C.text, style = MaterialTheme.typography.titleMedium)

@@ -4,9 +4,13 @@ Set these environment variables on a server on the same trusted LAN as the recei
 
 - `BEESONIC_SPEAKER_USER` selects the BeeSonic account that can control the speakers.
 - `BEESONIC_SPEAKER_URL` is the server origin reachable by the speaker, for example `http://192.168.1.90:5082`.
-- `BEESONIC_LINKPLAY` optionally specifies one LinkPlay speaker by private IPv4 address. A DHCP reservation is recommended.
+- `BEESONIC_LINKPLAY` is optional. It can supply a private IPv4 address as a fallback when multicast is blocked.
 
-The first two settings enable Google Cast discovery over IPv4 mDNS. The server uses the default media receiver.
+The first two settings enable automatic LinkPlay discovery via SSDP and Google Cast discovery via IPv4 mDNS.
+Every 30 seconds the server looks for the Wiimu PlayQueue service and verifies LinkPlay devices with
+`getStatusEx`. It identifies each speaker by UUID, so a DHCP address change updates the existing output.
+After three minutes without announcements, a final direct check determines whether to remove a speaker.
+If a network change interrupts a stream, select the rediscovered speaker and resume playback. The server uses the default media receiver.
 LinkPlay uses the speaker's HTTP control interface. Use these features only on trusted networks. Cast uses
 self-signed certificates without device authentication, and LinkPlay commands travel in clear text.
 

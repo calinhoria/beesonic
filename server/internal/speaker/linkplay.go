@@ -7,10 +7,12 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 )
 
 type linkPlay struct {
+	mu      sync.RWMutex
 	addr    string
 	started bool
 	last    int64
@@ -20,7 +22,10 @@ type linkPlay struct {
 var localHTTP = &http.Client{Timeout: 4 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 
 func (l *linkPlay) request(cmd string) ([]byte, error) {
-	r, err := localHTTP.Get("http://" + l.addr + "/httpapi.asp?command=" + cmd)
+	l.mu.RLock()
+	addr := l.addr
+	l.mu.RUnlock()
+	r, err := localHTTP.Get("http://" + addr + "/httpapi.asp?command=" + cmd)
 	if err != nil {
 		return nil, fmt.Errorf("LinkPlay unavailable")
 	}
