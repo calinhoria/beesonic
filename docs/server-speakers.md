@@ -18,3 +18,12 @@ Select the speaker in BeeSonic's device list and start playback. The server owns
 controller disconnects. Select another output to stop the speaker. Each track gets a random stream URL
 which expires on unload. Audio is sent in its original format. Receiver codec support and seek behavior
 vary. Crossfade is unavailable. Restarting the server ends the session.
+
+## LinkPlay controls on Android
+
+In the device picker, tap the sliders beside a LinkPlay speaker to open its controls without transferring
+the queue. Mute and equalizer mode are read back from the speaker. The Audio Pro C5I reports numeric
+modes 0 through 6. The panel lists the hardware preset slots and disables empty slots. Playing a saved
+station replaces the speaker's current stream and leaves the BeeSonic queue intact. Tap Stop to stop
+a preset started here. Station availability depends on the radio provider. This panel does not write
+or erase presets. Equalizer and preset listing require the receiver's UPnP service on port 49152.

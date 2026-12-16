@@ -193,6 +193,7 @@ fun DevicesSheet() {
                         Text(if (playingHere) "Playing" else if (active) "Active" else if (others.any { it.id == id && it.shared }) "Shared TV" else "Available", color = if (active) C.accentLight else C.muted, style = MaterialTheme.typography.bodySmall)
                     }
                     if (playingHere) EqBars()
+                    if (id.startsWith("speaker-linkplay-")) SpeakerControls(id, nt.first)
                 }
             }
             Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {

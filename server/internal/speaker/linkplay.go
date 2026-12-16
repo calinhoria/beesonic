@@ -12,6 +12,8 @@ import (
 )
 
 type linkPlay struct {
+	id      string
+	preset  int
 	mu      sync.RWMutex
 	addr    string
 	started bool
@@ -41,6 +43,7 @@ func (l *linkPlay) command(cmd string) error {
 	return err
 }
 func (l *linkPlay) load(url, mime, title, artist string, pos int64) error {
+	l.preset = 0
 	l.started = false
 	l.last = 0
 	l.pending = pos

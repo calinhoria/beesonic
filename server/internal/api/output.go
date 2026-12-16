@@ -11,9 +11,10 @@ import (
 // A fresh unguessable path for each load. Range requests stay valid until
 // the controller releases the track, including during long pauses.
 type OutputStreams struct {
-	Server  *Server
-	Base    string
-	streams sync.Map
+	Server   *Server
+	Base     string
+	streams  sync.Map
+	controls sync.Map
 }
 type outputTrack struct{ user, song int64 }
 

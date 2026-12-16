@@ -32,6 +32,7 @@ func Run(ctx context.Context, h *hub.Hub, streams *api.OutputStreams, user, link
 		return
 	}
 	go discoverLinkPlay(ctx, link, func(child context.Context, id, name string, device *linkPlay) <-chan struct{} {
+		device.id = "speaker-linkplay-" + id
 		o := h.AddOutput(child, u, "linkplay-"+id, name+" · LinkPlay")
 		go drive(o, streams, u, device)
 		return o.Done()
@@ -82,6 +83,13 @@ func Run(ctx context.Context, h *hub.Hub, streams *api.OutputStreams, user, link
 
 func drive(o *hub.Output, streams *api.OutputStreams, u *store.User, d receiver) {
 	defer o.Close()
+	link, _ := d.(*linkPlay)
+	var controls chan api.SpeakerCommand
+	if link != nil && link.id != "" {
+		var detach func()
+		controls, detach = streams.AttachControls(u.ID, link.id)
+		defer detach()
+	}
 	tick := time.NewTicker(time.Second)
 	defer tick.Stop()
 	var release func()
@@ -203,6 +211,16 @@ func drive(o *hub.Output, streams *api.OutputStreams, u *store.User, d receiver)
 		select {
 		case <-o.Done():
 			return
+		case cmd := <-controls:
+			settings, takeover := link.settings(cmd)
+			if takeover {
+				// A hardware preset replaces the network stream. Do not send
+				// STOP to the speaker after the station has started.
+				clear(false)
+				o.Fail()
+			}
+			cmd.Reply <- settings
+			continue
 		case <-o.Changes():
 		case <-tick.C:
 			poll = true

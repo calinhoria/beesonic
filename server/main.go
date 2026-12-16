@@ -153,6 +153,7 @@ func main() {
 	if user, base := os.Getenv("BEESONIC_SPEAKER_USER"), os.Getenv("BEESONIC_SPEAKER_URL"); user != "" && base != "" {
 		streams := &api.OutputStreams{Server: apiSrv, Base: strings.TrimRight(base, "/")}
 		mux.Handle("/speaker/", streams)
+		streams.RegisterControls()
 		go speaker.Run(ctx, h, streams, user, os.Getenv("BEESONIC_LINKPLAY"))
 	}
 	mux.Handle("/rest/", apiSrv)
