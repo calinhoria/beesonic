@@ -495,6 +495,10 @@ func (h *Hub) Serve(w http.ResponseWriter, req *http.Request, u *store.User) {
 	ctx, cancel := context.WithCancel(context.Background())
 	q := req.URL.Query()
 	id := clip(q.Get("device"), 64)
+	// Reserve the server output namespace for local controllers.
+	if strings.HasPrefix(id, "speaker-") {
+		id = ""
+	}
 	if id == "" {
 		id = store.RandHex(6)
 	}

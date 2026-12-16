@@ -23,6 +23,7 @@ import (
 	"beesonic/internal/api"
 	"beesonic/internal/hub"
 	"beesonic/internal/scanner"
+	"beesonic/internal/speaker"
 	"beesonic/internal/store"
 	"beesonic/internal/ui"
 	"beesonic/internal/yt"
@@ -149,6 +150,11 @@ func main() {
 	}
 
 	mux := http.NewServeMux()
+	if user, base := os.Getenv("BEESONIC_SPEAKER_USER"), os.Getenv("BEESONIC_SPEAKER_URL"); user != "" && base != "" {
+		streams := &api.OutputStreams{Server: apiSrv, Base: strings.TrimRight(base, "/")}
+		mux.Handle("/speaker/", streams)
+		go speaker.Run(ctx, h, streams, user, os.Getenv("BEESONIC_LINKPLAY"))
+	}
 	mux.Handle("/rest/", apiSrv)
 	mux.HandleFunc("GET /radio-logo/", apiSrv.ServeRadioLogo)
 	web.Routes(mux)

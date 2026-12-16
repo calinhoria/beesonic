@@ -1,0 +1,122 @@
+package speaker
+
+import (
+	"beesonic/internal/api"
+	"beesonic/internal/hub"
+	"beesonic/internal/store"
+	"context"
+	"github.com/coder/websocket"
+	"net"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"strings"
+	"sync/atomic"
+	"testing"
+	"time"
+)
+
+func TestQueueAfterDisconnect(t *testing.T) {
+	dir := t.TempDir()
+	st, err := store.Open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	u, err := st.CreateUser("listener", "test-password", "", false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	live := os.Getenv("TEST_LINKPLAY")
+	file := dir + "/sample.mp3"
+	if live != "" {
+		file = os.Getenv("TEST_AUDIO")
+	} else if err := os.WriteFile(file, []byte("sample"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	for _, sql := range []string{
+		"INSERT INTO artists(id,name,album_count) VALUES(1,'Artist',1)",
+		"INSERT INTO albums(id,artist_id,name,song_count,created) VALUES(1,1,'Album',2,0)",
+	} {
+		if _, err := st.DB.Exec(sql); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for i, path := range []string{file, file + ".mp3"} {
+		if i == 1 {
+			path = dir + "/second.mp3"
+			if err = os.Symlink(file, path); err != nil {
+				t.Fatal(err)
+			}
+			defer os.Remove(path)
+		}
+		if _, err := st.DB.Exec("INSERT INTO songs(id,folder_id,album_id,artist_id,path,mtime,size,title,created,duration,mime) VALUES(?,0,1,1,?,0,6,'Song',0,7,'audio/mpeg')", i+1, path); err != nil {
+			t.Fatal(err)
+		}
+	}
+	h := hub.New(st)
+	streams := &api.OutputStreams{Server: api.New(st, h, nil, nil, dir)}
+	var fetched atomic.Int32
+	web := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { streams.ServeHTTP(w, r); fetched.Add(1) }))
+	if live != "" {
+		web.Listener.Close()
+		web.Listener, err = net.Listen("tcp", os.Getenv("TEST_BIND")+":0")
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	web.Start()
+	defer web.Close()
+	streams.Base = web.URL
+	ws := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { h.Serve(w, r, u) }))
+	defer ws.Close()
+	ctx, cancel := context.WithTimeout(context.Background(), 25*time.Second)
+	defer cancel()
+	o := h.AddOutput(ctx, u, "test", "Test")
+	if live == "" {
+		var playing atomic.Bool
+		mock := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			cmd := r.URL.Query().Get("command")
+			if url, ok := strings.CutPrefix(cmd, "setPlayerCmd:play:"); ok {
+				resp, e := http.Get(url)
+				if e != nil {
+					t.Error(e)
+					return
+				}
+				resp.Body.Close()
+				if resp.StatusCode != 200 {
+					t.Error(resp.Status)
+				}
+				playing.Store(true)
+			} else if playing.Swap(false) {
+				w.Write([]byte(`{"status":"none","mode":"10","vol":"20","curpos":"6000","totlen":"7000"}`))
+			} else {
+				w.Write([]byte(`{"status":"stop"}`))
+			}
+		}))
+		defer mock.Close()
+		live = strings.TrimPrefix(mock.URL, "http://")
+	}
+	done := make(chan struct{})
+	go func() { defer close(done); drive(o, streams, u, &linkPlay{addr: live}) }()
+	defer func() { cancel(); <-done }()
+	c, _, err := websocket.Dial(ctx, "ws"+strings.TrimPrefix(ws.URL, "http")+"?device=testphone", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, cmd := range []string{`{"t":"cmd","c":"set_queue","ids":[1,2]}`, `{"t":"cmd","c":"transfer","device":"speaker-test","play":true}`} {
+		if err = c.Write(ctx, websocket.MessageText, []byte(cmd)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	c.Close(websocket.StatusNormalClosure, "bye")
+	for ctx.Err() == nil {
+		s := o.Snapshot()
+		if s.Index == 1 && s.Playing && fetched.Load() >= 2 {
+			time.Sleep(2 * time.Second)
+			return
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+	t.Fatalf("no second track, requests=%d", fetched.Load())
+}
