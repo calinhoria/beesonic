@@ -14,15 +14,16 @@ import (
 )
 
 type linkPlay struct {
-	id        string
-	preset    int
-	names     []string
-	lastTitle string
-	mu        sync.RWMutex
-	addr      string
-	started   bool
-	last      int64
-	pending   int64
+	id            string
+	preset        int
+	names         []string
+	lastTitle     string
+	mu            sync.RWMutex
+	addr          string
+	started       bool
+	last          int64
+	sliceDuration int64
+	pending       int64
 }
 
 var localHTTP = &http.Client{Timeout: 4 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
@@ -58,6 +59,7 @@ func (l *linkPlay) load(t api.OutputTrack, pos int64) error {
 	l.preset = 0
 	l.started = false
 	l.last = 0
+	l.sliceDuration = 0
 	l.pending = pos
 	return nil
 }
@@ -101,6 +103,11 @@ func (l *linkPlay) poll() (status, error) {
 	}
 	pos, _ := strconv.ParseInt(d.Curpos, 10, 64)
 	total, _ := strconv.ParseInt(d.Totlen, 10, 64)
+	// Without the original Xing header, LinkPlay can overestimate a
+	// resumed VBR stream's duration. Its position is relative to the slice.
+	if l.sliceDuration > 0 {
+		total = l.sliceDuration
+	}
 	vol, _ := strconv.Atoi(d.Vol)
 	s := status{pos: pos, vol: vol}
 	switch d.Status {
@@ -122,7 +129,7 @@ func (l *linkPlay) poll() (status, error) {
 	case "stop", "stopped":
 		if !l.started {
 			s.waiting = true
-		} else if l.last <= 3500 {
+		} else if l.last <= 3500 || (total > 0 && pos > 0 && total-pos <= 3500) {
 			s.finished = true
 		} else {
 			return s, fmt.Errorf("speaker stopped")

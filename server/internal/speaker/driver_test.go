@@ -4,6 +4,7 @@ import (
 	"beesonic/internal/api"
 	"beesonic/internal/hub"
 	"beesonic/internal/store"
+	"bytes"
 	"context"
 	"github.com/coder/websocket"
 	"net"
@@ -31,8 +32,12 @@ func TestQueueAfterDisconnect(t *testing.T) {
 	file := dir + "/sample.mp3"
 	if live != "" {
 		file = os.Getenv("TEST_AUDIO")
-	} else if err := os.WriteFile(file, []byte("sample"), 0600); err != nil {
-		t.Fatal(err)
+	} else {
+		frame := make([]byte, 384)
+		copy(frame, []byte{0xff, 0xfb, 0x94, 0})
+		if err := os.WriteFile(file, bytes.Repeat(frame, 292), 0600); err != nil {
+			t.Fatal(err)
+		}
 	}
 	for _, sql := range []string{
 		"INSERT INTO artists(id,name,album_count) VALUES(1,'Artist',1)",
@@ -103,7 +108,7 @@ func TestQueueAfterDisconnect(t *testing.T) {
 			} else if playing.Load() && fetched.Load() >= 2 {
 				w.Write([]byte(`{"status":"play","mode":"10","vol":"20","curpos":"1000","totlen":"7000"}`))
 			} else if playing.Swap(false) {
-				w.Write([]byte(`{"status":"none","mode":"10","vol":"20","curpos":"6000","totlen":"7000"}`))
+				w.Write([]byte(`{"status":"none","mode":"10","vol":"20","curpos":"4000","totlen":"22000"}`))
 			} else {
 				w.Write([]byte(`{"status":"stop"}`))
 			}
@@ -118,7 +123,14 @@ func TestQueueAfterDisconnect(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, cmd := range []string{`{"t":"cmd","c":"set_queue","ids":[1,2]}`, `{"t":"cmd","c":"transfer","device":"speaker-test","play":true}`} {
+	commands := []string{`{"t":"cmd","c":"set_queue","ids":[1,2]}`}
+	if mocked {
+		// Resume a seven-second track at 2s. The receiver reports a 22s
+		// duration for the remaining five seconds, then clears its position.
+		commands = append(commands, `{"t":"cmd","c":"seek","pos":2000}`)
+	}
+	commands = append(commands, `{"t":"cmd","c":"transfer","device":"speaker-test","play":true}`)
+	for _, cmd := range commands {
 		if err = c.Write(ctx, websocket.MessageText, []byte(cmd)); err != nil {
 			t.Fatal(err)
 		}

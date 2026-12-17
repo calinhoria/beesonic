@@ -225,6 +225,9 @@ func drive(o *hub.Output, streams *api.OutputStreams, u *store.User, d receiver)
 			}
 			release = revoke
 			origin = base
+			if link != nil && base > 0 {
+				link.sliceDuration = max(0, int64(track.Seconds)*1000-base)
+			}
 			song = s.Track.ID
 			playing = true
 			volume = s.Volume
