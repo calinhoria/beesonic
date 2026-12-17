@@ -386,10 +386,16 @@ func drive(o *hub.Output, streams *api.OutputStreams, u *store.User, d receiver)
 				log.Print(err)
 				continue
 			}
+			// The keys are the speaker's: what they play is in its own guest
+			// session, as a TV's is, and touches nobody's queue.
+			who, err := streams.Server.St.Guest(link.id)
+			if err != nil {
+				log.Print(err)
+				continue
+			}
 			station = false
 			link.preset = 0
 			clear(false)
-			who, _ := streams.Server.St.UserByID(key.User)
 			o.Recall(who, ids, name)
 			continue
 		case cmd := <-controls:

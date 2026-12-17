@@ -181,3 +181,27 @@ func TestHideDevicePerAccount(t *testing.T) {
 	aphone.send(`{"t":"cmd","c":"hidedevice","device":"tv1","on":false}`)
 	aweb.until("shown again", hidden(false))
 }
+
+// A speaker's own keys play in its guest session: the holder's queue stays, and the speaker is free to pick.
+func TestKeyPlaysInTheSpeakersOwnSession(t *testing.T) {
+	g := newRig(t, "ann")
+	guest, err := g.st.Guest("speaker-linkplay-test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	o := g.h.AddOutput(ctx, g.users["ann"], "linkplay-test", "Test")
+	defer o.Close()
+	mine := g.h.room(g.users["ann"].ID)
+	mine.mu.Lock()
+	mine.s.Queue, mine.s.Active, mine.s.Playing = []int64{1, 2}, "speaker-linkplay-test", true
+	mine.mu.Unlock()
+	o.Recall(guest, []int64{9}, "key")
+	mine.mu.Lock()
+	queue, active := len(mine.s.Queue), mine.s.Active
+	mine.mu.Unlock()
+	if queue != 2 || active != "" || o.User().ID != guest.ID || o.busy() {
+		t.Fatalf("queue %d, active %q, holder %s, busy %v", queue, active, o.User().Name, o.busy())
+	}
+}

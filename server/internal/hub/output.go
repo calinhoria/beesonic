@@ -63,9 +63,13 @@ func (o *Output) Close() {
 // User is the account that holds the speaker just now: its library is what the speaker streams.
 func (o *Output) User() *store.User { return o.owner.Load() }
 
-// busy reports whether the holder is listening on the speaker just now: then it is asked for, not taken.
+// busy reports whether the holder is listening on the speaker just now: then it is asked for, not taken. A speaker
+// playing from its own keys is in its guest session, where there is nobody to ask: it is free to pick.
 func (o *Output) busy() bool {
 	r := o.holder.Load()
+	if u := o.owner.Load(); u != nil && store.IsGuest(u.Name) {
+		return false
+	}
 	return r.playsOn(o.c.dev.ID) && r.playing.Load()
 }
 
@@ -269,7 +273,7 @@ func (o *Output) Station(name string, volume int) {
 	o.c.h.pushDevices(r)
 }
 
-// Recall plays what a physical key was saved with, in the room of whoever saved it: pressing the key is listening.
+// Recall plays what a physical key was saved with, in u's room: the speaker's own guest session.
 func (o *Output) Recall(u *store.User, ids []int64, name string) {
 	if len(ids) == 0 {
 		return
