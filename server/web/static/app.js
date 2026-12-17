@@ -606,6 +606,9 @@
       else toast(j.inLibrary ? 'Already in your library' : 'Downloading…');
     } catch (e) { toast(e.message || 'Download failed'); }
   }
+  // Only a playlist replaces the queue: anything else is put after the playing song and played.
+  const playNow = (ids) => cmd('play_one', { ids: ids.slice(0, 500) });
+  const mixed = (ids) => ids.map((id) => [Math.random(), id]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
   // mode: '' plays now; 'next' puts the songs after the current one; 'queue' adds them at the end.
   async function playRef(ref, shuffle, qs, mode) {
     try {
@@ -617,7 +620,8 @@
         toast(mode === 'next' ? `Playing next${what ? ':' + what : ''}` : `Added${what} to queue`); return;
       }
       let idx = 0;
-      if (shuffle) { if (!st || !st.shuffle) cmd('shuffle', { on: true }); idx = Math.floor(Math.random() * j.ids.length); }
+      if (shuffle && /^(playlist|ytpl):/.test(ref)) { if (!st || !st.shuffle) cmd('shuffle', { on: true }); idx = Math.floor(Math.random() * j.ids.length); }
+      if (!/^(playlist|ytpl):/.test(ref)) { playNow(shuffle ? mixed(j.ids) : j.ids); return; }
       if (j.index) idx = j.index; const [ids, i] = sampleWindow(j.ids, idx); cmd('set_queue', { ids, index: i, play: true, src: j.name || '', ref: /^playlist:/.test(ref) ? ref : '' });
     } catch { toast('Could not load tracks'); }
   }
@@ -629,9 +633,11 @@
         const rows = $$('[data-song-id]', list).filter((r) => r.closest('[data-tracklist]') === list);
         const [ids, i] = sampleWindow(rows.map((r) => +r.dataset.songId), rows.indexOf(row));
         if (st && st.track && st.track.id === +row.dataset.songId && st.queue.length) { cmd('toggle'); break; }
-        cmd('set_queue', { ids, index: i, play: true, src: list.dataset.from || '' }); break;
+        if (list.hasAttribute('data-playlist')) cmd('set_queue', { ids, index: i, play: true, src: list.dataset.from || '' });
+        else playNow([+row.dataset.songId]);
+        break;
       }
-      case 'play-all': { const list = $('[data-tracklist]'); const ids = $$('[data-song-id]', list).map((r) => +r.dataset.songId); if (ids.length) cmd('set_queue', { ids, index: 0, play: true, src: list.dataset.from || '' }); break; }
+      case 'play-all': { const list = $('[data-tracklist]'); const ids = $$('[data-song-id]', list).map((r) => +r.dataset.songId); if (ids.length) playNow(ids); break; }
       case 'quick-open': openQuick(); break;
       case 'play-ref': playRef(b.dataset.ref, !!b.dataset.shuffle, b.dataset.qs, b.dataset.mode); break;
       case 'yt-dl': ytDownload(b.dataset.ytid, b.dataset.qs, !!b.dataset.next, !!b.dataset.queue); break;

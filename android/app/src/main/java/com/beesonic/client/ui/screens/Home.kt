@@ -64,6 +64,15 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.History
 import java.util.Calendar
 
+private fun savedHome(store: com.beesonic.client.data.OfflineStore): List<HomeSection> {
+    val saved = store.entries.value
+    fun section(key: String, title: String, tracks: List<Track>) = HomeSection(key, title, "songs",
+        tracks.map { HomeItem("song", "${it.id}", it.title, it.artist, "") })
+    val lists = store.playlists.value.map { (id, p) -> section("saved-pl-$id", p.name, p.ids.mapNotNull { saved[it]?.track }) }
+    val recent = section("saved-recent", "On this phone", saved.values.sortedByDescending { it.lastUsed }.take(50).map { it.track })
+    return (lists + recent).filter { it.items.isNotEmpty() }
+}
+
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(nav: (String) -> Unit) {
@@ -77,7 +86,11 @@ fun HomeScreen(nav: (String) -> Unit) {
     var busy by remember { mutableStateOf<String?>(null) }
     var filter by remember { mutableStateOf<String?>(null) } // lib | yt | radio | null = everything
     var plList by remember { mutableStateOf<String?>(null) } // fav | added | played | null = favorites when there are some
-    suspend fun reload() { runCatching { sections = a.api.home() } }
+    suspend fun reload() {
+        runCatching { sections = a.api.home() }
+        // Offline with no Home ever seen: made again from what is saved on the phone.
+        if (offline && sections.isEmpty()) sections = savedHome(a.offline)
+    }
     val ver by a.api.changes.collectAsStateWithLifecycle()
     LaunchedEffect(ver, offline) { if (!offline || sections.isEmpty()) reload() }
     LaunchedEffect(offline) { if (!offline) runCatching { a.api.refreshProfile() } }
@@ -156,7 +169,7 @@ fun HomeScreen(nav: (String) -> Unit) {
                 if (sec.key == "singles") {
                     item(sec.key) { ytTitle() }
                     items(sec.items, key = { "${sec.key}:${it.id}" }, contentType = { "single" }) { s ->
-                        SingleRow(s) { scope.launch { runCatching { a.api.ytPlayPlaylist(s.id, 0) }.onSuccess { r -> a.connect.playQueue(r.ids, r.index, false, r.name) }.onFailure { e -> ui.message = e.message } } }
+                        SingleRow(s) { scope.launch { runCatching { a.api.ytPlayPlaylist(s.id, 0) }.onSuccess { r -> a.connect.playQueue(r.ids, r.index, false, r.name, playlist = true) }.onFailure { e -> ui.message = e.message } } }
                     }
                 } else when (sec.kind) {
                     // Spotify-style quick tiles: 2 columns of compact playlist shortcuts.
@@ -200,7 +213,7 @@ fun HomeScreen(nav: (String) -> Unit) {
                         item(sec.key) { SectionTitle(sec.title, Modifier.padding(top = 12.dp)) }
                         items(tracks.size, key = { i -> "${sec.key}:$i:${tracks[i].id}" }, contentType = { "track" }) { i ->
                             val t = tracks[i]
-                            TrackRow(t, st?.track?.id == t.id, st?.playing == true, { a.playTracks(tracks, i, src = sec.title) }, { ui.menuTrack = t })
+                            TrackRow(t, st?.track?.id == t.id, st?.playing == true, { a.playTracks(listOf(t), 0, src = sec.title) }, { ui.menuTrack = t })
                         }
                     }
                     else -> item(sec.key) {

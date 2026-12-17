@@ -255,7 +255,13 @@ fun NowPlaying() {
     val st by a.connect.state.collectAsStateWithLifecycle()
     val sig = st?.let { "${it.queue.size}:${it.queue.firstOrNull()}:${it.queue.lastOrNull()}" }
     var meta by remember { mutableStateOf<Map<Long, Track>>(emptyMap()) }
-    LaunchedEffect(sig, ui.nowPlaying) { if (ui.nowPlaying || ui.queue) runCatching { meta = a.api.playQueueEntries().associateBy { it.id } } }
+    val off by a.connect.offline.collectAsStateWithLifecycle()
+    val saved by a.offline.entries.collectAsStateWithLifecycle()
+    LaunchedEffect(sig, ui.nowPlaying, off, if (off) saved.size else 0) {
+        // Offline the names come from what is saved on the phone; the server cannot be asked.
+        if (off) meta = st?.queue.orEmpty().mapNotNull { id -> saved[id]?.track }.associateBy { it.id }
+        else if (ui.nowPlaying || ui.queue) runCatching { meta = a.api.playQueueEntries().associateBy { it.id } }
+    }
     val scope = rememberCoroutineScope()
     val H = with(androidx.compose.ui.platform.LocalDensity.current) { androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp.dp.toPx() }
     // qy = how far the queue sheet is pushed down from fully open (0 = open, H = hidden). Drags write it directly so the sheet follows the thumb.

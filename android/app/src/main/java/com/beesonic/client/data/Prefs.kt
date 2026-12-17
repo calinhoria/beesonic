@@ -44,6 +44,14 @@ class Prefs(ctx: Context) {
             sp.edit().putInt("offBudget", v).apply()
             _offlineBudgets.value = v
         }
+    /** Offline mode was chosen: it stays chosen when the app starts again. */
+    var offlineMode: Boolean
+        get() = sp.getBoolean("offMode", false)
+        set(v) = sp.edit().putBoolean("offMode", v).apply()
+    /** The last queue seen, "current:id,id,…": what offline mode starts from when there is no server. */
+    var lastQueue: String
+        get() = sp.getString("lastQueue", "") ?: ""
+        set(v) = sp.edit().putString("lastQueue", v).apply()
     var offlineAuto: Boolean
         get() = sp.getBoolean("offAuto", true)
         set(v) = sp.edit().putBoolean("offAuto", v).apply()

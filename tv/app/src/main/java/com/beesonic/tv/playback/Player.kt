@@ -369,9 +369,17 @@ class Player(context: Context, private val api: () -> Api, private val connect: 
 
     /** Starts these songs on this TV, as the server's queue. */
     /** [ref]: what is played, when it is one thing ("playlist:12"), for the server's "Last played". */
-    private fun start(name: String, ids: List<Long>, index: Int, shuffle: Boolean, ref: String = "") {
+    private fun start(name: String, ids: List<Long>, index: Int, shuffle: Boolean, ref: String = "", playlist: Boolean = ref.startsWith("playlist:")) {
         need()
         if (ids.isEmpty()) throw ApiException("Nothing to play")
+        if (!playlist) { // only a playlist replaces the queue: the rest goes after the playing song
+            val now = if (shuffle) ids.shuffled() else ids.drop(index.coerceIn(0, ids.lastIndex))
+            failures = 0
+            error = null
+            connect.command("play_one") { put("ids", org.json.JSONArray(now.take(MAX_QUEUE))) }
+            playHere()
+            return
+        }
         var i = if (shuffle) ids.indices.random() else index.coerceIn(0, ids.lastIndex)
         var window = ids
         if (ids.size > MAX_QUEUE) {
@@ -399,7 +407,7 @@ class Player(context: Context, private val api: () -> Api, private val connect: 
 
     suspend fun playYoutubeList(name: String, playlist: String, index: Int = 0, shuffle: Boolean = false) {
         need()
-        start(name, api().youtubeListIds(playlist), index, shuffle)
+        start(name, api().youtubeListIds(playlist), index, shuffle, playlist = true)
     }
 
     suspend fun playRadio(station: String) {

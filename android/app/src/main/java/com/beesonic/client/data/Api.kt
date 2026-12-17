@@ -367,11 +367,21 @@ class Api(context: Context, private val prefs: Prefs, cacheDir: java.io.File, pr
     private fun JSONObject.ext(): JSONObject = optJSONObject("beesonic") ?: JSONObject()
 
     suspend fun home(refresh: Boolean = false): List<HomeSection> {
-        val response = if (refresh) {
-            val key = viewKey("home", "getHome", emptyArray())
-            val generation = gen.get()
-            call("getHome").also { if (generation == gen.get()) store(key, it) }
-        } else cached("home", "getHome")
+        // The last Home seen is also kept outside the view cache, which drops entries whenever the server reports a change.
+        val kept = java.io.File(filesDir, viewKey("home", "getHome", emptyArray()) + ".json")
+        val response = try {
+            if (refresh) {
+                val key = viewKey("home", "getHome", emptyArray())
+                val generation = gen.get()
+                call("getHome").also { if (generation == gen.get()) store(key, it) }
+            } else cached("home", "getHome")
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if (refresh || !kept.exists()) throw e
+            JSONObject(kept.readText())
+        }
+        runCatching { kept.writeText(response.toString()) }
         fun items(a: JSONArray?) = a.objs().map {
             HomeItem(it.optString("kind"), it.optString("id"), it.optString("title"), it.optString("subtitle"), it.optString("cover"), it.optBoolean("starred"))
         }

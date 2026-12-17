@@ -87,7 +87,7 @@ private fun TracksPage(coverId: String, kind: String, title: String, subtitle: S
         }
         items(tracks.size) { i ->
             val t = tracks[i]
-            TrackRow(t, st?.track?.id == t.id, st?.playing == true, { a.playTracks(tracks, i, src = title, ref = ref) }, { ui.menuTrack = t })
+            TrackRow(t, st?.track?.id == t.id, st?.playing == true, { if (ref.startsWith("playlist:")) a.playTracks(tracks, i, src = title, ref = ref) else a.playTracks(listOf(t), 0, src = title) }, { ui.menuTrack = t })
         }
     }
 }

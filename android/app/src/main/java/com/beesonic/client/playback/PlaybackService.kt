@@ -377,7 +377,7 @@ class PlaybackService : MediaLibraryService() {
             val ids = mediaItems.mapNotNull { idOf(it.mediaId) }
             val src = mediaItems.firstOrNull()?.mediaMetadata?.extras?.getString("src").orEmpty()
             // Started from the car / a voice command: this phone is the speaker, so play here.
-            if (ids.isNotEmpty()) app.connect.playQueue(ids, startIndex.coerceIn(0, ids.lastIndex), false, src, forceLocal = true)
+            if (ids.isNotEmpty()) app.connect.playQueue(ids, startIndex.coerceIn(0, ids.lastIndex), false, src, forceLocal = true, playlist = ids.size > 1)
             return Futures.immediateVoidFuture()
         }
         override fun handleStop(): ListenableFuture<*> = handleSetPlayWhenReady(false)

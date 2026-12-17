@@ -987,7 +987,7 @@ func (h *Hub) command(c *conn, m *msg) {
 		if !r.hasTV() || !(r.guest || (r.allow.Load() && r.tvPlays())) || !(r.guest || participantMay[m.C]) {
 			return
 		}
-		if !r.guest && m.C == "add_queue" && len(m.IDs) != 1 {
+		if !r.guest && (m.C == "add_queue" || m.C == "play_one") && len(m.IDs) != 1 {
 			return // not a whole playlist
 		}
 	}
@@ -1068,24 +1068,35 @@ func (h *Hub) command(c *conn, m *msg) {
 			s.Playing = false
 		}
 	case "play_one":
-		// A song picked in somebody else's session: it is added after the playing one, and plays.
-		if len(m.IDs) != 1 {
+		// Anything played that is not a playlist goes in after the playing song and plays: the queue stays.
+		ids, _ := uniqueIDs(m.IDs, -1)
+		if len(ids) == 0 {
 			return
 		}
-		id := m.IDs[0]
-		at := slices.Index(s.Queue, id)
+		at := -1
+		if len(ids) == 1 {
+			at = slices.Index(s.Queue, ids[0]) // already there: jump to it
+		}
 		if at < 0 {
-			if len(s.Queue) >= maxQueue {
+			at = 0
+			if len(s.Queue) > 0 {
+				at = min(s.Index+1, len(s.Queue))
+			}
+			for _, id := range ids { // moved here, never twice in the queue
+				if i := slices.Index(s.Queue, id); i >= 0 {
+					s.Queue = slices.Delete(s.Queue, i, i+1)
+					if i < at {
+						at--
+					}
+				} else if r.orig != nil {
+					r.orig = append(r.orig, id)
+				}
+			}
+			ids = ids[:min(len(ids), max(maxQueue-len(s.Queue), 0))]
+			if len(ids) == 0 {
 				return
 			}
-			at = min(s.Index+1, len(s.Queue))
-			if len(s.Queue) == 0 {
-				at = 0
-			}
-			s.Queue = slices.Insert(s.Queue, at, id)
-			if r.orig != nil {
-				r.orig = append(r.orig, id)
-			}
+			s.Queue = slices.Insert(s.Queue, at, ids...)
 		}
 		s.Index, s.PosMs, s.Playing = at, 0, true
 		h.claim(r, c)

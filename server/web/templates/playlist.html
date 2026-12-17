@@ -13,7 +13,7 @@
   {{if $.Data.Mine}}<button hx-delete="/ui/playlist/{{.ID}}" hx-confirm="Delete this playlist?" hx-swap="none" hx-boost="false" class="btn-ghost text-zinc-400 hover:!text-rose-300">{{icon "trash" "size-4"}}Delete</button>{{end}}
 </div>
 {{end}}
-{{if .Data.Songs}}<div data-tracklist data-from="{{.Data.P.Name}}" class="flex flex-col">{{range $i, $s := .Data.Songs}}
+{{if .Data.Songs}}<div data-tracklist data-playlist data-from="{{.Data.P.Name}}" class="flex flex-col">{{range $i, $s := .Data.Songs}}
   <div class="group/pl relative"{{if $.Data.Mine}} data-plremove="/ui/playlist/{{$.Data.P.ID}}/remove" data-plpos="{{$i}}"{{end}}>{{template "songrow" (dict "S" $s "N" (add $i 1) "Cover" true)}}</div>
 {{end}}</div>
 {{else}}<p class="py-16 text-center text-sm text-zinc-500">This playlist is empty. Use the + button on any song.</p>{{end}}

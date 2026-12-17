@@ -82,8 +82,7 @@ fun AppRoot(hud: MutableState<Hud?>, ui: UiState) {
     LaunchedEffect(connected, offline) { lost = false; if (!connected && !offline && a.prefs.loggedIn) { kotlinx.coroutines.delay(8000); lost = true } }
     val showOffline = !onLogin && (offline || lost)
     LaunchedEffect(offline, budget) {
-        if (offline && budget >= 0) nav.navigate("offline") { popUpTo(0) }
-        else if (route == "offline") nav.navigate(if (offline) "library" else "home") { popUpTo(0) }
+        if (route == "offline") nav.navigate("home") { popUpTo(0) }
     }
     // The tab the current screen belongs to (Settings and albums opened from Home still count as Home).
     var curTab by remember { androidx.compose.runtime.mutableStateOf("home") }
@@ -133,7 +132,10 @@ fun AppRoot(hud: MutableState<Hud?>, ui: UiState) {
                     composable("offline") { OfflineScreen { nav.navigate("settings/offline") } }
                     composable("home") { HomeScreen { nav.navigate(it) } }
                     composable("search") { SearchScreen { nav.navigate(it) } }
-                    composable("library") { LibraryScreen { nav.navigate(it) } }
+                    composable("library") {
+                        // Offline with a limited cache, the library is what is saved on this phone.
+                        if (offline && budget >= 0) OfflineScreen { nav.navigate("settings/offline") } else LibraryScreen { nav.navigate(it) }
+                    }
                     composable("settings") { SettingsScreen({ nav.popBackStack() }) { nav.navigate("login") { popUpTo(0) } } }
                     composable("settings/offline") { SettingsScreen({ nav.popBackStack() }, "offline") { nav.navigate("login") { popUpTo(0) } } }
                     composable("album/{id}", listOf(navArgument("id") { type = NavType.LongType })) { AlbumScreen(it.arguments!!.getLong("id"), { r -> nav.navigate(r) }) { nav.popBackStack() } }

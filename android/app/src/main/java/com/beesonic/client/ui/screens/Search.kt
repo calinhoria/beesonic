@@ -450,7 +450,7 @@ private fun ResultActions(p: Pick, scope: kotlinx.coroutines.CoroutineScope, clo
                 is Pick.YtList -> {
                     val id = p.h.id
                     fun play(shuffle: Boolean) = act { scope.launch {
-                        runCatching { a.api.ytPlayPlaylist(id, 0) }.onSuccess { a.connect.playQueue(it.ids, if (shuffle) it.ids.indices.random() else it.index, shuffle, it.name) }.onFailure { fail(it, "Could not start playback") }
+                        runCatching { a.api.ytPlayPlaylist(id, 0) }.onSuccess { a.connect.playQueue(it.ids, if (shuffle) it.ids.indices.random() else it.index, shuffle, it.name, playlist = true) }.onFailure { fail(it, "Could not start playback") }
                     } }
                     ActionRow(Icons.Filled.PlayArrow, "Play") { play(false) }
                     ActionRow(Icons.Filled.Shuffle, "Shuffle") { play(true) }

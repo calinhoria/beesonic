@@ -123,6 +123,7 @@ class ConnectClient(private val prefs: Prefs, private val api: Api) {
 
     fun start() {
         if (running || !prefs.loggedIn) return
+        if (prefs.offlineMode) { synchronized(this) { if (!_offline.value) enterOffline(automatic = false) }; return }
         running = true; _authFailed.value = false
         loop = scope.launch { runLoop() }
     }
@@ -326,7 +327,17 @@ class ConnectClient(private val prefs: Prefs, private val api: Api) {
             _offline.value = false
         }
         _state.value = state
+        rememberQueue(state.queue, state.index)
     }
+
+    private fun rememberQueue(queue: List<Long>, index: Int) {
+        val v = if (queue.isEmpty()) "" else "${queue.getOrNull(index) ?: queue[0]}:${queue.joinToString(",")}"
+        if (v != prefs.lastQueue) prefs.lastQueue = v
+    }
+
+    /** The saved songs were read (or changed): an offline queue can name its playing song now. */
+    @Synchronized
+    fun refreshLocal() { if (_offline.value && _state.value?.track == null && lq.isNotEmpty()) publishLocal() }
 
     @Synchronized
     fun useOfflineFallback() {
@@ -335,6 +346,7 @@ class ConnectClient(private val prefs: Prefs, private val api: Api) {
 
     @Synchronized
     fun setOffline(on: Boolean) {
+        prefs.offlineMode = on
         if (on == _offline.value) return
         if (on) enterOffline(automatic = false)
         else {
@@ -349,8 +361,13 @@ class ConnectClient(private val prefs: Prefs, private val api: Api) {
         val pos = positionMs(s)
         if (!automatic) stop()
         automaticOffline = automatic
-        lq = s?.queue?.filter { store?.has(it) == true }.orEmpty().distinct()
-        li = s?.track?.id?.let { lq.indexOf(it) }?.coerceAtLeast(0) ?: 0
+        // With no server since the app started there is no session: the queue is the last one seen.
+        val kept = prefs.lastQueue
+        val queue = s?.queue?.takeIf { it.isNotEmpty() } ?: kept.substringAfter(':', "").split(',').mapNotNull { it.toLongOrNull() }
+        val current = s?.track?.id ?: kept.substringBefore(':').toLongOrNull()
+        val listed = store?.entries?.value.orEmpty().isNotEmpty() // not read yet at app start: keep them all
+        lq = queue.filter { !listed || store?.has(it) == true }.distinct()
+        li = current?.let { lq.indexOf(it) }?.coerceAtLeast(0) ?: 0
         val sameTrack = s?.track != null && lq.getOrNull(li) == s.track.id
         lPos = if (sameTrack) pos else 0L
         lPlaying = false
@@ -363,6 +380,7 @@ class ConnectClient(private val prefs: Prefs, private val api: Api) {
     private fun publishLocal() {
         val id = lq.getOrNull(li)
         val t = id?.let { store?.entries?.value?.get(it)?.track }
+        rememberQueue(lq, li)
         _state.value = PState(++lVer, lq, li, lPlaying && t != null, lPos, serverNow(), lVol, lShuf, lRep, prefs.deviceId, t, "offline", "Offline", lFade, lCurve, lFadeNext)
     }
 
@@ -403,6 +421,19 @@ class ConnectClient(private val prefs: Prefs, private val api: Api) {
                 val rest = lq.filter { it !in add }
                 li = curId?.let { rest.indexOf(it) }?.coerceAtLeast(0) ?: 0
                 lq = if (o.optBoolean("next") && rest.isNotEmpty()) rest.toMutableList().also { it.addAll((li + 1).coerceAtMost(it.size), add) } else rest + add
+            }
+            "play_one" -> {
+                val add = ids().filter(cached).distinct()
+                if (add.isNotEmpty()) {
+                    val there = if (add.size == 1) lq.indexOf(add[0]) else -1
+                    if (there >= 0) li = there else {
+                        val at = if (lq.isEmpty()) 0 else (li + 1).coerceAtMost(lq.size)
+                        val before = lq.take(at).filter { it !in add }
+                        lq = before + add + lq.drop(at).filter { it !in add }
+                        li = before.size
+                    }
+                    lPos = 0; lPlaying = true
+                }
             }
             "set_queue" -> {
                 val all = ids(); val start = all.getOrNull(o.optInt("index"))
@@ -445,10 +476,16 @@ class ConnectClient(private val prefs: Prefs, private val api: Api) {
 
     /** Replace the queue (windowed like the web client) and start playing — here unless a remote device was chosen. */
     /** [ref]: what is played, when it is one thing ("playlist:12"), for the server's "Last played". */
-    fun playQueue(ids: List<Long>, index: Int, shuffle: Boolean = false, src: String = "", forceLocal: Boolean = false, ref: String = "") {
+    fun playQueue(ids: List<Long>, index: Int, shuffle: Boolean = false, src: String = "", forceLocal: Boolean = false, ref: String = "", playlist: Boolean = ref.startsWith("playlist:")) {
         if (ids.isEmpty()) return
         if (limitedSession) { // the song picked is added after the playing one, and plays
             cmd("play_one") { put("ids", JSONArray(listOf(ids[index.coerceIn(0, ids.lastIndex)]))) }
+            return
+        }
+        if (!playlist) { // only a playlist replaces the queue: the rest goes after the playing song
+            val now = if (shuffle) ids.shuffled() else ids.drop(index.coerceIn(0, ids.lastIndex))
+            cmd("play_one") { put("ids", JSONArray(now.take(500))) }
+            playHereUnlessRemote(forceLocal)
             return
         }
         if (shuffle && _state.value?.shuffle != true) setShuffle(true)
@@ -456,6 +493,10 @@ class ConnectClient(private val prefs: Prefs, private val api: Api) {
             val s = maxOf(0, minOf(index - 100, ids.size - 500)); ids.subList(s, s + 500) to (index - s)
         }
         cmd("set_queue") { put("ids", JSONArray(win)); put("index", i); put("play", true); put("src", src); if (ref.isNotEmpty()) put("ref", ref) }
+        playHereUnlessRemote(forceLocal)
+    }
+
+    private fun playHereUnlessRemote(forceLocal: Boolean) {
         val s = _state.value
         if ((forceLocal || !preferRemote) && s != null && s.active != prefs.deviceId) transfer(prefs.deviceId, true)
     }

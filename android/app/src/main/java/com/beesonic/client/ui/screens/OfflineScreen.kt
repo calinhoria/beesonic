@@ -48,7 +48,7 @@ fun OfflineScreen(openSettings: () -> Unit) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
             if (tab == 0) items(pls.entries.toList()) { (id, p) ->
                 val have = p.ids.mapNotNull { entries[it]?.track }
-                Row(Modifier.fillMaxWidth().clickable { a.playTracks(have, 0, src = p.name) }.padding(16.dp, 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().clickable { a.playTracks(have, 0, src = p.name, playlist = true) }.padding(16.dp, 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(p.name, color = C.text, style = MaterialTheme.typography.titleMedium)
                         Text("${have.size} / ${p.ids.size} songs saved", color = C.muted, style = MaterialTheme.typography.bodySmall)
@@ -57,7 +57,7 @@ fun OfflineScreen(openSettings: () -> Unit) {
                 }
             } else items(all.size) { i ->
                 val t: Track = all[i]
-                TrackRow(t, st?.track?.id == t.id, st?.playing == true, { a.playTracks(all, i, src = "Offline") }, { ui.menuTrack = t })
+                TrackRow(t, st?.track?.id == t.id, st?.playing == true, { a.playTracks(listOf(t), 0, src = "Offline") }, { ui.menuTrack = t })
             }
         }
     }

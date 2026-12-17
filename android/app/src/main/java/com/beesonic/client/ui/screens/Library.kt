@@ -182,7 +182,7 @@ fun LibraryScreen(nav: (String) -> Unit) {
                 LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
                     items(songs.size) { i ->
                         val t = songs[i]
-                        TrackRow(t, st?.track?.id == t.id, st?.playing == true, { a.playTracks(songs, i, src = "Library") }, { ui.menuTrack = t })
+                        TrackRow(t, st?.track?.id == t.id, st?.playing == true, { a.playTracks(listOf(t), 0, src = "Library") }, { ui.menuTrack = t })
                     }
                     if (canLoadMore) item { LoadCatalogPage(page) { page++ } }
                 }
@@ -191,7 +191,7 @@ fun LibraryScreen(nav: (String) -> Unit) {
                 val l = if (offline) localSongs else liked.orEmpty()
                 items(l.size) { i ->
                     val t = l[i]
-                    TrackRow(t, st?.track?.id == t.id, st?.playing == true, { a.playTracks(l, i, src = "Liked songs") }, { ui.menuTrack = t })
+                    TrackRow(t, st?.track?.id == t.id, st?.playing == true, { a.playTracks(listOf(t), 0, src = "Liked songs") }, { ui.menuTrack = t })
                 }
                 if (canLoadMore) item { LoadCatalogPage(page) { page++ } }
             }

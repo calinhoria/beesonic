@@ -61,7 +61,7 @@ fun YtPlaylistScreen(id: String, back: () -> Unit) {
     val running = adding || job?.state == "running"
     fun play(index: Int, shuffle: Boolean) = scope.launch {
         runCatching { a.api.ytPlayPlaylist(id, index) }
-            .onSuccess { a.connect.playQueue(it.ids, if (shuffle) it.ids.indices.random() else it.index, shuffle, it.name) }
+            .onSuccess { a.connect.playQueue(it.ids, if (shuffle) it.ids.indices.random() else it.index, shuffle, it.name, playlist = true) }
             .onFailure { ui.message = it.message ?: "Could not start playback" }
     }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
