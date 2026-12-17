@@ -123,6 +123,9 @@ class Api(context: Context, private val prefs: Prefs, cacheDir: java.io.File, pr
     private val gen = java.util.concurrent.atomic.AtomicInteger()
     /** Bumps whenever cached data was replaced or invalidated: screens reload from the cache when it changes. */
     val changes: StateFlow<Int> = _changes
+    private val _libraryChanges = MutableStateFlow(0)
+    /** Bumps when the server says songs were added or removed. */
+    val libraryChanges: StateFlow<Int> = _libraryChanges
     private val _catalog = MutableStateFlow<LibrarySnapshot?>(null)
     val catalog: StateFlow<LibrarySnapshot?> = _catalog
     private val _catalogProgress = MutableStateFlow<String?>(null)
@@ -163,6 +166,7 @@ class Api(context: Context, private val prefs: Prefs, cacheDir: java.io.File, pr
     /** Called when the server reports changes ("home", "playlists", "starred", "library"): drops those cached views. */
     fun invalidate(kinds: Collection<String>) {
         gen.incrementAndGet()
+        if ("library" in kinds) _libraryChanges.update { it + 1 }
         val tags = HashSet<String>()
         for (k in kinds) { tags.add(k); tags.add("home"); if (k == "library") tags.add("library") }
         mem.keys.filter { k -> tags.any { k.startsWith(it + "_") } }.forEach { mem.remove(it); checked.remove(it) }

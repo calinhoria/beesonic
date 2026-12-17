@@ -40,6 +40,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        (application as BeeSonicApp).let { if (it.offline.isBusy()) it.showOfflineDownloads() }
         if (app.prefs.loggedIn) { app.connect.start(); app.bindService() }
     }
 

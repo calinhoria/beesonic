@@ -102,11 +102,25 @@ class BeeSonicApp : Application() {
         }
     }
 
+    /** Android refuses this while the app is in the background: it is asked again when the app is opened. */
+    fun showOfflineDownloads() {
+        runCatching { androidx.core.content.ContextCompat.startForegroundService(this, android.content.Intent(this, com.beesonic.client.playback.OfflineService::class.java)) }
+    }
+
     /** Starts the download notification while songs are queued, and keeps what is being played (plus what is next) on the phone. */
     private fun watchOffline() {
         appScope.launch { offline.entries.collect { connect.refreshLocal() } }
+        // New songs on the server are saved right away, not only when something next starts playing. A download of a
+        // whole list reports many changes: one pass after it goes quiet.
+        appScope.launch {
+            api.libraryChanges.collectLatest { n ->
+                if (n == 0) return@collectLatest
+                delay(10_000)
+                if (!connect.offline.value) offline.libraryChanged()
+            }
+        }
         appScope.launch { offline.busy.collect { n ->
-            if (n) runCatching { androidx.core.content.ContextCompat.startForegroundService(this@BeeSonicApp, android.content.Intent(this@BeeSonicApp, com.beesonic.client.playback.OfflineService::class.java)) }
+            if (n) showOfflineDownloads()
             // Nothing is being saved: no "downloading" notification may stay, also not one left by an app that was stopped.
             else getSystemService(android.app.NotificationManager::class.java)?.cancel(com.beesonic.client.playback.OfflineService.NOTE_ID)
         } }

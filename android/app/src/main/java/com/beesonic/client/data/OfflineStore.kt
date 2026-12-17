@@ -86,6 +86,7 @@ class OfflineStore(ctx: Context, private val prefs: Prefs, private val api: Api)
     val busy: Flow<Boolean> = combine(_pending, _filling) { p, f -> p > 0 || f }.distinctUntilChanged()
     private val receivedBytes = java.util.concurrent.atomic.AtomicLong()
     val totalReceivedBytes: Long get() = receivedBytes.get()
+    fun isBusy() = _pending.value > 0 || _filling.value
     /** Songs queued or downloading. */
     val pending: StateFlow<Int> = _pending
     private val _note = MutableStateFlow("")
@@ -209,12 +210,23 @@ class OfflineStore(ctx: Context, private val prefs: Prefs, private val api: Api)
             if (syncJob?.isActive == true) return
             if (!force && System.currentTimeMillis() - lastSync < 10 * 60_000) return
             lastSync = System.currentTimeMillis()
-            syncJob = scope.launch { sync() }
+            syncJob = scope.launch { do { syncAgain = false; sync() } while (syncAgain) }
         } else if (force) {
             syncJob?.cancel(); syncJob = null
             // Drop what the sync had queued; songs already saved stay.
             _filling.value = false
         }
+    }
+
+    @Volatile private var syncAgain = false
+
+    /** The server has new songs: fetch them now. A pass that is already running is followed by one more. */
+    fun libraryChanged() {
+        if (!unlimited() || !hasFolder()) return
+        syncAgain = true
+        if (syncJob?.isActive == true) return
+        lastSync = System.currentTimeMillis()
+        syncJob = scope.launch { while (syncAgain) { syncAgain = false; sync() } }
     }
 
     private suspend fun sync() {
