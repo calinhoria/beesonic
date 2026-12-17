@@ -151,6 +151,10 @@ func (l *linkPlay) poll() (status, error) {
 	default:
 		s.unknown = true
 	}
+	// During loading Birou can still report the preceding track's times.
+	if !l.started && (s.waiting || s.unknown) {
+		s.pos, s.duration = -1, 0
+	}
 	return s, nil
 }
 func (l *linkPlay) close() {}

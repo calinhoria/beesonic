@@ -78,3 +78,19 @@ func TestLinkPlaySeekRecovery(t *testing.T) {
 		})
 	}
 }
+
+func TestLoadingIgnoresPreviousTrackClock(t *testing.T) {
+	for _, name := range []string{"load", "stop", "none"} {
+		t.Run(name, func(t *testing.T) {
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				fmt.Fprintf(w, `{"status":%q,"curpos":"104143","totlen":"122000"}`, name)
+			}))
+			defer server.Close()
+			l := linkPlay{addr: strings.TrimPrefix(server.URL, "http://")}
+			s, err := l.poll()
+			if err != nil || s.pos != -1 || s.duration != 0 || s.finished {
+				t.Fatalf("previous clock leaked: %+v %v", s, err)
+			}
+		})
+	}
+}

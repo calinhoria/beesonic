@@ -1374,6 +1374,13 @@ func (h *Hub) ended(c *conn, m *msg) {
 	if t := r.s.Track; t != nil {
 		h.maybeCount(r, int64(t.Dur)*1000)
 	}
+	if r.s.linkPlaying() {
+		// Publish the stopped track at zero before changing the queue index.
+		r.s.PosMs, r.s.TsMs = 0, nowMs()
+		r.observed = rendererSample{device: c.dev.ID, song: m.Song, status: "stop", at: r.s.TsMs, volume: r.s.Volume}
+		r.s.V++
+		r.broadcastState()
+	}
 	r.observed = rendererSample{}
 	r.s.Playing = true
 	h.advance(r, true)

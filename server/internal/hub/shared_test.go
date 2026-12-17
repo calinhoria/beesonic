@@ -840,3 +840,42 @@ func TestReconnectDoesNotStartPlayback(t *testing.T) {
 		})
 	}
 }
+
+func TestLinkPlayResetBeforeAdvance(t *testing.T) {
+	g := newRig(t, "ann")
+	u := g.users["ann"]
+	o := g.h.AddOutput(context.Background(), u, "linkplay-test", "Birou")
+	defer o.Close()
+	r := g.h.room(u.ID)
+	r.mu.Lock()
+	r.s.Active, r.s.Playing, r.s.PosMs = o.c.dev.ID, true, 42000
+	r.s.Track = &Track{ID: 1, Dur: 43}
+	r.s.Queue = []int64{1, 2}
+	r.counted = true
+	r.observed = rendererSample{device: r.s.Active, song: 1, pos: 42000, status: "play"}
+	r.mu.Unlock()
+	o.Report(o.Snapshot(), 0, true)
+	for index, want := range []string{"stop", "pending"} {
+		for {
+			select {
+			case b := <-o.Changes():
+				var m struct {
+					T string
+					S State
+				}
+				if err := json.Unmarshal(b, &m); err != nil {
+					t.Fatal(err)
+				}
+				if m.T != "state" {
+					continue
+				}
+				if m.S.Index != index || m.S.PosMs != 0 || m.S.Playing || m.S.RendererStatus != want {
+					t.Fatalf("expected %s at zero: %+v", want, m.S)
+				}
+			default:
+				t.Fatalf("missing %s event", want)
+			}
+			break
+		}
+	}
+}
