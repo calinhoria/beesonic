@@ -73,6 +73,9 @@ func TestQueueAfterDisconnect(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 25*time.Second)
 	defer cancel()
 	o := h.AddOutput(ctx, u, "test", "Test")
+	var failedPoll atomic.Bool
+	var stopRequests atomic.Int32
+	mocked := live == ""
 	if live == "" {
 		var playing atomic.Bool
 		mock := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -88,6 +91,17 @@ func TestQueueAfterDisconnect(t *testing.T) {
 					t.Error(resp.Status)
 				}
 				playing.Store(true)
+			} else if cmd == "setPlayerCmd:stop" {
+				if stopRequests.Add(1) == 1 {
+					http.Error(w, "unavailable", http.StatusServiceUnavailable)
+					return
+				}
+				playing.Store(false)
+			} else if playing.Load() && failedPoll.CompareAndSwap(false, true) {
+				http.Error(w, "unavailable", http.StatusServiceUnavailable)
+				return
+			} else if playing.Load() && fetched.Load() >= 2 {
+				w.Write([]byte(`{"status":"play","mode":"10","vol":"20","curpos":"1000","totlen":"7000"}`))
 			} else if playing.Swap(false) {
 				w.Write([]byte(`{"status":"none","mode":"10","vol":"20","curpos":"6000","totlen":"7000"}`))
 			} else {
@@ -113,10 +127,38 @@ func TestQueueAfterDisconnect(t *testing.T) {
 	for ctx.Err() == nil {
 		s := o.Snapshot()
 		if s.Index == 1 && s.Playing && fetched.Load() >= 2 {
-			time.Sleep(2 * time.Second)
-			return
+			if !mocked {
+				time.Sleep(2 * time.Second)
+				return
+			}
+			break
 		}
 		time.Sleep(100 * time.Millisecond)
 	}
-	t.Fatalf("no second track, requests=%d", fetched.Load())
+	if ctx.Err() != nil {
+		t.Fatalf("no second track, requests=%d", fetched.Load())
+	}
+	c, _, err = websocket.Dial(ctx, "ws"+strings.TrimPrefix(ws.URL, "http")+"?device=testphone", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.CloseNow()
+	for {
+		_, b, err := c.Read(ctx)
+		if err != nil {
+			t.Fatal("phone did not reconnect to the active speaker:", err)
+		}
+		if strings.Contains(string(b), `"active":"speaker-test"`) {
+			break
+		}
+	}
+	if err := c.Write(ctx, websocket.MessageText, []byte(`{"t":"cmd","c":"transfer","device":"testphone","play":true}`)); err != nil {
+		t.Fatal(err)
+	}
+	for ctx.Err() == nil && stopRequests.Load() < 2 {
+		time.Sleep(50 * time.Millisecond)
+	}
+	if stopRequests.Load() != 2 {
+		t.Fatalf("speaker stop was not retried, requests=%d", stopRequests.Load())
+	}
 }

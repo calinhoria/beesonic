@@ -3,6 +3,7 @@ package speaker
 import (
 	"beesonic/internal/api"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -26,17 +27,22 @@ type linkPlay struct {
 
 var localHTTP = &http.Client{Timeout: 4 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 
+var errLinkPlayUnavailable = errors.New("LinkPlay unavailable")
+
 func (l *linkPlay) request(cmd string) ([]byte, error) {
 	l.mu.RLock()
 	addr := l.addr
 	l.mu.RUnlock()
 	r, err := localHTTP.Get("http://" + addr + "/httpapi.asp?command=" + cmd)
 	if err != nil {
-		return nil, fmt.Errorf("LinkPlay unavailable")
+		return nil, errLinkPlayUnavailable
 	}
 	defer r.Body.Close()
 	b, err := io.ReadAll(io.LimitReader(r.Body, 65536))
-	if err != nil || r.StatusCode != 200 || strings.HasPrefix(string(b), "FAIL") {
+	if err != nil || r.StatusCode >= 500 {
+		return nil, errLinkPlayUnavailable
+	}
+	if r.StatusCode != 200 || strings.HasPrefix(string(b), "FAIL") {
 		return nil, fmt.Errorf("LinkPlay command failed")
 	}
 	return b, nil
@@ -46,11 +52,14 @@ func (l *linkPlay) command(cmd string) error {
 	return err
 }
 func (l *linkPlay) load(t api.OutputTrack, pos int64) error {
+	if err := l.command("play:" + t.URL); err != nil {
+		return err
+	}
 	l.preset = 0
 	l.started = false
 	l.last = 0
 	l.pending = pos
-	return l.command("play:" + t.URL)
+	return nil
 }
 func (l *linkPlay) control(cmd string, n int64) error {
 	switch cmd {
@@ -84,9 +93,11 @@ func (l *linkPlay) poll() (status, error) {
 		}
 		l.started = true
 		if l.pending >= 1000 {
-			n := l.pending
+			if err := l.control("seek", l.pending); err != nil {
+				return status{}, err
+			}
 			l.pending = 0
-			return status{waiting: true}, l.control("seek", n)
+			return status{waiting: true}, nil
 		}
 		l.last = max(total-pos, 0)
 	case "pause", "paused":

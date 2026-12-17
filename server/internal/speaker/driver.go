@@ -6,6 +6,7 @@ import (
 	"beesonic/internal/hub"
 	"beesonic/internal/store"
 	"context"
+	"errors"
 	"fmt"
 	"github.com/vishen/go-chromecast/dns"
 	"log"
@@ -110,6 +111,7 @@ func drive(o *hub.Output, streams *api.OutputStreams, u *store.User, d receiver)
 	var loaded time.Time
 	var version int64
 	var pos, stamp int64
+	retrying := false
 	clear := func(stop bool) {
 		if release != nil {
 			if stop {
@@ -122,14 +124,27 @@ func drive(o *hub.Output, streams *api.OutputStreams, u *store.User, d receiver)
 		d.close()
 	}
 	defer func() { clear(true) }()
+	stopTrack := func() error {
+		if link == nil {
+			clear(true)
+			return nil
+		}
+		if err := link.control("stop", 0); err != nil {
+			return err
+		}
+		clear(false)
+		return nil
+	}
 	step := func(poll bool) error {
 		s := o.Snapshot()
 		if station {
 			if s.Active == "" || s.Playing || s.SpeakerPreset == "" {
-				station = false
 				if !s.Playing {
-					_ = link.command("stop")
+					if err := link.command("stop"); err != nil {
+						return err
+					}
 				}
+				station = false
 				link.preset = 0
 			} else {
 				if s.Volume != volume {
@@ -181,30 +196,30 @@ func drive(o *hub.Output, streams *api.OutputStreams, u *store.User, d receiver)
 		idleSelected = false
 		if s.Track == nil || s.Active == "" {
 			if song != 0 {
-				clear(true)
+				return stopTrack()
 			}
 			return nil
 		}
 		if song != s.Track.ID {
 			if !s.Playing {
 				if song != 0 {
-					clear(true)
+					return stopTrack()
 				}
 				return nil
-			}
-			if release != nil {
-				release()
-				release = nil
 			}
 			// The holder's library: the speaker may have changed hands since it started.
 			track, revoke, err := streams.Open(o.User().ID, s.Track.ID)
 			if err != nil {
 				return err
 			}
-			release = revoke
 			if err = d.load(track, s.PosMs); err != nil {
+				revoke()
 				return err
 			}
+			if release != nil {
+				release()
+			}
+			release = revoke
 			song = s.Track.ID
 			playing = true
 			volume = s.Volume
@@ -333,9 +348,19 @@ func drive(o *hub.Output, streams *api.OutputStreams, u *store.User, d receiver)
 			poll = true
 		}
 		if err := step(poll); err != nil {
+			// A buffered stream can keep playing even if a LinkPlay control
+			// request times out. Keep its stream and retry on the next tick.
+			if errors.Is(err, errLinkPlayUnavailable) && (song != 0 || station) {
+				if !retrying {
+					log.Printf("speaker: %v, retrying control", err)
+				}
+				retrying = true
+				continue
+			}
 			log.Printf("speaker: %v", err)
 			clear(false)
 			o.Fail()
 		}
+		retrying = false
 	}
 }
