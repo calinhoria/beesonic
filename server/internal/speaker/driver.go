@@ -105,7 +105,7 @@ func drive(o *hub.Output, streams *api.OutputStreams, u *store.User, d receiver)
 	tick := time.NewTicker(time.Second)
 	defer tick.Stop()
 	var release func()
-	var song int64
+	var song, origin int64
 	var playing bool
 	var volume int
 	var station, idleSelected bool
@@ -121,7 +121,7 @@ func drive(o *hub.Output, streams *api.OutputStreams, u *store.User, d receiver)
 			release()
 			release = nil
 		}
-		song = 0
+		song, origin = 0, 0
 		d.close()
 	}
 	defer func() { clear(true) }()
@@ -199,7 +199,8 @@ func drive(o *hub.Output, streams *api.OutputStreams, u *store.User, d receiver)
 			}
 			return nil
 		}
-		if song != s.Track.ID {
+		// A seek before the sliced stream needs a new URL.
+		if song != s.Track.ID || s.PosMs < origin {
 			if !s.Playing {
 				if song != 0 {
 					return stopTrack()
@@ -207,11 +208,15 @@ func drive(o *hub.Output, streams *api.OutputStreams, u *store.User, d receiver)
 				return nil
 			}
 			// The holder's library: the speaker may have changed hands since it started.
-			track, revoke, err := streams.Open(o.User().ID, s.Track.ID)
+			var start int64
+			if link != nil {
+				start = s.PosMs
+			}
+			track, revoke, base, err := streams.OpenAt(o.User().ID, s.Track.ID, start)
 			if err != nil {
 				return err
 			}
-			if err = d.load(track, s.PosMs); err != nil {
+			if err = d.load(track, s.PosMs-base); err != nil {
 				revoke()
 				return err
 			}
@@ -219,6 +224,7 @@ func drive(o *hub.Output, streams *api.OutputStreams, u *store.User, d receiver)
 				release()
 			}
 			release = revoke
+			origin = base
 			song = s.Track.ID
 			playing = true
 			volume = s.Volume
@@ -226,7 +232,7 @@ func drive(o *hub.Output, streams *api.OutputStreams, u *store.User, d receiver)
 			version = s.V
 			pos = s.PosMs
 			stamp = time.Now().UnixMilli()
-			log.Printf("speaker playback started: track %d", song)
+			log.Printf("speaker playback started: track %d, stream origin %d ms", song, origin)
 			return nil
 		}
 		if version != s.V {
@@ -235,7 +241,7 @@ func drive(o *hub.Output, streams *api.OutputStreams, u *store.User, d receiver)
 				expected += time.Now().UnixMilli() - stamp
 			}
 			if diff := s.PosMs - expected; diff > 1800 || diff < -1800 {
-				if err := d.control("seek", s.PosMs); err != nil {
+				if err := d.control("seek", s.PosMs-origin); err != nil {
 					return err
 				}
 			}
@@ -283,7 +289,7 @@ func drive(o *hub.Output, streams *api.OutputStreams, u *store.User, d receiver)
 			o.Report(s, 0, true)
 			return nil
 		}
-		pos = state.pos
+		pos = state.pos + origin
 		stamp = time.Now().UnixMilli()
 		o.Report(s, pos, false)
 		// A renderer that cannot tell its volume (-1) keeps the session's.

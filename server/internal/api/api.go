@@ -69,7 +69,8 @@ type Ctx struct {
 	R    *http.Request
 	User *store.User
 	// tag, when set, goes in front of an MP3 stream instead of the file's own (a speaker's stream, see id3tag.go).
-	tag []byte
+	tag         []byte
+	audioOffset int64
 }
 
 type apiErr struct {
