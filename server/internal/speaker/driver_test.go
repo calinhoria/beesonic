@@ -57,13 +57,13 @@ func TestQueueAfterDisconnect(t *testing.T) {
 	h := hub.New(st)
 	streams := &api.OutputStreams{Server: api.New(st, h, nil, nil, dir)}
 	if live == "" {
-		track, release, err := streams.OpenLinkPlay(u.ID, 1)
+		track, release, err := streams.OpenLAN(u.ID, 1)
 		if err != nil {
 			t.Fatal(err)
 		}
 		release()
-		if track.URL != "/speaker/1.mp3" {
-			t.Fatal(track.URL)
+		if track.URL != "/speaker/1.mp3" || track.Cover != "/speaker/art/1.jpg" {
+			t.Fatal(track.URL, track.Cover)
 		}
 		fresh := api.OutputStreams{Server: streams.Server}
 		for _, tc := range []struct {

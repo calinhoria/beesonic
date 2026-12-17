@@ -40,15 +40,16 @@ type OutputTrack struct {
 	Size                                   int64
 }
 
-// OpenLinkPlay gives local tracks a persistent address. Online sources
-// still use the listener's streaming and download preferences.
-func (s *OutputStreams) OpenLinkPlay(user, song int64) (OutputTrack, func(), error) {
+// OpenLAN gives local tracks and their covers a persistent address that LAN
+// speakers fetch without auth. Online sources still use the listener's
+// streaming and download preferences through a temporary address.
+func (s *OutputStreams) OpenLAN(user, song int64) (OutputTrack, func(), error) {
 	t, err := s.Server.St.Song(0, song)
 	if err != nil {
 		return OutputTrack{}, nil, err
 	}
 	if fi, err := os.Stat(t.Path); err == nil && fi.Mode().IsRegular() {
-		return OutputTrack{URL: s.Base + libraryURL(t), Mime: t.Mime, Title: t.Title, Artist: t.Artist, Album: t.Album, Seconds: t.Duration, Size: fi.Size()}, func() {}, nil
+		return OutputTrack{URL: s.Base + libraryURL(t), Mime: t.Mime, Cover: s.Base + artURL(t.ID), Title: t.Title, Artist: t.Artist, Album: t.Album, Seconds: t.Duration, Size: fi.Size()}, func() {}, nil
 	}
 	return s.Open(user, song)
 }
@@ -57,11 +58,29 @@ func libraryURL(t *store.Song) string {
 	return "/speaker/" + strconv.FormatInt(t.ID, 10) + strings.ToLower(filepath.Ext(t.Path))
 }
 
+func artURL(song int64) string {
+	return "/speaker/art/" + strconv.FormatInt(song, 10) + ".jpg"
+}
+
 func (s *OutputStreams) serveLibrary(w http.ResponseWriter, r *http.Request) {
 	host, _, _ := net.SplitHostPort(r.RemoteAddr)
 	ip := net.ParseIP(host)
 	if (!ip.IsPrivate() && !ip.IsLoopback() && !ip.IsLinkLocalUnicast()) || r.Header.Get("X-Forwarded-For") != "" || r.Header.Get("Forwarded") != "" || r.Header.Get("X-Real-IP") != "" {
 		http.NotFound(w, r)
+		return
+	}
+	if name, ok := strings.CutPrefix(r.URL.Path, "/speaker/art/"); ok {
+		id, err := strconv.ParseInt(strings.TrimSuffix(name, ".jpg"), 10, 64)
+		if err != nil || id <= 0 || artURL(id) != r.URL.Path {
+			http.NotFound(w, r)
+			return
+		}
+		// The song's own picture, else its album's. 256 px fits DLNA's
+		// JPEG_SM, the cover profile TVs accept.
+		r.Form = url.Values{"id": {mk("tr", id)}, "size": {"256"}}
+		if err := s.Server.coverArt(&Ctx{S: s.Server, W: w, R: r, User: &store.User{}}, nil); err != nil && err != errHandled {
+			http.NotFound(w, r)
+		}
 		return
 	}
 	name := strings.TrimPrefix(r.URL.Path, "/speaker/")

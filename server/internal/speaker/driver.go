@@ -237,11 +237,7 @@ func drive(o *hub.Output, streams *api.OutputStreams, u *store.User, d receiver)
 				return nil
 			}
 			// The holder's library: the speaker may have changed hands since it started.
-			open := streams.Open
-			if link != nil {
-				open = streams.OpenLinkPlay
-			}
-			track, revoke, err := open(o.User().ID, s.Track.ID)
+			track, revoke, err := streams.OpenLAN(o.User().ID, s.Track.ID)
 			if err != nil {
 				return err
 			}
