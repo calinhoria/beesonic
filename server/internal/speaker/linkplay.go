@@ -88,7 +88,7 @@ func (l *linkPlay) control(cmd string, n int64) error {
 	switch cmd {
 	case "seek":
 		log.Printf("LinkPlay seek requested: %d ms", n)
-		if err := l.command(fmt.Sprintf("seek:%d", n/1000)); err != nil {
+		if err := l.command(fmt.Sprintf("seek:%d", (n+500)/1000)); err != nil {
 			return err
 		}
 		l.pending = 0
@@ -109,7 +109,9 @@ func (l *linkPlay) statusAvailable() bool {
 }
 
 func (l *linkPlay) poll() (status, error) {
+	sent := time.Now()
 	b, err := l.request("getPlayerStatus")
+	rtt := time.Since(sent)
 	if err != nil {
 		return status{}, errLinkPlayUnavailable
 	}
@@ -146,8 +148,9 @@ func (l *linkPlay) poll() (status, error) {
 			return status{seekConfirmed: true}, nil
 		}
 	case "none":
-		// Once the whole stream is buffered, Birou reports "none" for the
-		// rest of the track while it keeps playing. Only the clock tells.
+		// About 19 s before the end Birou reports "none" while it keeps
+		// playing, apparently preparing a gapless next track. Only the
+		// clock tells.
 		if !l.started || !advanced {
 			s.unknown = true
 		}
@@ -164,6 +167,11 @@ func (l *linkPlay) poll() (status, error) {
 	// During loading Birou can still report the preceding track's times.
 	if !l.started && (s.waiting || s.unknown) {
 		s.pos, s.duration = -1, 0
+	}
+	// The speaker read its clock about halfway through the request; the
+	// song has moved on by the return half when the reply arrives.
+	if !s.paused && !s.unknown && !s.waiting && !s.finished && s.pos >= 0 {
+		s.pos += rtt.Milliseconds() / 2
 	}
 	return s, nil
 }

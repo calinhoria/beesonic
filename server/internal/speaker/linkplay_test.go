@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestLeavePreset(t *testing.T) {
@@ -110,5 +111,42 @@ func TestBufferedTailKeepsPlaying(t *testing.T) {
 		if err != nil || s.unknown != want || s.paused || s.finished || s.waiting {
 			t.Fatalf("report %d: %+v %v", n, s, err)
 		}
+	}
+}
+
+// A playing position moves on by half the request time; a paused one does not.
+func TestPositionCountsReturnTrip(t *testing.T) {
+	reports := []string{"play", "pause"}
+	i := 0
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		time.Sleep(200 * time.Millisecond)
+		fmt.Fprintf(w, `{"status":%q,"curpos":"10000","totlen":"200000","mode":"10","vol":"20"}`, reports[i])
+		i++
+	}))
+	defer server.Close()
+	l := linkPlay{addr: strings.TrimPrefix(server.URL, "http://"), started: true}
+	if s, err := l.poll(); err != nil || s.pos < 10090 || s.pos > 10140 {
+		t.Fatalf("playing: %+v %v", s, err)
+	}
+	if s, err := l.poll(); err != nil || s.pos != 10000 || !s.paused {
+		t.Fatalf("paused: %+v %v", s, err)
+	}
+}
+
+func TestSeekRoundsToNearestSecond(t *testing.T) {
+	var got []string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		got = append(got, r.URL.Query().Get("command"))
+		fmt.Fprint(w, "OK")
+	}))
+	defer server.Close()
+	l := linkPlay{addr: strings.TrimPrefix(server.URL, "http://")}
+	for _, ms := range []int64{84900, 84400} {
+		if err := l.control("seek", ms); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if len(got) != 2 || got[0] != "setPlayerCmd:seek:85" || got[1] != "setPlayerCmd:seek:84" {
+		t.Fatalf("seeks: %v", got)
 	}
 }
