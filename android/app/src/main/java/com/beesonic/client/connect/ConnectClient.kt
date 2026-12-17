@@ -292,7 +292,7 @@ class ConnectClient(private val prefs: Prefs, private val api: Api) {
     }
 
     private fun parseDevices(a: JSONArray?): List<Device> =
-        if (a == null) emptyList() else List(a.length()) { a.getJSONObject(it).let { d -> Device(d.optString("id"), d.optString("name"), d.optString("type"), d.optBoolean("active"), d.optBoolean("shared"), d.optBoolean("guest"), d.optString("host"), d.optBoolean("join"), d.optBoolean("hidden"), d.optString("web")) } }
+        if (a == null) emptyList() else List(a.length()) { a.getJSONObject(it).let { d -> Device(d.optString("id"), d.optString("name"), d.optString("type"), d.optBoolean("active"), d.optBoolean("shared"), d.optBoolean("guest"), d.optString("host"), d.optBoolean("join"), d.optBoolean("hidden"), d.optString("web"), d.optBoolean("unavailable")) } }
 
     // ---------- recent searches (kept per account on the server, shown on every device) ----------
     val searches: StateFlow<List<String>> get() = prefs.recentSearches

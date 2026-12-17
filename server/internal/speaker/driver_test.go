@@ -100,13 +100,19 @@ func TestQueueAfterDisconnect(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 25*time.Second)
 	defer cancel()
 	o := h.AddOutput(ctx, u, "linkplay-test", "Test")
-	var failedPoll atomic.Bool
+	var failedPoll, offline atomic.Bool
+	var misses, recoverySeeks atomic.Int32
 	var stopRequests, seeks, volumes atomic.Int32
 	mocked := live == ""
 	if live == "" {
 		var playing atomic.Bool
 		mock := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			cmd := r.URL.Query().Get("command")
+			if cmd == "getPlayerStatus" && offline.Load() {
+				misses.Add(1)
+				http.Error(w, "offline", http.StatusServiceUnavailable)
+				return
+			}
 			if url, ok := strings.CutPrefix(cmd, "setPlayerCmd:play:"); ok {
 				resp, e := http.Get(url)
 				if e != nil {
@@ -119,7 +125,11 @@ func TestQueueAfterDisconnect(t *testing.T) {
 				}
 				playing.Store(true)
 			} else if strings.HasPrefix(cmd, "setPlayerCmd:seek:") {
-				seeks.Add(1)
+				if fetched.Load() == 3 && cmd == "setPlayerCmd:seek:1" {
+					recoverySeeks.Add(1)
+				} else {
+					seeks.Add(1)
+				}
 			} else if strings.HasPrefix(cmd, "setPlayerCmd:vol:") {
 				volumes.Add(1)
 			} else if cmd == "setPlayerCmd:stop" {
@@ -134,7 +144,7 @@ func TestQueueAfterDisconnect(t *testing.T) {
 			} else if playing.Load() && fetched.Load() >= 2 {
 				w.Write([]byte(`{"status":"play","mode":"10","vol":"20","curpos":"1000","totlen":"7000"}`))
 			} else if playing.Swap(false) {
-				w.Write([]byte(`{"status":"play","mode":"10","vol":"20","curpos":"6000","totlen":"7000"}`))
+				w.Write([]byte(`{"status":"play","mode":"10","vol":"20","curpos":"1000","totlen":"7000"}`))
 			} else {
 				w.Write([]byte(`{"status":"stop"}`))
 			}
@@ -198,6 +208,32 @@ func TestQueueAfterDisconnect(t *testing.T) {
 	}
 	if volumes.Load() == 0 || seeks.Load() != 0 || h.Snapshot(u.ID).PosMs != 1000 {
 		t.Fatal("clock drift or volume changed playback position")
+	}
+	offline.Store(true)
+	for ctx.Err() == nil && !o.Unavailable() {
+		time.Sleep(20 * time.Millisecond)
+	}
+	frozen := h.Snapshot(u.ID)
+	if !o.Unavailable() || misses.Load() != 5 || frozen.Playing || frozen.PosMs != 1000 || frozen.Index != 1 {
+		t.Fatalf("offline after %d requests: %+v", misses.Load(), frozen)
+	}
+	send(`{"t":"cmd","c":"transfer","device":"speaker-linkplay-test","play":true}`)
+	time.Sleep(1200 * time.Millisecond)
+	if misses.Load() != 5 || o.Snapshot().Active != "" {
+		t.Fatal("offline device still polled or selected")
+	}
+	offline.Store(false)
+	o.Rediscovered()
+	time.Sleep(1100 * time.Millisecond)
+	if fetched.Load() != 2 || o.Snapshot().Active != "" {
+		t.Fatal("rediscovery resumed without confirmation")
+	}
+	send(`{"t":"cmd","c":"transfer","device":"speaker-linkplay-test","play":false}`)
+	for ctx.Err() == nil && recoverySeeks.Load() == 0 {
+		time.Sleep(20 * time.Millisecond)
+	}
+	if recoverySeeks.Load() != 1 || fetched.Load() != 3 {
+		t.Fatal("missing explicit resume")
 	}
 	send(`{"t":"cmd","c":"seek","pos":2000}`)
 	for ctx.Err() == nil && seeks.Load() == 0 {

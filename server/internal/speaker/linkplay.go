@@ -15,18 +15,21 @@ import (
 )
 
 type linkPlay struct {
-	id        string
-	preset    int
-	names     []string
-	lastTitle string
-	mu        sync.RWMutex
-	addr      string
-	started   bool
-	last      int64
-	pending   int64
+	id           string
+	preset       int
+	names        []string
+	lastTitle    string
+	mu           sync.RWMutex
+	addr         string
+	started      bool
+	selected     func() bool
+	rediscovered func()
+	pending      int64
 }
 
 var localHTTP = &http.Client{Timeout: 4 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+
+var statusHTTP = &http.Client{Timeout: 2 * time.Second, CheckRedirect: localHTTP.CheckRedirect}
 
 var errLinkPlayUnavailable = errors.New("LinkPlay unavailable")
 
@@ -34,7 +37,11 @@ func (l *linkPlay) request(cmd string) ([]byte, error) {
 	l.mu.RLock()
 	addr := l.addr
 	l.mu.RUnlock()
-	r, err := localHTTP.Get("http://" + addr + "/httpapi.asp?command=" + cmd)
+	client := localHTTP
+	if cmd == "getPlayerStatus" {
+		client = statusHTTP
+	}
+	r, err := client.Get("http://" + addr + "/httpapi.asp?command=" + cmd)
 	if err != nil {
 		return nil, errLinkPlayUnavailable
 	}
@@ -58,7 +65,6 @@ func (l *linkPlay) load(t api.OutputTrack, pos int64) error {
 	}
 	l.preset = 0
 	l.started = false
-	l.last = -1
 	l.pending = pos
 	return nil
 }
@@ -92,14 +98,22 @@ func (l *linkPlay) control(cmd string, n int64) error {
 	}
 	return l.command(cmd)
 }
+
+// Discovery can succeed while the player service is still booting.
+func (l *linkPlay) statusAvailable() bool {
+	b, err := l.request("getPlayerStatus")
+	var reply struct{ Status string }
+	return err == nil && json.Unmarshal(b, &reply) == nil && reply.Status != ""
+}
+
 func (l *linkPlay) poll() (status, error) {
 	b, err := l.request("getPlayerStatus")
 	if err != nil {
-		return status{}, err
+		return status{}, errLinkPlayUnavailable
 	}
 	var d struct{ Status, Curpos, Totlen, Mode, Vol string }
-	if err = json.Unmarshal(b, &d); err != nil {
-		return status{}, err
+	if err = json.Unmarshal(b, &d); err != nil || d.Status == "" {
+		return status{}, errLinkPlayUnavailable
 	}
 	pos, posErr := strconv.ParseInt(d.Curpos, 10, 64)
 	total, _ := strconv.ParseInt(d.Totlen, 10, 64)
@@ -127,19 +141,13 @@ func (l *linkPlay) poll() (status, error) {
 			}
 			return status{seekConfirmed: true}, nil
 		}
-		if total > 0 {
-			l.last = max(total-pos, 0)
-		}
 	case "pause", "paused":
 		s.paused = true
 	case "stop", "stopped":
-		if !l.started {
-			s.waiting = true
-		} else if (l.last >= 0 && l.last <= 3500) || (total > 0 && pos > 0 && total-pos <= 3500) {
-			s.finished = true
-		} else {
-			return s, fmt.Errorf("speaker stopped")
-		}
+		// Stop before the first play report is part of loading. Explicit
+		// BeeSonic stops release the stream before the next poll.
+		s.waiting = !l.started
+		s.finished = l.started
 	default:
 		s.unknown = true
 	}

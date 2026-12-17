@@ -96,6 +96,9 @@ func (devices linkDevices) observe(ctx context.Context, register registerOutput,
 				old.device.addr = addr
 			}
 			old.device.mu.Unlock()
+			if old.device.rediscovered != nil {
+				old.device.rediscovered()
+			}
 			return
 		}
 	}
@@ -128,6 +131,12 @@ func discoverLinkPlay(ctx context.Context, manual string, register registerOutpu
 				b, err := d.device.request("getStatusEx")
 				if got, _, ok := identify(b); err == nil && ok && got == id {
 					d.seen = time.Now()
+					if d.device.rediscovered != nil {
+						d.device.rediscovered()
+					}
+					continue
+				}
+				if d.device.selected != nil && d.device.selected() {
 					continue
 				}
 				d.cancel()

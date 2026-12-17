@@ -38,6 +38,12 @@ func Run(ctx context.Context, h *hub.Hub, streams *api.OutputStreams, user, link
 	go discoverLinkPlay(ctx, link, func(child context.Context, id, name string, device *linkPlay) <-chan struct{} {
 		device.id = "speaker-linkplay-" + id
 		o := h.AddOutput(child, u, "linkplay-"+id, name+" · LinkPlay")
+		device.selected = func() bool { return o.Unavailable() || o.Snapshot().Active != "" }
+		device.rediscovered = func() {
+			if o.Unavailable() && device.statusAvailable() {
+				o.Rediscovered()
+			}
+		}
 		go drive(o, streams, u, device)
 		return o.Done()
 	})
@@ -115,7 +121,7 @@ func drive(o *hub.Output, streams *api.OutputStreams, u *store.User, d receiver)
 	var version int64
 	var seekID uint64
 	var pos, stamp int64
-	retrying := false
+	var failures int
 	clear := func(stop bool) {
 		if release != nil {
 			if stop {
@@ -141,6 +147,9 @@ func drive(o *hub.Output, streams *api.OutputStreams, u *store.User, d receiver)
 	}
 	step := func(poll bool) error {
 		s := o.Snapshot()
+		if o.Unavailable() {
+			return nil
+		}
 		if station {
 			if s.Active == "" || s.Playing || s.SpeakerPreset == "" {
 				var err error
@@ -156,17 +165,18 @@ func drive(o *hub.Output, streams *api.OutputStreams, u *store.User, d receiver)
 					volume = s.Volume
 				} else if poll {
 					st, _ := link.settings(api.SpeakerCommand{Action: "status"})
-					if st.Error == "" {
-						if st.Preset > 0 && st.Preset <= len(link.names) && link.names[st.Preset-1] != s.SpeakerPreset {
-							o.Station(link.names[st.Preset-1], st.Volume)
-							volume = st.Volume
-						} else if st.Preset == 0 {
-							station = false
-							o.Station("", st.Volume)
-						} else if st.Volume != volume {
-							volume = st.Volume
-							o.Controls(s, false, volume)
-						}
+					if st.Error != "" {
+						return errLinkPlayUnavailable
+					}
+					if st.Preset > 0 && st.Preset <= len(link.names) && link.names[st.Preset-1] != s.SpeakerPreset {
+						o.Station(link.names[st.Preset-1], st.Volume)
+						volume = st.Volume
+					} else if st.Preset == 0 {
+						station = false
+						o.Station("", st.Volume)
+					} else if st.Volume != volume {
+						volume = st.Volume
+						o.Controls(s, false, volume)
 					}
 				}
 				return nil
@@ -182,15 +192,16 @@ func drive(o *hub.Output, streams *api.OutputStreams, u *store.User, d receiver)
 				volume = s.Volume
 			} else if !idleSelected || poll {
 				remote, _ := link.settings(api.SpeakerCommand{Action: "status"})
-				if remote.Error == "" {
-					volume = remote.Volume
-					idleSelected = true
-					if remote.Preset != 0 && remote.Preset <= len(link.names) {
-						station = true
-						o.Station(link.names[remote.Preset-1], volume)
-					} else if volume != s.Volume {
-						o.Controls(s, false, volume)
-					}
+				if remote.Error != "" {
+					return errLinkPlayUnavailable
+				}
+				volume = remote.Volume
+				idleSelected = true
+				if remote.Preset != 0 && remote.Preset <= len(link.names) {
+					station = true
+					o.Station(link.names[remote.Preset-1], volume)
+				} else if volume != s.Volume {
+					o.Controls(s, false, volume)
 				}
 			}
 			return nil
@@ -295,6 +306,10 @@ func drive(o *hub.Output, streams *api.OutputStreams, u *store.User, d receiver)
 			return nil
 		}
 		if state.finished {
+			if link != nil && !s.Playing {
+				clear(false)
+				return nil
+			}
 			clear(false)
 			o.Report(s, 0, true)
 			return nil
@@ -381,20 +396,37 @@ func drive(o *hub.Output, streams *api.OutputStreams, u *store.User, d receiver)
 		case <-tick.C:
 			poll = true
 		}
+		if failures > 0 && !poll {
+			continue
+		}
 		if err := step(poll); err != nil {
 			// A buffered stream can keep playing even if a LinkPlay control
 			// request times out. Keep its stream and retry on the next tick.
-			if errors.Is(err, errLinkPlayUnavailable) && (song != 0 || station) {
-				if !retrying {
+			current := o.Snapshot()
+			if errors.Is(err, errLinkPlayUnavailable) && link != nil && (song != 0 || station || current.Active != "") {
+				if !station && current.Active != "" {
+					o.ObserveLinkPlay(current, "unknown", -1, 0, -1)
+				}
+				failures++
+				if failures >= 5 {
+					log.Printf("LinkPlay %s unavailable after five failed requests", link.id)
+					o.Disconnect()
+					clear(false)
+					station, idleSelected = false, false
+					link.preset = 0
+					failures = 0
+					continue
+				}
+				if failures == 1 {
 					log.Printf("speaker: %v, retrying control", err)
 				}
-				retrying = true
+
 				continue
 			}
 			log.Printf("speaker: %v", err)
 			clear(false)
 			o.Fail()
 		}
-		retrying = false
+		failures = 0
 	}
 }

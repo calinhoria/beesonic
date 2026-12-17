@@ -188,10 +188,11 @@ fun DevicesSheet() {
             val rows = listOf(a.prefs.deviceId to (a.prefs.deviceName to "phone")) + others.map { it.id to (it.name to it.type) }
             rows.forEach { (id, nt) ->
                 val active = offline || st?.active == id
+                val unavailable = others.any { it.id == id && it.unavailable }
                 val playingHere = st?.active == id && st?.playing == true
                 val tv = others.firstOrNull { it.id == id && it.shared }
                 // While in a TV's session the list is for leaving it: the server would ignore a move.
-                Row(Modifier.fillMaxWidth().clickable(enabled = !localOnly && joined == null) {
+                Row(Modifier.fillMaxWidth().clickable(enabled = !localOnly && joined == null && !unavailable) {
                     // A TV of the home that is somebody's, or nobody's: ask first, so that nobody is cut off.
                     if (tv != null && tv.guest && !tv.active) { a.connect.transfer(id, st?.playing == true); ui.devices = false } // free and idle: nobody to ask
                     else if (tv != null) asking = tv
@@ -203,11 +204,11 @@ fun DevicesSheet() {
                     Column(Modifier.weight(1f)) {
                         Text(nt.first, color = if (active) C.accentLight else C.text, style = MaterialTheme.typography.titleMedium)
                         val kind = if (nt.second == "speaker") "Speaker" else "TV"
-                        Text(if (playingHere) "Playing" else if (active) "Active" else if (tv != null) (if (tv.guest) "$kind · free to join" else (if (tv.active) "$kind · ${tv.host} is listening" else "$kind · ${tv.host}'s, not playing")) else "Available", color = if (active) C.accentLight else C.muted, style = MaterialTheme.typography.bodySmall)
+                        Text(if (unavailable) "Unavailable" else if (playingHere) "Playing" else if (active) "Active" else if (tv != null) (if (tv.guest) "$kind · free to join" else (if (tv.active) "$kind · ${tv.host} is listening" else "$kind · ${tv.host}'s, not playing")) else "Available", color = if (active) C.accentLight else C.muted, style = MaterialTheme.typography.bodySmall)
                     }
                     if (playingHere) EqBars()
                     // A speaker somebody else is listening on is theirs to turn up or down.
-                    if (id.startsWith("speaker-linkplay-") && tv == null) SpeakerControls(id, nt.first)
+                    if (!unavailable && id.startsWith("speaker-linkplay-") && tv == null) SpeakerControls(id, nt.first)
                     // A TV's own settings page: only a TV at home has one.
                     val web = others.firstOrNull { it.id == id }?.web.orEmpty()
                     if (web.isNotEmpty()) androidx.compose.material3.IconButton({ com.beesonic.client.DevicePageActivity.open(context, nt.first, web) }) { Icon(Icons.Filled.Settings, "${nt.first} settings", tint = C.accentLight) }

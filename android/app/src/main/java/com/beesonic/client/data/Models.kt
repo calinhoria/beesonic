@@ -26,7 +26,7 @@ data class SearchResult(val songs: List<Track>, val albums: List<AlbumItem>, val
 
 /** [shared]: a TV everyone at home can pick, whoever it is playing for now. */
 /** [hidden]: left out of this account's device list (Settings → Devices). [web]: a TV's own settings page at home. */
-data class Device(val id: String, val name: String, val type: String, val active: Boolean, val shared: Boolean = false, val guest: Boolean = false, val host: String = "", val join: Boolean = false, val hidden: Boolean = false, val web: String = "")
+data class Device(val id: String, val name: String, val type: String, val active: Boolean, val shared: Boolean = false, val guest: Boolean = false, val host: String = "", val join: Boolean = false, val hidden: Boolean = false, val web: String = "", val unavailable: Boolean = false)
 
 /** Mirror of the server's authoritative per-user player state. */
 data class PState(

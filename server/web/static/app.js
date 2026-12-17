@@ -423,7 +423,8 @@
       b.className = 'flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm transition-colors hover:bg-white/5 ' + (active ? 'text-violet-300' : 'text-zinc-200');
       b.innerHTML = `<svg class="i size-5 shrink-0" aria-hidden="true"><use href="#i-${d.type === 'phone' ? 'phone' : 'devices'}"/></svg><span class="min-w-0 flex-1"><span class="block truncate"></span><span class="block text-xs text-zinc-500"></span></span>`;
       $('span span', b).textContent = d.name + (d.id === devId ? ' (this device)' : '');
-      $('span span + span', b).textContent = active ? (st.playing ? 'Playing' : 'Active') : d.shared ? (d.type === 'speaker' ? `${d.host} is listening · ask` : 'Shared TV') : 'Available';
+      b.disabled = !!d.unavailable;
+      $('span span + span', b).textContent = d.unavailable ? 'Unavailable' : active ? (st.playing ? 'Playing' : 'Active') : d.shared ? (d.type === 'speaker' ? `${d.host} is listening · ask` : 'Shared TV') : 'Available';
       b.onclick = () => { cmd('transfer', { device: d.id, play: !!(st && st.playing) }); box.classList.add('hidden'); };
       box.appendChild(b);
     }

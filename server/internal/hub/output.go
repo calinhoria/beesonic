@@ -122,6 +122,7 @@ func (h *Hub) sharedOutputs(r *room) []Device {
 			continue
 		}
 		d := o.c.dev
+		d.Unavailable = o.Unavailable()
 		if o.busy() {
 			d.Shared, d.Active = true, true
 			if u := o.owner.Load(); u != nil {
@@ -153,7 +154,7 @@ func (h *Hub) pickOutput(c *conn, id string, play *bool) bool {
 // ask).
 func (h *Hub) giveOutput(user *store.User, id string, play *bool) bool {
 	o := h.output(id)
-	if o == nil {
+	if o == nil || o.Unavailable() {
 		return false
 	}
 	o.moveTo(user)
@@ -172,7 +173,7 @@ func (h *Hub) giveOutput(user *store.User, id string, play *bool) bool {
 // station started or a key saved from u's device is u's listening.
 func (h *Hub) SpeakerAccess(id string, u *store.User, change, take bool) bool {
 	o := h.output(id)
-	if o == nil || u == nil || h.speakerHidden(id) {
+	if o == nil || o.Unavailable() || u == nil || h.speakerHidden(id) {
 		return false
 	}
 	mine := o.owner.Load().ID == u.ID
@@ -471,4 +472,32 @@ func (o *Output) ObserveLinkPlay(s State, status string, pos, duration int64, vo
 	r.broadcastState()
 	o.c.h.trackNow(r)
 	return true
+}
+
+func (o *Output) Unavailable() bool { return o.c.unavailable.Load() }
+
+// Disconnect preserves the queue independently of discovery. Only a
+// subsequent explicit transfer may resume interrupted playback.
+func (o *Output) Disconnect() {
+	o.mu.Lock()
+	r := o.c.rm
+	r.mu.Lock()
+	o.c.unavailable.Store(true)
+	if r.s.Active == o.c.dev.ID {
+		r.s.PosMs = r.publicState().PosMs
+		if r.s.Playing {
+			r.resumeOutput = o.c.dev.ID
+		}
+		r.s.Active, r.s.Playing, r.s.SpeakerPreset = "", false, ""
+		o.c.h.pushState(r)
+	}
+	r.mu.Unlock()
+	o.mu.Unlock()
+	o.c.h.pushDevicesAll()
+}
+
+func (o *Output) Rediscovered() {
+	if o.c.unavailable.Swap(false) {
+		o.c.h.pushDevicesAll()
+	}
 }

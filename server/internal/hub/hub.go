@@ -95,10 +95,11 @@ func (h *Hub) Prefs(uid int64) Prefs {
 var fadeCurves = []string{"equal_power", "linear", "logarithmic", "exponential", "s_curve"}
 
 type Device struct {
-	ID     string `json:"id"`
-	Name   string `json:"name"`
-	Type   string `json:"type"`
-	Active bool   `json:"active"`
+	Unavailable bool   `json:"unavailable,omitempty"`
+	ID          string `json:"id"`
+	Name        string `json:"name"`
+	Type        string `json:"type"`
+	Active      bool   `json:"active"`
 	// Shared: a TV offered to everyone at home, signed in as somebody else just now.
 	Shared bool `json:"shared,omitempty"`
 	// Guest: that TV is nobody's, so it can be joined; otherwise Host is whose it is just now.
@@ -145,7 +146,8 @@ type Hub struct {
 }
 
 type room struct {
-	observed rendererSample
+	observed     rendererSample
+	resumeOutput string
 
 	uid      int64
 	mu       sync.Mutex
@@ -167,7 +169,8 @@ type room struct {
 }
 
 type conn struct {
-	proof *lanProof
+	unavailable atomic.Bool
+	proof       *lanProof
 
 	h      *Hub
 	rm     *room
@@ -354,6 +357,7 @@ func (r *room) devices() []Device {
 			continue
 		}
 		d := c.dev
+		d.Unavailable = c.unavailable.Load()
 		d.Active = d.ID == r.s.Active
 		out = append(out, d)
 	}
@@ -398,6 +402,9 @@ func (c *conn) close() {
 }
 
 func (h *Hub) pushState(r *room) {
+	if r.s.Active != "" || len(r.s.Queue) == 0 {
+		r.resumeOutput = ""
+	}
 	if r.s.Playing || !strings.HasPrefix(r.s.Active, "speaker-linkplay-") {
 		r.s.SpeakerPreset = ""
 	}
@@ -935,7 +942,7 @@ func (h *Hub) command(c *conn, m *msg) {
 	}
 	switch m.C {
 	case "transfer":
-		if h.speakerHidden(m.Device) {
+		if o := h.output(m.Device); h.speakerHidden(m.Device) || (o != nil && o.Unavailable()) {
 			return
 		}
 		if !c.part.Load() && (h.pickOutput(c, m.Device, m.Play) || h.invite(c, m.Device, m.Play)) {
@@ -989,6 +996,7 @@ func (h *Hub) command(c *conn, m *msg) {
 			s.PosMs = max(*m.Pos, 0)
 		}
 	case "pause":
+		r.resumeOutput = ""
 		s.Playing = false
 	case "toggle":
 		if s.Playing {
@@ -1230,7 +1238,7 @@ func (h *Hub) command(c *conn, m *msg) {
 		}
 	case "transfer":
 		for o := range r.conns {
-			if o.dev.ID == m.Device && o.dev.offeredTo(c.dev.ID) {
+			if o.dev.ID == m.Device && !o.unavailable.Load() && o.dev.offeredTo(c.dev.ID) {
 				if prev := s.Active; prev != "" && prev != m.Device {
 					// Playback leaves a TV: the TV goes back to being nobody's.
 					for tv := range r.conns {
@@ -1241,7 +1249,7 @@ func (h *Hub) command(c *conn, m *msg) {
 				}
 				s.Active = m.Device
 				if m.Play != nil {
-					s.Playing = *m.Play && len(s.Queue) > 0
+					s.Playing = (*m.Play || r.resumeOutput == m.Device) && len(s.Queue) > 0
 				}
 				break
 			}
