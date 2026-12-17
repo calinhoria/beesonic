@@ -18,6 +18,7 @@ type status struct {
 	pos                       int64
 	vol                       int
 	paused, finished, waiting bool
+	seekConfirmed             bool
 }
 type receiver interface {
 	load(t api.OutputTrack, pos int64) error
@@ -139,13 +140,11 @@ func drive(o *hub.Output, streams *api.OutputStreams, u *store.User, d receiver)
 		s := o.Snapshot()
 		if station {
 			if s.Active == "" || s.Playing || s.SpeakerPreset == "" {
-				if !s.Playing {
-					if err := link.command("stop"); err != nil {
-						return err
-					}
+				var err error
+				station, err = link.leavePreset(!s.Playing)
+				if err != nil {
+					return err
 				}
-				station = false
-				link.preset = 0
 			} else {
 				if s.Volume != volume {
 					if err := link.control("volume", int64(s.Volume)); err != nil {
@@ -266,6 +265,12 @@ func drive(o *hub.Output, streams *api.OutputStreams, u *store.User, d receiver)
 		state, err := d.poll()
 		if err != nil {
 			return err
+		}
+		if state.seekConfirmed {
+			// The position in this poll predates the seek. Give the receiver
+			// a fresh timeout to report the new position after recovery.
+			loaded = time.Now()
+			return nil
 		}
 		if state.waiting {
 			if time.Since(loaded) > 20*time.Second {

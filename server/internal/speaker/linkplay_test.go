@@ -1,0 +1,80 @@
+package speaker
+
+import (
+	"errors"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+)
+
+func TestLeavePreset(t *testing.T) {
+	for _, tc := range []struct {
+		code  int
+		body  string
+		retry bool
+	}{
+		{503, "", true},
+		{400, "", false},
+		{200, "FAIL", false},
+		{200, "OK", false},
+	} {
+		t.Run(fmt.Sprint(tc.code, tc.body), func(t *testing.T) {
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if r.URL.Query().Get("command") != "setPlayerCmd:stop" {
+					t.Error("expected stop")
+				}
+				w.WriteHeader(tc.code)
+				fmt.Fprint(w, tc.body)
+			}))
+			defer server.Close()
+			l := linkPlay{addr: strings.TrimPrefix(server.URL, "http://"), preset: 2}
+			retry, err := l.leavePreset(true)
+			if retry != tc.retry || (l.preset == 2) != tc.retry || (err == nil) != (tc.body == "OK") {
+				t.Fatalf("retry=%v preset=%d err=%v", retry, l.preset, err)
+			}
+		})
+	}
+}
+
+func TestLinkPlaySeekRecovery(t *testing.T) {
+	for _, manual := range []bool{false, true} {
+		t.Run(fmt.Sprintf("manual=%v", manual), func(t *testing.T) {
+			var attempts int
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				cmd := r.URL.Query().Get("command")
+				if cmd == "getPlayerStatus" {
+					fmt.Fprint(w, `{"status":"play","mode":"10","curpos":"500"}`)
+					return
+				}
+				attempts++
+				want := "setPlayerCmd:seek:30"
+				if attempts == 2 && manual {
+					want = "setPlayerCmd:seek:90"
+				}
+				if cmd != want || attempts > 2 {
+					t.Errorf("unexpected command %s on attempt %d", cmd, attempts)
+				}
+				if attempts == 1 {
+					w.WriteHeader(503)
+				}
+			}))
+			defer server.Close()
+			l := linkPlay{addr: strings.TrimPrefix(server.URL, "http://"), pending: 30000}
+			if _, err := l.poll(); !errors.Is(err, errLinkPlayUnavailable) || l.pending != 30000 {
+				t.Fatalf("initial seek: %v pending=%d", err, l.pending)
+			}
+			if manual {
+				if err := l.control("seek", 90000); err != nil {
+					t.Fatal(err)
+				}
+			} else if s, err := l.poll(); err != nil || !s.seekConfirmed || s.waiting {
+				t.Fatalf("successful retry must bypass the expired load timeout: %+v %v", s, err)
+			}
+			if s, err := l.poll(); err != nil || s.seekConfirmed || s.pos != 500 || l.pending != 0 {
+				t.Fatalf("unexpected poll after recovery: %+v %v pending=%d", s, err, l.pending)
+			}
+		})
+	}
+}

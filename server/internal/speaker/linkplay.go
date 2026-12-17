@@ -61,10 +61,28 @@ func (l *linkPlay) load(t api.OutputTrack, pos int64) error {
 	l.pending = pos
 	return nil
 }
+
+// leavePreset reports whether the driver still needs to retry the stop.
+func (l *linkPlay) leavePreset(stop bool) (bool, error) {
+	var err error
+	if stop {
+		err = l.command("stop")
+		if errors.Is(err, errLinkPlayUnavailable) {
+			return true, err
+		}
+	}
+	l.preset = 0
+	return false, err
+}
+
 func (l *linkPlay) control(cmd string, n int64) error {
 	switch cmd {
 	case "seek":
-		return l.command(fmt.Sprintf("seek:%d", n/1000))
+		if err := l.command(fmt.Sprintf("seek:%d", n/1000)); err != nil {
+			return err
+		}
+		l.pending = 0
+		return nil
 	case "volume":
 		return l.command(fmt.Sprintf("vol:%d", n))
 	case "play":
@@ -96,8 +114,7 @@ func (l *linkPlay) poll() (status, error) {
 			if err := l.control("seek", l.pending); err != nil {
 				return status{}, err
 			}
-			l.pending = 0
-			return status{waiting: true}, nil
+			return status{seekConfirmed: true}, nil
 		}
 		l.last = max(total-pos, 0)
 	case "pause", "paused":
