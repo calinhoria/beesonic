@@ -39,6 +39,11 @@ type dlna struct {
 	stopping     time.Time
 }
 
+// One connection per request, closed after it. Birou advertises keep-alive
+// but drops the connection after a SetAVTransportURI with a cover, so a Play
+// sent on it fails with EOF.
+var dlnaHTTP = &http.Client{Timeout: localHTTP.Timeout, CheckRedirect: localHTTP.CheckRedirect, Transport: &http.Transport{DisableKeepAlives: true}}
+
 func (d *dlna) urls() (string, string) {
 	d.mu.RLock()
 	defer d.mu.RUnlock()
@@ -62,7 +67,7 @@ func soap(control, service, action string, args [][2]string) (map[string]string,
 	}
 	req.Header.Set("Content-Type", `text/xml; charset="utf-8"`)
 	req.Header.Set("SOAPACTION", `"`+service+`#`+action+`"`)
-	r, err := localHTTP.Do(req)
+	r, err := dlnaHTTP.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("renderer unavailable during %s: %w", action, err)
 	}
@@ -326,7 +331,7 @@ type rendererInfo struct {
 
 // describe reads a renderer's description: its name, a stable id and its control URLs.
 func describe(location string) (rendererInfo, error) {
-	r, err := localHTTP.Get(location)
+	r, err := dlnaHTTP.Get(location)
 	if err != nil {
 		return rendererInfo{}, err
 	}
