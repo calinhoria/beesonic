@@ -94,3 +94,21 @@ func TestLoadingIgnoresPreviousTrackClock(t *testing.T) {
 		})
 	}
 }
+
+// Birou reports "none" for the buffered tail of a track while it keeps playing.
+func TestBufferedTailKeepsPlaying(t *testing.T) {
+	reports := []string{`"status":"play","curpos":"355000"`, `"status":"none","curpos":"356214"`, `"status":"none","curpos":"357236"`, `"status":"none","curpos":"357236"`}
+	i := 0
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprintf(w, `{%s,"totlen":"365000","mode":"10","vol":"20"}`, reports[i])
+		i++
+	}))
+	defer server.Close()
+	l := linkPlay{addr: strings.TrimPrefix(server.URL, "http://")}
+	for n, want := range []bool{false, false, false, true} {
+		s, err := l.poll()
+		if err != nil || s.unknown != want || s.paused || s.finished || s.waiting {
+			t.Fatalf("report %d: %+v %v", n, s, err)
+		}
+	}
+}

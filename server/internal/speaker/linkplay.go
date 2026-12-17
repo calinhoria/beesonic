@@ -25,6 +25,7 @@ type linkPlay struct {
 	selected     func() bool
 	rediscovered func()
 	pending      int64
+	lastPos      int64
 }
 
 var localHTTP = &http.Client{Timeout: 4 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
@@ -66,6 +67,7 @@ func (l *linkPlay) load(t api.OutputTrack, pos int64) error {
 	l.preset = 0
 	l.started = false
 	l.pending = pos
+	l.lastPos = -1
 	return nil
 }
 
@@ -125,6 +127,8 @@ func (l *linkPlay) poll() (status, error) {
 	if posErr != nil {
 		s.pos = -1
 	}
+	advanced := l.lastPos >= 0 && s.pos > l.lastPos
+	l.lastPos = s.pos
 	if (d.Status == "play" || d.Status == "playing" || d.Status == "pause" || d.Status == "paused") && s.pos < 0 {
 		s.unknown = true
 		return s, nil
@@ -140,6 +144,12 @@ func (l *linkPlay) poll() (status, error) {
 				return status{}, err
 			}
 			return status{seekConfirmed: true}, nil
+		}
+	case "none":
+		// Once the whole stream is buffered, Birou reports "none" for the
+		// rest of the track while it keeps playing. Only the clock tells.
+		if !l.started || !advanced {
+			s.unknown = true
 		}
 	case "pause", "paused":
 		s.paused = true
