@@ -4,7 +4,6 @@ import (
 	"beesonic/internal/api"
 	"beesonic/internal/hub"
 	"beesonic/internal/store"
-	"bytes"
 	"context"
 	"github.com/coder/websocket"
 	"net"
@@ -32,12 +31,8 @@ func TestQueueAfterDisconnect(t *testing.T) {
 	file := dir + "/sample.mp3"
 	if live != "" {
 		file = os.Getenv("TEST_AUDIO")
-	} else {
-		frame := make([]byte, 384)
-		copy(frame, []byte{0xff, 0xfb, 0x94, 0})
-		if err := os.WriteFile(file, bytes.Repeat(frame, 292), 0600); err != nil {
-			t.Fatal(err)
-		}
+	} else if err := os.WriteFile(file, []byte("sample"), 0600); err != nil {
+		t.Fatal(err)
 	}
 	for _, sql := range []string{
 		"INSERT INTO artists(id,name,album_count) VALUES(1,'Artist',1)",
@@ -61,6 +56,33 @@ func TestQueueAfterDisconnect(t *testing.T) {
 	}
 	h := hub.New(st)
 	streams := &api.OutputStreams{Server: api.New(st, h, nil, nil, dir)}
+	if live == "" {
+		track, release, err := streams.OpenLinkPlay(u.ID, 1)
+		if err != nil {
+			t.Fatal(err)
+		}
+		release()
+		if track.URL != "/speaker/1.mp3" {
+			t.Fatal(track.URL)
+		}
+		fresh := api.OutputStreams{Server: streams.Server}
+		for _, tc := range []struct {
+			addr, proxy string
+			code        int
+		}{
+			{"192.168.1.7:1234", "", 206}, {"192.168.1.9:1234", "", 206}, {"203.0.113.1:1234", "", 404}, {"127.0.0.1:1234", "203.0.113.1", 404},
+		} {
+			req := httptest.NewRequest("GET", track.URL, nil)
+			req.RemoteAddr = tc.addr
+			req.Header.Set("X-Forwarded-For", tc.proxy)
+			req.Header.Set("Range", "bytes=1-3")
+			w := httptest.NewRecorder()
+			fresh.ServeHTTP(w, req)
+			if w.Code != tc.code || (tc.code == 206 && w.Body.String() != "amp") {
+				t.Fatalf("%v: %d", tc, w.Code)
+			}
+		}
+	}
 	var fetched atomic.Int32
 	web := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { streams.ServeHTTP(w, r); fetched.Add(1) }))
 	if live != "" {
@@ -77,9 +99,9 @@ func TestQueueAfterDisconnect(t *testing.T) {
 	defer ws.Close()
 	ctx, cancel := context.WithTimeout(context.Background(), 25*time.Second)
 	defer cancel()
-	o := h.AddOutput(ctx, u, "test", "Test")
+	o := h.AddOutput(ctx, u, "linkplay-test", "Test")
 	var failedPoll atomic.Bool
-	var stopRequests atomic.Int32
+	var stopRequests, seeks, volumes atomic.Int32
 	mocked := live == ""
 	if live == "" {
 		var playing atomic.Bool
@@ -96,6 +118,10 @@ func TestQueueAfterDisconnect(t *testing.T) {
 					t.Error(resp.Status)
 				}
 				playing.Store(true)
+			} else if strings.HasPrefix(cmd, "setPlayerCmd:seek:") {
+				seeks.Add(1)
+			} else if strings.HasPrefix(cmd, "setPlayerCmd:vol:") {
+				volumes.Add(1)
 			} else if cmd == "setPlayerCmd:stop" {
 				if stopRequests.Add(1) == 1 {
 					http.Error(w, "unavailable", http.StatusServiceUnavailable)
@@ -108,7 +134,7 @@ func TestQueueAfterDisconnect(t *testing.T) {
 			} else if playing.Load() && fetched.Load() >= 2 {
 				w.Write([]byte(`{"status":"play","mode":"10","vol":"20","curpos":"1000","totlen":"7000"}`))
 			} else if playing.Swap(false) {
-				w.Write([]byte(`{"status":"none","mode":"10","vol":"20","curpos":"4000","totlen":"22000"}`))
+				w.Write([]byte(`{"status":"play","mode":"10","vol":"20","curpos":"6000","totlen":"7000"}`))
 			} else {
 				w.Write([]byte(`{"status":"stop"}`))
 			}
@@ -123,14 +149,7 @@ func TestQueueAfterDisconnect(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	commands := []string{`{"t":"cmd","c":"set_queue","ids":[1,2]}`}
-	if mocked {
-		// Resume a seven-second track at 2s. The receiver reports a 22s
-		// duration for the remaining five seconds, then clears its position.
-		commands = append(commands, `{"t":"cmd","c":"seek","pos":2000}`)
-	}
-	commands = append(commands, `{"t":"cmd","c":"transfer","device":"speaker-test","play":true}`)
-	for _, cmd := range commands {
+	for _, cmd := range []string{`{"t":"cmd","c":"set_queue","ids":[1,2]}`, `{"t":"cmd","c":"transfer","device":"speaker-linkplay-test","play":true}`} {
 		if err = c.Write(ctx, websocket.MessageText, []byte(cmd)); err != nil {
 			t.Fatal(err)
 		}
@@ -160,9 +179,32 @@ func TestQueueAfterDisconnect(t *testing.T) {
 		if err != nil {
 			t.Fatal("phone did not reconnect to the active speaker:", err)
 		}
-		if strings.Contains(string(b), `"active":"speaker-test"`) {
+		if strings.Contains(string(b), `"rendererStatus":"play"`) && strings.Contains(string(b), `"posMs":1000`) {
 			break
 		}
+	}
+	// The renderer clock stays at 1000 ms while the phone sends unrelated
+	// commands. Only an explicit seek may reposition the receiver.
+	time.Sleep(2100 * time.Millisecond)
+	send := func(cmd string) {
+		t.Helper()
+		if err := c.Write(ctx, websocket.MessageText, []byte(cmd)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	send(`{"t":"cmd","c":"volume","vol":37}`)
+	for ctx.Err() == nil && volumes.Load() == 0 {
+		time.Sleep(10 * time.Millisecond)
+	}
+	if volumes.Load() == 0 || seeks.Load() != 0 || h.Snapshot(u.ID).PosMs != 1000 {
+		t.Fatal("clock drift or volume changed playback position")
+	}
+	send(`{"t":"cmd","c":"seek","pos":2000}`)
+	for ctx.Err() == nil && seeks.Load() == 0 {
+		time.Sleep(10 * time.Millisecond)
+	}
+	if seeks.Load() != 1 {
+		t.Fatal("explicit seek was not sent exactly once")
 	}
 	if err := c.Write(ctx, websocket.MessageText, []byte(`{"t":"cmd","c":"transfer","device":"testphone","play":true}`)); err != nil {
 		t.Fatal(err)

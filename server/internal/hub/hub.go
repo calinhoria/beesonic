@@ -47,6 +47,9 @@ type Track struct {
 }
 
 type State struct {
+	SeekID         uint64 `json:"-"`
+	RendererStatus string `json:"rendererStatus,omitempty"`
+
 	SpeakerPreset string `json:"speakerPreset,omitempty"`
 
 	V       int64   `json:"v"`
@@ -142,6 +145,8 @@ type Hub struct {
 }
 
 type room struct {
+	observed rendererSample
+
 	uid      int64
 	mu       sync.Mutex
 	s        State
@@ -267,7 +272,7 @@ func (h *Hub) loadTrack(r *room) {
 
 func (r *room) settle() {
 	n := nowMs()
-	if r.s.Playing {
+	if r.s.Playing && !r.s.linkPlaying() {
 		r.s.PosMs += n - r.s.TsMs
 		if r.s.Track != nil && r.s.Track.Dur > 0 {
 			r.s.PosMs = min(r.s.PosMs, int64(r.s.Track.Dur)*1000)
@@ -396,6 +401,9 @@ func (h *Hub) pushState(r *room) {
 	if r.s.Playing || !strings.HasPrefix(r.s.Active, "speaker-linkplay-") {
 		r.s.SpeakerPreset = ""
 	}
+	if !r.s.linkPlaying() || r.observed.device != r.s.Active || r.s.Track == nil || r.observed.song != r.s.Track.ID {
+		r.observed = rendererSample{}
+	}
 	if cur := r.s.Active; r.activeDev.Load() == nil || *r.activeDev.Load() != cur {
 		r.activeDev.Store(&cur)
 		go h.pushDevicesAll()
@@ -466,7 +474,7 @@ func (h *Hub) Connections() int64 { return h.nconn.Load() }
 func (h *Hub) trackNow(r *room) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	if r.s.Playing && r.s.Track != nil {
+	if r.publicState().Playing && r.s.Track != nil {
 		name := "web"
 		for c := range r.conns {
 			if c.dev.ID == r.s.Active {
@@ -508,7 +516,7 @@ func (h *Hub) Snapshot(uid int64) State {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	r.settle()
-	s := r.s
+	s := r.publicState()
 	s.Queue = slices.Clone(s.Queue)
 	return s
 }
@@ -531,7 +539,7 @@ func (h *Hub) Session(uid int64, device string) State {
 		for c := range r.conns {
 			if c.part.Load() && c.user != nil && c.user.ID == uid && c.dev.ID == device {
 				r.settle()
-				s := r.s
+				s := r.publicState()
 				s.Queue = slices.Clone(s.Queue)
 				r.mu.Unlock()
 				return s
@@ -614,10 +622,11 @@ func (h *Hub) flush(r *room, force bool) {
 // playQueue is the state as it is saved. The YouTube settings are the account's own, so a copy for another account
 // says what it wants.
 func (r *room) playQueue(p Prefs) *store.PlayQueue {
+	observed := r.publicState()
 	ex, _ := json.Marshal(map[string]any{"shuffle": r.s.Shuffle, "repeat": r.s.Repeat, "volume": r.s.Volume, "src": r.s.Src,
 		"fade": r.s.Fade, "fadeCurve": r.s.FadeCurve, "fadeNext": r.s.FadeNext, "endless": r.s.Endless,
 		"noYoutube": p.NoYoutube, "noAutoDownload": p.NoAutoDownload, "allowJoin": p.AllowJoin, "hiddenDevices": p.HiddenDevices})
-	return &store.PlayQueue{IDs: slices.Clone(r.s.Queue), Current: r.s.Index, Position: r.s.PosMs,
+	return &store.PlayQueue{IDs: slices.Clone(r.s.Queue), Current: r.s.Index, Position: observed.PosMs,
 		Changed: nowMs(), ChangedBy: r.s.By, Extra: string(ex)}
 }
 
@@ -1240,6 +1249,16 @@ func (h *Hub) command(c *conn, m *msg) {
 	default:
 		return
 	}
+	if s.linkPlaying() {
+		switch m.C {
+		case "seek", "play":
+			if m.Pos != nil {
+				s.SeekID++
+			}
+		case "prev", "next", "play_index", "set_queue", "play_one":
+			s.SeekID++
+		}
+	}
 	s.By = c.dev.ID
 	s.TsMs = nowMs()
 	h.extend(r)
@@ -1340,6 +1359,7 @@ func (h *Hub) ended(c *conn, m *msg) {
 	if t := r.s.Track; t != nil {
 		h.maybeCount(r, int64(t.Dur)*1000)
 	}
+	r.observed = rendererSample{}
 	r.s.Playing = true
 	h.advance(r, true)
 	h.extend(r)

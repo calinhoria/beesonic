@@ -152,7 +152,7 @@ func (s *Server) stream(c *Ctx, download bool) error {
 	if !transcode {
 		h.Set("Content-Type", sg.Mime)
 		if c.tag != nil && sg.Mime == "audio/mpeg" && !download {
-			off := max(id3Size(f), c.audioOffset)
+			off := id3Size(f)
 			if off >= fi.Size() {
 				off = 0
 			}

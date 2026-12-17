@@ -43,7 +43,10 @@
   function position() {
     if (!st) return 0;
     let p = st.posMs;
-    if (st.playing) p += serverNow() - st.ts;
+    if (st.playing) {
+      const elapsed = serverNow() - st.ts;
+      p += st.active?.startsWith('speaker-linkplay-') ? Math.max(0, Math.min(1000, elapsed)) : elapsed;
+    }
     const d = dur(); return d ? Math.min(Math.max(p, 0), d) : Math.max(p, 0);
   }
 

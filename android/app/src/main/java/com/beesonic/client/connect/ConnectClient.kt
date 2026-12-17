@@ -110,7 +110,10 @@ class ConnectClient(private val prefs: Prefs, private val api: Api) {
     fun positionMs(s: PState? = _state.value): Long {
         if (s == null) return 0
         var p = s.posMs
-        if (s.playing) p += serverNow() - s.ts
+        if (s.playing) {
+            val elapsed = serverNow() - s.ts
+            p += if (s.active.startsWith("speaker-linkplay-")) elapsed.coerceIn(0L, 1000L) else elapsed
+        }
         val d = durationMs(s)
         return if (d > 0) p.coerceIn(0, d) else maxOf(p, 0)
     }

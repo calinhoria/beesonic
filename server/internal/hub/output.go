@@ -199,7 +199,7 @@ func (o *Output) Snapshot() State {
 	}
 	s := r.s
 	s.Queue = nil
-	if s.Playing {
+	if s.Playing && !s.linkPlaying() {
 		s.PosMs += max(0, nowMs()-s.TsMs)
 	}
 	return s
@@ -387,4 +387,88 @@ func (h *Hub) HideSpeaker(id string, hide bool) error {
 	}
 	h.pushDevicesAll()
 	return nil
+}
+
+// The driver consumes requested state. Clients see the last observation,
+// even while a play, pause or seek request is in flight.
+type rendererSample struct {
+	device, status          string
+	song, pos, at, duration int64
+	volume                  int
+}
+
+func (s State) linkPlaying() bool {
+	return strings.HasPrefix(s.Active, "speaker-linkplay-") && s.SpeakerPreset == ""
+}
+
+func (r *room) publicState() State {
+	s := r.s
+	if !s.linkPlaying() {
+		return s
+	}
+	a := r.observed
+	if a.device != s.Active || s.Track == nil || a.song != s.Track.ID {
+		if s.Playing {
+			s.RendererStatus = "pending"
+			s.Playing = false
+		}
+		return s
+	}
+	s.RendererStatus = a.status
+	s.Playing = a.status == "play"
+	s.PosMs, s.TsMs, s.Volume = a.pos, a.at, a.volume
+	if a.duration > 0 {
+		track := *s.Track
+		track.Dur = int(a.duration / 1000)
+		s.Track = &track
+	}
+	return s
+}
+
+// ObserveLinkPlay discards responses to requests superseded during network I/O.
+func (o *Output) ObserveLinkPlay(s State, status string, pos, duration int64, volume int) bool {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	r := o.c.rm
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.s.Active != o.c.dev.ID || r.s.V != s.V || r.s.Track == nil || s.Track == nil || r.s.Track.ID != s.Track.ID || r.s.Index != s.Index {
+		return false
+	}
+	a := r.observed
+	if a.device == "" {
+		a = rendererSample{device: r.s.Active, song: s.Track.ID, pos: s.PosMs, volume: s.Volume}
+	}
+	if status == "unknown" && a.status == "unknown" && pos < 0 && volume < 0 {
+		return true
+	}
+	a.status = status
+	if pos >= 0 {
+		a.pos = pos
+	}
+	if duration > 0 {
+		a.duration = duration
+	}
+	if volume >= 0 && volume <= 100 {
+		a.volume = volume
+	}
+	a.at = nowMs()
+	r.observed = a
+	if status == "play" || status == "pause" {
+		changed := r.s.Playing != (status == "play") || r.s.Volume != a.volume
+		r.s.Playing = status == "play"
+		r.s.Volume = a.volume
+		r.s.PosMs, r.s.TsMs = a.pos, a.at
+		r.posDirty = true
+		if r.s.Playing {
+			o.c.h.maybeCount(r, a.pos)
+		}
+		if changed {
+			o.c.h.pushState(r)
+			return true
+		}
+	}
+	r.broadcastState()
+	o.c.h.trackNow(r)
+	return true
 }

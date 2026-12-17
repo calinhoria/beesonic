@@ -1,21 +1,22 @@
 package api
 
 import (
-	"beesonic/internal/scanner"
 	"beesonic/internal/store"
 	"bytes"
 	"image"
 	"image/draw"
 	"image/jpeg"
+	"net"
 	"net/http"
 	"net/url"
 	"os"
+	"path/filepath"
 	"strconv"
+	"strings"
 	"sync"
 )
 
-// A fresh unguessable path for each load. Range requests stay valid until
-// the controller releases the track, including during long pauses.
+// OutputStreams serves local library files and session-specific output streams.
 type OutputStreams struct {
 	Server   *Server
 	Base     string
@@ -24,9 +25,8 @@ type OutputStreams struct {
 	keys     sync.Map
 }
 type outputTrack struct {
-	user, song  int64
-	audioOffset int64
-	cover       string // a cover's id ("tr-7", "al-3"); empty for the stream itself
+	user, song int64
+	cover      string // a cover's id ("tr-7", "al-3"); empty for the stream itself
 	// the stream's own small tag, made once (a TV asks for the file in several ranges)
 	tagOnce *sync.Once
 	tag     *[]byte
@@ -40,27 +40,60 @@ type OutputTrack struct {
 	Size                                   int64
 }
 
-func (s *OutputStreams) Open(user, song int64) (OutputTrack, func(), error) {
-	track, release, _, err := s.OpenAt(user, song, 0)
-	return track, release, err
+// OpenLinkPlay gives local tracks a persistent address. Online sources
+// still use the listener's streaming and download preferences.
+func (s *OutputStreams) OpenLinkPlay(user, song int64) (OutputTrack, func(), error) {
+	t, err := s.Server.St.Song(0, song)
+	if err != nil {
+		return OutputTrack{}, nil, err
+	}
+	if fi, err := os.Stat(t.Path); err == nil && fi.Mode().IsRegular() {
+		return OutputTrack{URL: s.Base + libraryURL(t), Mime: t.Mime, Title: t.Title, Artist: t.Artist, Album: t.Album, Seconds: t.Duration, Size: fi.Size()}, func() {}, nil
+	}
+	return s.Open(user, song)
 }
 
-// OpenAt returns the time origin of the stream, in milliseconds. Non-file
-// sources and unsupported formats keep their original timeline.
-func (s *OutputStreams) OpenAt(user, song, ms int64) (OutputTrack, func(), int64, error) {
+func libraryURL(t *store.Song) string {
+	return "/speaker/" + strconv.FormatInt(t.ID, 10) + strings.ToLower(filepath.Ext(t.Path))
+}
+
+func (s *OutputStreams) serveLibrary(w http.ResponseWriter, r *http.Request) {
+	host, _, _ := net.SplitHostPort(r.RemoteAddr)
+	ip := net.ParseIP(host)
+	if (!ip.IsPrivate() && !ip.IsLoopback() && !ip.IsLinkLocalUnicast()) || r.Header.Get("X-Forwarded-For") != "" || r.Header.Get("Forwarded") != "" || r.Header.Get("X-Real-IP") != "" {
+		http.NotFound(w, r)
+		return
+	}
+	name := strings.TrimPrefix(r.URL.Path, "/speaker/")
+	id, err := strconv.ParseInt(strings.TrimSuffix(name, filepath.Ext(name)), 10, 64)
+	if err != nil || id <= 0 {
+		http.NotFound(w, r)
+		return
+	}
+	t, err := s.Server.St.Song(0, id)
+	if err != nil || libraryURL(t) != r.URL.Path {
+		http.NotFound(w, r)
+		return
+	}
+	f, err := os.Open(t.Path)
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+	defer f.Close()
+	fi, err := f.Stat()
+	if err != nil || !fi.Mode().IsRegular() {
+		http.NotFound(w, r)
+		return
+	}
+	w.Header().Set("Content-Type", t.Mime)
+	http.ServeContent(w, r, name, fi.ModTime(), f)
+}
+
+func (s *OutputStreams) Open(user, song int64) (OutputTrack, func(), error) {
 	t, err := s.Server.St.Song(user, song)
 	if err != nil {
-		return OutputTrack{}, nil, 0, err
-	}
-	var offset, origin int64
-	if ms >= 100 && t.Mime == "audio/mpeg" {
-		if f, e := os.Open(t.Path); e == nil {
-			offset = scanner.MP3Offset(f, id3Size(f), ms)
-			f.Close()
-			if offset > 0 {
-				origin = ms
-			}
-		}
+		return OutputTrack{}, nil, err
 	}
 	path := "/speaker/" + store.RandHex(24)
 	info := OutputTrack{Title: t.Title, Artist: t.Artist, Album: t.Album}
@@ -72,8 +105,8 @@ func (s *OutputStreams) OpenAt(user, song, ms int64) (OutputTrack, func(), int64
 	art := "/speaker/" + store.RandHex(24) + ".jpg"
 	s.streams.Store(art, outputTrack{user: user, song: song, cover: cover})
 	info.Cover = cover
-	s.streams.Store(path, outputTrack{user: user, song: song, audioOffset: offset, tagOnce: &sync.Once{}, tag: new([]byte), info: info})
-	return OutputTrack{s.Base + path, t.Mime, s.Base + art, t.Title, t.Artist, t.Album, t.Duration, t.Size}, func() { s.streams.Delete(path); s.streams.Delete(art) }, origin, nil
+	s.streams.Store(path, outputTrack{user: user, song: song, tagOnce: &sync.Once{}, tag: new([]byte), info: info})
+	return OutputTrack{s.Base + path, t.Mime, s.Base + art, t.Title, t.Artist, t.Album, t.Duration, t.Size}, func() { s.streams.Delete(path); s.streams.Delete(art) }, nil
 }
 func (s *OutputStreams) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Access-Control-Allow-Origin", "*")
@@ -88,8 +121,12 @@ func (s *OutputStreams) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	v, ok := s.streams.Load(r.URL.Path)
-	if !ok || (r.Method != "GET" && r.Method != "HEAD") {
+	if r.Method != "GET" && r.Method != "HEAD" {
 		http.NotFound(w, r)
+		return
+	}
+	if !ok {
+		s.serveLibrary(w, r)
 		return
 	}
 	t := v.(outputTrack)
@@ -108,7 +145,7 @@ func (s *OutputStreams) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	t.tagOnce.Do(func() { *t.tag = id3v23(t.info.Title, t.info.Artist, t.info.Album, s.cover(r, u, t.info.Cover)) })
 	r.Form = url.Values{"id": {strconv.FormatInt(t.song, 10)}, "format": {"raw"}}
-	if err := s.Server.stream(&Ctx{S: s.Server, W: w, R: r, User: u, tag: *t.tag, audioOffset: t.audioOffset}, false); err != nil && err != errHandled {
+	if err := s.Server.stream(&Ctx{S: s.Server, W: w, R: r, User: u, tag: *t.tag}, false); err != nil && err != errHandled {
 		http.NotFound(w, r)
 	}
 }

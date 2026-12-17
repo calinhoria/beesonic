@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"strconv"
 	"strings"
@@ -14,16 +15,15 @@ import (
 )
 
 type linkPlay struct {
-	id            string
-	preset        int
-	names         []string
-	lastTitle     string
-	mu            sync.RWMutex
-	addr          string
-	started       bool
-	last          int64
-	sliceDuration int64
-	pending       int64
+	id        string
+	preset    int
+	names     []string
+	lastTitle string
+	mu        sync.RWMutex
+	addr      string
+	started   bool
+	last      int64
+	pending   int64
 }
 
 var localHTTP = &http.Client{Timeout: 4 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
@@ -58,8 +58,7 @@ func (l *linkPlay) load(t api.OutputTrack, pos int64) error {
 	}
 	l.preset = 0
 	l.started = false
-	l.last = 0
-	l.sliceDuration = 0
+	l.last = -1
 	l.pending = pos
 	return nil
 }
@@ -80,6 +79,7 @@ func (l *linkPlay) leavePreset(stop bool) (bool, error) {
 func (l *linkPlay) control(cmd string, n int64) error {
 	switch cmd {
 	case "seek":
+		log.Printf("LinkPlay seek requested: %d ms", n)
 		if err := l.command(fmt.Sprintf("seek:%d", n/1000)); err != nil {
 			return err
 		}
@@ -101,18 +101,22 @@ func (l *linkPlay) poll() (status, error) {
 	if err = json.Unmarshal(b, &d); err != nil {
 		return status{}, err
 	}
-	pos, _ := strconv.ParseInt(d.Curpos, 10, 64)
+	pos, posErr := strconv.ParseInt(d.Curpos, 10, 64)
 	total, _ := strconv.ParseInt(d.Totlen, 10, 64)
-	// Without the original Xing header, LinkPlay can overestimate a
-	// resumed VBR stream's duration. Its position is relative to the slice.
-	if l.sliceDuration > 0 {
-		total = l.sliceDuration
+	vol, volErr := strconv.Atoi(d.Vol)
+	if volErr != nil {
+		vol = -1
 	}
-	vol, _ := strconv.Atoi(d.Vol)
-	s := status{pos: pos, vol: vol}
+	s := status{pos: pos, vol: vol, duration: total}
+	if posErr != nil {
+		s.pos = -1
+	}
+	if (d.Status == "play" || d.Status == "playing" || d.Status == "pause" || d.Status == "paused") && s.pos < 0 {
+		s.unknown = true
+		return s, nil
+	}
 	switch d.Status {
-	// Audio Pro C5I firmware 4.2 reports "none" during URL playback.
-	case "play", "playing", "none":
+	case "play", "playing":
 		if d.Mode != "10" && d.Mode != "0" {
 			return s, fmt.Errorf("speaker changed source (%s)", d.Mode)
 		}
@@ -123,19 +127,21 @@ func (l *linkPlay) poll() (status, error) {
 			}
 			return status{seekConfirmed: true}, nil
 		}
-		l.last = max(total-pos, 0)
+		if total > 0 {
+			l.last = max(total-pos, 0)
+		}
 	case "pause", "paused":
 		s.paused = true
 	case "stop", "stopped":
 		if !l.started {
 			s.waiting = true
-		} else if l.last <= 3500 || (total > 0 && pos > 0 && total-pos <= 3500) {
+		} else if (l.last >= 0 && l.last <= 3500) || (total > 0 && pos > 0 && total-pos <= 3500) {
 			s.finished = true
 		} else {
 			return s, fmt.Errorf("speaker stopped")
 		}
 	default:
-		s.waiting = true
+		s.unknown = true
 	}
 	return s, nil
 }

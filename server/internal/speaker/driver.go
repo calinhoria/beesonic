@@ -15,6 +15,8 @@ import (
 )
 
 type status struct {
+	duration                  int64
+	unknown                   bool
 	pos                       int64
 	vol                       int
 	paused, finished, waiting bool
@@ -105,12 +107,13 @@ func drive(o *hub.Output, streams *api.OutputStreams, u *store.User, d receiver)
 	tick := time.NewTicker(time.Second)
 	defer tick.Stop()
 	var release func()
-	var song, origin int64
+	var song int64
 	var playing bool
 	var volume int
 	var station, idleSelected bool
 	var loaded time.Time
 	var version int64
+	var seekID uint64
 	var pos, stamp int64
 	retrying := false
 	clear := func(stop bool) {
@@ -121,7 +124,7 @@ func drive(o *hub.Output, streams *api.OutputStreams, u *store.User, d receiver)
 			release()
 			release = nil
 		}
-		song, origin = 0, 0
+		song = 0
 		d.close()
 	}
 	defer func() { clear(true) }()
@@ -199,8 +202,7 @@ func drive(o *hub.Output, streams *api.OutputStreams, u *store.User, d receiver)
 			}
 			return nil
 		}
-		// A seek before the sliced stream needs a new URL.
-		if song != s.Track.ID || s.PosMs < origin {
+		if song != s.Track.ID {
 			if !s.Playing {
 				if song != 0 {
 					return stopTrack()
@@ -208,15 +210,15 @@ func drive(o *hub.Output, streams *api.OutputStreams, u *store.User, d receiver)
 				return nil
 			}
 			// The holder's library: the speaker may have changed hands since it started.
-			var start int64
+			open := streams.Open
 			if link != nil {
-				start = s.PosMs
+				open = streams.OpenLinkPlay
 			}
-			track, revoke, base, err := streams.OpenAt(o.User().ID, s.Track.ID, start)
+			track, revoke, err := open(o.User().ID, s.Track.ID)
 			if err != nil {
 				return err
 			}
-			if err = d.load(track, s.PosMs-base); err != nil {
+			if err = d.load(track, s.PosMs); err != nil {
 				revoke()
 				return err
 			}
@@ -224,10 +226,6 @@ func drive(o *hub.Output, streams *api.OutputStreams, u *store.User, d receiver)
 				release()
 			}
 			release = revoke
-			origin = base
-			if link != nil && base > 0 {
-				link.sliceDuration = max(0, int64(track.Seconds)*1000-base)
-			}
 			song = s.Track.ID
 			playing = true
 			volume = s.Volume
@@ -235,18 +233,25 @@ func drive(o *hub.Output, streams *api.OutputStreams, u *store.User, d receiver)
 			version = s.V
 			pos = s.PosMs
 			stamp = time.Now().UnixMilli()
-			log.Printf("speaker playback started: track %d, stream origin %d ms", song, origin)
+			seekID = s.SeekID
+			log.Printf("speaker load accepted: track %d", song)
 			return nil
 		}
 		if version != s.V {
-			expected := pos
-			if playing {
-				expected += time.Now().UnixMilli() - stamp
+			seek := s.SeekID != seekID
+			if link == nil {
+				expected := pos
+				if playing {
+					expected += time.Now().UnixMilli() - stamp
+				}
+				diff := s.PosMs - expected
+				seek = diff > 1800 || diff < -1800
 			}
-			if diff := s.PosMs - expected; diff > 1800 || diff < -1800 {
-				if err := d.control("seek", s.PosMs-origin); err != nil {
+			if seek {
+				if err := d.control("seek", s.PosMs); err != nil {
 					return err
 				}
+				seekID = s.SeekID
 			}
 			if playing != s.Playing {
 				cmd := "pause"
@@ -272,14 +277,16 @@ func drive(o *hub.Output, streams *api.OutputStreams, u *store.User, d receiver)
 			return nil
 		}
 		state, err := d.poll()
-		if err != nil {
+		if link != nil && (err != nil || state.unknown || state.waiting || state.seekConfirmed) {
+			if err != nil || state.seekConfirmed {
+				o.ObserveLinkPlay(s, "unknown", -1, 0, -1)
+			} else {
+				o.ObserveLinkPlay(s, "unknown", state.pos, state.duration, state.vol)
+			}
 			return err
 		}
-		if state.seekConfirmed {
-			// The position in this poll predates the seek. Give the receiver
-			// a fresh timeout to report the new position after recovery.
-			loaded = time.Now()
-			return nil
+		if err != nil {
+			return err
 		}
 		if state.waiting {
 			if time.Since(loaded) > 20*time.Second {
@@ -292,7 +299,20 @@ func drive(o *hub.Output, streams *api.OutputStreams, u *store.User, d receiver)
 			o.Report(s, 0, true)
 			return nil
 		}
-		pos = state.pos + origin
+		if link != nil {
+			name := "play"
+			if state.paused {
+				name = "pause"
+			}
+			if o.ObserveLinkPlay(s, name, state.pos, state.duration, state.vol) {
+				playing = !state.paused
+				if state.vol >= 0 {
+					volume = state.vol
+				}
+			}
+			return nil
+		}
+		pos = state.pos
 		stamp = time.Now().UnixMilli()
 		o.Report(s, pos, false)
 		// A renderer that cannot tell its volume (-1) keeps the session's.

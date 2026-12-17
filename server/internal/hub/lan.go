@@ -117,9 +117,9 @@ func (r *room) internal(id string) bool {
 	return false
 }
 func (r *room) stateMessage(local bool) []byte {
-	s := r.s
+	s := r.publicState()
 	if !local && r.internal(s.Active) {
-		s.Active, s.SpeakerPreset, s.Playing = "", "", false
+		s.Active, s.SpeakerPreset, s.Playing, s.RendererStatus = "", "", false, ""
 	}
 	b, _ := json.Marshal(map[string]any{"t": "state", "s": s, "now": nowMs()})
 	return b

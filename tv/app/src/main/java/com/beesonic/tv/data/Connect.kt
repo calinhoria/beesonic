@@ -89,7 +89,10 @@ class Connect(val deviceId: String) {
     fun position(s: ServerState? = _state.value): Long {
         if (s == null) return 0
         var p = s.posMs
-        if (s.playing) p += System.currentTimeMillis() + offset - s.ts
+        if (s.playing) {
+            val elapsed = System.currentTimeMillis() + offset - s.ts
+            p += if (s.active.startsWith("speaker-linkplay-")) elapsed.coerceIn(0L, 1000L) else elapsed
+        }
         return if (s.durationSec > 0) p.coerceIn(0, s.durationSec * 1000L) else maxOf(p, 0)
     }
 
