@@ -261,7 +261,7 @@ type rendererReply struct {
 }
 
 // searchRenderers asks every UPnP device on the network what it is, and returns, by address, the MediaRenderers that
-// are not LinkPlay speakers (which have their own driver) and not a BeeSonic TV (which is a device of its own).
+// are not a BeeSonic TV (which is a device of its own). A LinkPlay speaker is listed here too, next to its LinkPlay output.
 func searchRenderers(ctx context.Context) map[string]string {
 	socket, err := net.ListenUDP("udp4", nil)
 	if err != nil {
@@ -304,7 +304,7 @@ func pickRenderers(replies map[string][]rendererReply) map[string]string {
 	for ip, rs := range replies {
 		skip, loc := false, ""
 		for _, r := range rs {
-			if strings.EqualFold(r.st, queueService) || strings.Contains(strings.ToLower(r.server), "beesonic/") {
+			if strings.Contains(strings.ToLower(r.server), "beesonic/") {
 				skip = true
 			}
 			if strings.EqualFold(r.st, rendererType) && loc == "" {

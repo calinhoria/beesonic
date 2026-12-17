@@ -129,7 +129,7 @@ func TestDLNADiscovery(t *testing.T) {
 		"192.168.1.30":  {{location: "http://10.0.0.1/desc.xml", st: rendererType}}, // points elsewhere: not followed
 		"192.168.1.160": {{location: "http://192.168.1.160:5200/Printer.xml", st: "upnp:rootdevice"}},
 	})
-	if len(got) != 1 || got["192.168.1.17"] == "" {
+	if len(got) != 2 || got["192.168.1.17"] == "" || got["192.168.1.7"] == "" {
 		t.Fatalf("renderers %v", got)
 	}
 	info, err := parseDescription("http://192.168.1.17:38400/MediaServer/rendererdevicedesc.xml", []byte(`<root><device><friendlyName>Smart TV</friendlyName><UDN>uuid:b24ad1e8</UDN><serviceList>
