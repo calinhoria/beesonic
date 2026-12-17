@@ -100,8 +100,6 @@ class Player(context: Context, private val api: () -> Api, private val connect: 
     private var failures = 0
     private var retried = false
     private var error: String? = null
-    /** The connection dropped while the TV was playing: take the sound back when it returns. */
-    private var reclaim = false
     /** Not null while this TV is playing and its volume is the shared one. */
     private var volume: VolumeSync? = null
 
@@ -124,7 +122,7 @@ class Player(context: Context, private val api: () -> Api, private val connect: 
         scope.launch { connect.state.collectLatest { s -> if (s != null) { describe(s); sync(s); publish() } else { unload(); publish() } } }
         scope.launch {
             connect.connected.collectLatest { up ->
-                if (!up && loaded != 0L && audio.playWhenReady) reclaim = true
+                if (!up) unload()
                 publish()
             }
         }
@@ -206,15 +204,6 @@ class Player(context: Context, private val api: () -> Api, private val connect: 
     }
 
     private fun sync(s: ServerState) {
-        if (reclaim && connect.connected.value) {
-            reclaim = false
-            if (s.active.isEmpty() && s.trackId == loaded) {
-                val at = audio.currentPosition
-                connect.command("transfer") { put("device", connect.deviceId); put("play", true) }
-                connect.command("seek") { put("pos", at) }
-                return
-            }
-        }
         if (s.active != connect.deviceId || s.trackId == 0L) { volume = null; unload(); return }
         applyVolume(s.volume)
         if (loaded != s.trackId) {
@@ -468,7 +457,6 @@ class Player(context: Context, private val api: () -> Api, private val connect: 
     fun leave(pause: Boolean = true) {
         // Not when the account has just taken the playback back to another device: that is playing now.
         if (pause && _queue.value.here) connect.command("pause")
-        reclaim = false
         unload()
     }
 

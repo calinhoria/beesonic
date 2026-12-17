@@ -719,6 +719,13 @@ func (h *Hub) Serve(w http.ResponseWriter, req *http.Request, u *store.User) {
 		if o.dev.ID == id { // same device reconnected: replace the stale socket
 			delete(r.conns, o)
 			o.close()
+			// A replacement socket can arrive before drop runs. Retire only
+			// the reconnecting renderer, never another output it controlled.
+			if r.s.Active == id {
+				r.settle()
+				r.s.Active, r.s.Playing = "", false
+				h.pushState(r)
+			}
 		}
 	}
 	if len(r.conns) == 0 {

@@ -29,13 +29,14 @@ const (
 )
 
 type dlna struct {
-	mu        sync.RWMutex
-	transport string // control URLs
-	rendering string
-	started   bool
-	pending   int64
-	left      int64
-	stopping  time.Time
+	rediscovered func()
+	mu           sync.RWMutex
+	transport    string // control URLs
+	rendering    string
+	started      bool
+	pending      int64
+	left         int64
+	stopping     time.Time
 }
 
 func (d *dlna) urls() (string, string) {
@@ -63,7 +64,7 @@ func soap(control, service, action string, args [][2]string) (map[string]string,
 	req.Header.Set("SOAPACTION", `"`+service+`#`+action+`"`)
 	r, err := localHTTP.Do(req)
 	if err != nil {
-		return nil, fmt.Errorf("renderer unavailable")
+		return nil, fmt.Errorf("renderer unavailable: %w", err)
 	}
 	defer r.Body.Close()
 	body, err := io.ReadAll(io.LimitReader(r.Body, 1<<20))
@@ -166,6 +167,9 @@ func (d *dlna) load(t api.OutputTrack, pos int64) error {
 		return err
 	}
 	if err := set(); err != nil {
+		if lostConnection(err) {
+			return err
+		}
 		_, _ = d.transportCall("Stop")
 		if err = set(); err != nil {
 			return err
@@ -413,6 +417,9 @@ func discoverDLNA(ctx context.Context, register registerRenderer) {
 					f.device.mu.Lock()
 					f.device.transport, f.device.rendering = info.transport, info.rendering
 					f.device.mu.Unlock()
+					if f.device.rediscovered != nil {
+						f.device.rediscovered()
+					}
 					continue
 				}
 			}
@@ -426,6 +433,9 @@ func discoverDLNA(ctx context.Context, register registerRenderer) {
 				// Multicast can drop on Wi-Fi: ask the device itself once before retiring it.
 				if info, err := describe(f.location); err == nil && info.id == id {
 					f.seen = time.Now()
+					if f.device.rediscovered != nil {
+						f.device.rediscovered()
+					}
 					continue
 				}
 				f.cancel()

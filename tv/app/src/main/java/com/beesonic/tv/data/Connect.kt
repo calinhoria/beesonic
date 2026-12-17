@@ -155,6 +155,13 @@ class Connect(val deviceId: String) {
             } catch (e: Exception) {
                 Log.w(TAG, "connect: ${e.message}")
             }
+            if (socket === mine) {
+                socket = null
+                val last = _state.value
+                if (last != null && last.active == deviceId) {
+                    _state.value = last.copy(playing = false, posMs = position(last), ts = System.currentTimeMillis() + offset, active = "")
+                }
+            }
             mine?.cancel()
             _connected.value = false
             delay(min(15_000L, 500L shl min(tries++, 5)))

@@ -811,3 +811,32 @@ func TestJoinedGuestRules(t *testing.T) {
 		return m["t"] == "state" && len(q) == 4 && q[0] == float64(7) && q[3] == float64(10)
 	})
 }
+
+func TestReconnectDoesNotStartPlayback(t *testing.T) {
+	for _, kind := range []string{"phone", "web", "tv"} {
+		t.Run(kind, func(t *testing.T) {
+			g := newRig(t, "ann")
+			uid := g.users["ann"].ID
+			query := "as=ann&device=client&type=" + kind
+			first := g.dial(query)
+			first.until("first state", func(m map[string]any) bool { return m["t"] == "state" })
+			r := g.h.room(uid)
+			r.mu.Lock()
+			r.s.Active, r.s.Playing, r.s.PosMs, r.s.TsMs = "client", true, 37000, nowMs()
+			r.mu.Unlock()
+			second := g.dial(query)
+			second.until("paused on reconnect", func(m map[string]any) bool { return m["t"] == "state" })
+			if s := g.h.Snapshot(uid); s.Playing || s.Active != "" || s.PosMs < 37000 {
+				t.Fatalf("reconnected player: %+v", s)
+			}
+			r.mu.Lock()
+			r.s.Active, r.s.Playing = "speaker-cast-office", true
+			r.mu.Unlock()
+			third := g.dial(query)
+			third.until("reconnected remote", func(m map[string]any) bool { return m["t"] == "state" })
+			if s := g.h.Snapshot(uid); s.Active != "speaker-cast-office" || !s.Playing {
+				t.Fatal("remote reconnect interrupted speaker")
+			}
+		})
+	}
+}

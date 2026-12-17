@@ -93,6 +93,11 @@ func TestSharedSpeaker(t *testing.T) {
 
 	// Paused, it is free again: a station started from ann's phone brings it to her.
 	cphone.send(`{"t":"cmd","c":"pause"}`)
+	// Ann can still have a "free" event from the previous handover buffered.
+	cphone.until("confirmed pause", func(m map[string]any) bool {
+		s, _ := m["s"].(map[string]any)
+		return m["t"] == "state" && s["active"] == "speaker-lp" && s["playing"] == false
+	})
 	aphone.until("free again", speaker(false, ""))
 	if !g.h.SpeakerAccess("speaker-lp", ann, true, true) || o.User().ID != ann.ID {
 		t.Error("a free speaker did not come to the one who started a station on it")

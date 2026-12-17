@@ -197,7 +197,15 @@ class ConnectClient(private val prefs: Prefs, private val api: Api) {
             } catch (e: com.beesonic.client.data.ApiException) {
                 if (e.message?.startsWith("Wrong") == true) { _authFailed.value = true; running = false; break }
             } catch (_: Exception) { } finally {
-                if (ws === socket) ws = null
+                if (ws === socket) {
+                    ws = null
+                    // A route change can reconnect before the server sees the old socket close.
+                    // Keep the local player silent until a fresh session requests playback.
+                    val last = _state.value
+                    if (!_offline.value && last != null && isActiveHere(last)) {
+                        _state.value = last.copy(playing = false, posMs = positionMs(last), ts = serverNow(), active = "")
+                    }
+                }
                 socket?.cancel()
             }
             _connected.value = false
@@ -345,7 +353,7 @@ class ConnectClient(private val prefs: Prefs, private val api: Api) {
         li = s?.track?.id?.let { lq.indexOf(it) }?.coerceAtLeast(0) ?: 0
         val sameTrack = s?.track != null && lq.getOrNull(li) == s.track.id
         lPos = if (sameTrack) pos else 0L
-        lPlaying = automatic && sameTrack && s?.playing == true && isActiveHere(s)
+        lPlaying = false
         lFade = s?.fade ?: 0; lCurve = s?.fadeCurve ?: "equal_power"; lFadeNext = s?.fadeNext == true
         lVol = s?.volume ?: 80; lShuf = s?.shuffle ?: false; lRep = s?.repeat ?: "off"
         _offline.value = true

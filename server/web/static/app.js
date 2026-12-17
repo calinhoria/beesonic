@@ -59,7 +59,16 @@
     ws = new WebSocket(`${proto}://${location.host}${B}/ws?device=${devId}&name=${encodeURIComponent(deviceName())}&type=${isPhone ? 'phone' : 'web'}`);
     ws.onopen = () => { tries = 0; connected = true; bestRtt = Infinity; for (let i = 0; i < 4; i++) setTimeout(() => send({ t: 'ping', client: Date.now() }), i * 250); };
     ws.onmessage = (e) => { let m; try { m = JSON.parse(e.data); } catch { return; } handle(m); };
-    ws.onclose = () => { connected = false; renderStatus(); setTimeout(connect, Math.min(15000, 400 * 2 ** tries++) + Math.random() * 300); };
+    ws.onclose = () => {
+      connected = false;
+      if (st && st.active === devId) {
+        st = { ...st, posMs: position(), playing: false, active: '' };
+        syncAudio(false);
+        renderPlayer();
+      }
+      renderStatus();
+      setTimeout(connect, Math.min(15000, 400 * 2 ** tries++) + Math.random() * 300);
+    };
     ws.onerror = () => ws.close();
   }
 

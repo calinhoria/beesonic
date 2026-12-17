@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"github.com/vishen/go-chromecast/dns"
+	"io"
 	"log"
 	"net"
 	"time"
@@ -49,13 +50,16 @@ func Run(ctx context.Context, h *hub.Hub, streams *api.OutputStreams, user, link
 	})
 	go discoverDLNA(ctx, func(child context.Context, id, name string, d *dlna) <-chan struct{} {
 		o := h.AddOutput(child, u, "dlna-"+id, name+" · DLNA")
+		d.rediscovered = o.Rediscovered
 		go drive(o, streams, u, d)
 		return o.Done()
 	})
 	type found struct {
-		cancel context.CancelFunc
-		seen   time.Time
-		addr   string
+		output  *hub.Output
+		stopped <-chan struct{}
+		cancel  context.CancelFunc
+		seen    time.Time
+		addr    string
 	}
 	devices := map[string]found{}
 	for ctx.Err() == nil {
@@ -71,12 +75,19 @@ func Run(ctx context.Context, h *hub.Hub, streams *api.OutputStreams, user, link
 				if prev.addr != addr {
 					if prev.cancel != nil {
 						prev.cancel()
+						<-prev.stopped
 					}
 					child, stop := context.WithCancel(ctx)
-					prev = found{cancel: stop, addr: addr}
-					go drive(h.AddOutput(child, u, "cast-"+d.UUID, d.DeviceName+" · Google Cast"), streams, u, &cast{addr: addr})
+					output := h.AddOutput(child, u, "cast-"+d.UUID, d.DeviceName+" · Google Cast")
+					stopped := make(chan struct{})
+					prev = found{cancel: stop, addr: addr, output: output, stopped: stopped}
+					go func() {
+						defer close(stopped)
+						drive(output, streams, u, &cast{addr: addr})
+					}()
 					log.Printf("Cast output discovered: %s", d.DeviceName)
 				}
+				prev.output.Rediscovered()
 				prev.seen = time.Now()
 				devices[d.UUID] = prev
 			}
@@ -94,6 +105,11 @@ func Run(ctx context.Context, h *hub.Hub, streams *api.OutputStreams, user, link
 		case <-time.After(24 * time.Second):
 		}
 	}
+}
+
+func lostConnection(err error) bool {
+	var networkError net.Error
+	return errors.As(err, &networkError) || errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF)
 }
 
 func drive(o *hub.Output, streams *api.OutputStreams, u *store.User, d receiver) {
@@ -230,8 +246,13 @@ func drive(o *hub.Output, streams *api.OutputStreams, u *store.User, d receiver)
 				return err
 			}
 			if err = d.load(track, s.PosMs); err != nil {
-				revoke()
-				return err
+				if link == nil || !errors.Is(err, errLinkPlayUnavailable) {
+					revoke()
+					return err
+				}
+				// The speaker may already have accepted the URL. Keep it
+				// valid and poll for confirmation instead of replaying LOAD.
+				link.pending, link.started = 0, false
 			}
 			if release != nil {
 				release()
@@ -245,6 +266,9 @@ func drive(o *hub.Output, streams *api.OutputStreams, u *store.User, d receiver)
 			pos = s.PosMs
 			stamp = time.Now().UnixMilli()
 			seekID = s.SeekID
+			if err != nil {
+				return err
+			}
 			log.Printf("speaker load accepted: track %d", song)
 			return nil
 		}
@@ -270,6 +294,10 @@ func drive(o *hub.Output, streams *api.OutputStreams, u *store.User, d receiver)
 					cmd = "play"
 				}
 				if err := d.control(cmd, 0); err != nil {
+					if link != nil && cmd == "play" && errors.Is(err, errLinkPlayUnavailable) {
+						// Reconcile the uncertain result with the next poll.
+						playing = true
+					}
 					return err
 				}
 				playing = s.Playing
@@ -288,6 +316,11 @@ func drive(o *hub.Output, streams *api.OutputStreams, u *store.User, d receiver)
 			return nil
 		}
 		state, err := d.poll()
+		if link != nil && failures > 0 && err == nil && state.waiting {
+			clear(false)
+			o.Fail()
+			return nil
+		}
 		if link != nil && (err != nil || state.unknown || state.waiting || state.seekConfirmed) {
 			if err != nil || state.seekConfirmed {
 				o.ObserveLinkPlay(s, "unknown", -1, 0, -1)
@@ -306,8 +339,11 @@ func drive(o *hub.Output, streams *api.OutputStreams, u *store.User, d receiver)
 			return nil
 		}
 		if state.finished {
-			if link != nil && !s.Playing {
+			if link != nil && (!s.Playing || failures > 0) {
 				clear(false)
+				if s.Playing {
+					o.Fail()
+				}
 				return nil
 			}
 			clear(false)
@@ -425,7 +461,11 @@ func drive(o *hub.Output, streams *api.OutputStreams, u *store.User, d receiver)
 			}
 			log.Printf("speaker: %v", err)
 			clear(false)
-			o.Fail()
+			if link == nil && lostConnection(err) {
+				o.Disconnect()
+			} else {
+				o.Fail()
+			}
 		}
 		failures = 0
 	}
