@@ -62,7 +62,7 @@ fn go(window: &WebviewWindow, url: Url) -> Result<(), String> {
     // This server's pages, and nobody else's, may use the visualizer. Nothing else of the app is open to them.
     let origin = url.origin().ascii_serialization();
     let mut rights = CapabilityBuilder::new(format!("player-{origin}")).local(false).remote(format!("{origin}/*")).window("main");
-    for command in ["place", "sound", "song", "show", "list"] {
+    for command in ["place", "sound", "song", "show", "list", "cover", "position", "options"] {
         rights = rights.permission(format!("allow-viz-{command}"));
     }
     if cfg!(feature = "probe") {
@@ -114,6 +114,36 @@ fn viz_song(app: State<App>, song: Song) {
     let Song { title, artist, album, seconds } = song;
     app.send(Message::Song(Box::new(belviz::Track { title, artist, album, duration: Some(seconds), ..Default::default() })));
 }
+/// The song's picture: a PNG, JPEG or WebP file.
+#[tauri::command]
+fn viz_cover(app: State<App>, request: Request) -> Result<(), String> {
+    let bytes = match request.body() {
+        InvokeBody::Raw(bytes) => bytes.clone(),
+        InvokeBody::Json(json) => serde_json::from_value(json.clone()).map_err(|e| e.to_string())?,
+    };
+    if bytes.len() > 8 << 20 {
+        return Err("too large".into());
+    }
+    app.send(Message::Cover(bytes));
+    Ok(())
+}
+#[tauri::command]
+fn viz_position(app: State<App>, seconds: u64) {
+    app.send(Message::Position(seconds));
+}
+#[derive(serde::Deserialize)]
+struct Settings {
+    height: f64,
+    limit: bool,
+    fps: bool,
+}
+#[tauri::command]
+fn viz_options(window: WebviewWindow, app: State<App>, options: Settings) -> Result<(), String> {
+    app.send(Message::Limit(options.limit));
+    window
+        .run_on_main_thread(move || STAGE.with_borrow_mut(|s| if let Some(s) = s { s.options(options.height, options.fps) }))
+        .map_err(|e| e.to_string())
+}
 /// Shows a preset by its file name, without the ending.
 #[tauri::command]
 fn viz_show(app: State<App>, pack: String, name: String) -> Result<(), String> {
@@ -128,15 +158,26 @@ fn viz_show(app: State<App>, pack: String, name: String) -> Result<(), String> {
     app.milk.store(pack != "themes", Ordering::Relaxed);
     Ok(())
 }
-/// The presets of a pack by file name, without the ending.
+/// The presets of a pack: file names without the ending, and what to call them.
 #[tauri::command]
-fn viz_list(app: State<App>, pack: String) -> Result<Vec<String>, String> {
+fn viz_list(app: State<App>, pack: String) -> Result<Vec<Named>, String> {
     let ending = match pack.as_str() {
         "themes" => "belviz",
         "milkdrop" | "milkdrop-full" => "milk",
         _ => return Err("no such pack".into()),
     };
-    Ok(names(&app.presets.join(if pack == "themes" { "belviz" } else { &pack }), ending))
+    let folder = app.presets.join(if pack == "themes" { "belviz" } else { &pack });
+    let mut all: Vec<_> = names(&folder, ending)
+        .into_iter()
+        .map(|id| Named { title: menu::title(&folder.join(format!("{id}.{ending}"))).unwrap_or_else(|| id.clone()), id })
+        .collect();
+    all.sort_by_key(|n| n.title.to_lowercase());
+    Ok(all)
+}
+#[derive(serde::Serialize)]
+struct Named {
+    id: String,
+    title: String,
 }
 fn names(folder: &Path, ending: &str) -> Vec<String> {
     let files = std::fs::read_dir(folder).into_iter().flatten().flatten().map(|f| f.path());
@@ -201,6 +242,12 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         milk: milk.clone(),
         theme: presets.join("belviz/boombox-neon.belviz"),
         cache: app.path().app_cache_dir()?.join("shaders"),
+        report: {
+            let window = window.clone();
+            Box::new(move |text| {
+                let _ = window.run_on_main_thread(move || STAGE.with_borrow(|s| if let Some(s) = s { s.label(&text) }));
+            })
+        },
     };
     std::thread::Builder::new().name("render".into()).spawn(move || {
         if let Err(e) = engine::run(start, messages) {
@@ -217,7 +264,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
 }
 fn main() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![open_server, viz_place, viz_sound, viz_song, viz_show, viz_list, viz_report])
+        .invoke_handler(tauri::generate_handler![open_server, viz_place, viz_sound, viz_song, viz_show, viz_list, viz_cover, viz_position, viz_options, viz_report])
         .setup(setup)
         .run(tauri::generate_context!())
         .expect("BeeSonic did not start");

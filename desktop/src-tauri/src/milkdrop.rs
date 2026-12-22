@@ -113,11 +113,33 @@ impl Milkdrop {
             self.size = size;
             let [w, h] = size.map(|n| NonZeroU32::new(n).unwrap_or(NonZeroU32::MIN));
             self.surface.resize(&self.context, w, h);
+            #[cfg(target_os = "macos")]
+            backing(&self.context, size);
             unsafe { projectm_set_window_size(self.pm, size[0] as usize, size[1] as usize) };
         }
         unsafe { projectm_opengl_render_frame(self.pm) };
         self.surface.swap_buffers(&self.context)?;
         Ok(())
+    }
+}
+/// Draws at this size whatever the view's is; the screen stretches it.
+#[cfg(target_os = "macos")]
+fn backing(context: &PossiblyCurrentContext, size: [u32; 2]) {
+    use glutin::context::{AsRawContext, RawContext};
+    #[link(name = "OpenGL", kind = "framework")]
+    extern "C" {
+        fn CGLSetParameter(context: *const c_void, what: c_int, value: *const c_int) -> c_int;
+        fn CGLEnable(context: *const c_void, what: c_int) -> c_int;
+    }
+    const SIZE: c_int = 304; // kCGLCPSurfaceBackingSize
+    const SIZED: c_int = 305; // kCGLCESurfaceBackingSize
+    let RawContext::Cgl(raw) = context.raw_context();
+    // glutin's is the NSOpenGLContext around the one these take.
+    let raw: *mut c_void = unsafe { objc2::msg_send![raw.cast::<objc2::runtime::AnyObject>(), CGLContextObj] };
+    let size = size.map(|n| n as c_int);
+    unsafe {
+        CGLSetParameter(raw, SIZE, size.as_ptr());
+        CGLEnable(raw, SIZED);
     }
 }
 impl Drop for Milkdrop {

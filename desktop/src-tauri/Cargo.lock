@@ -129,7 +129,7 @@ checksum = "ac07cdecf99051d9a5238b80f35af32cdeba5b336e55d957b318b50137e18da5"
 
 [[package]]
 name = "beesonic-desktop"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "belviz",
@@ -153,12 +153,13 @@ dependencies = [
 [[package]]
 name = "belviz"
 version = "0.1.0"
-source = "git+https://github.com/calinhoria/belviz?rev=594a51f07fe0f07ada2b567edb5f1c5c09872c22#594a51f07fe0f07ada2b567edb5f1c5c09872c22"
+source = "git+https://github.com/calinhoria/belviz?rev=c0056cc0c2fed1ba8e74f73c4f134f41f4c93192#c0056cc0c2fed1ba8e74f73c4f134f41f4c93192"
 dependencies = [
  "anyhow",
  "bytemuck",
  "fontdue",
  "image",
+ "js-sys",
  "libc",
  "lofty",
  "naga",

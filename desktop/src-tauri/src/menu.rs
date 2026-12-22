@@ -46,7 +46,11 @@ pub fn set(app: &tauri::App, presets: &Path) -> Result<()> {
             }
             window.navigate(start)
         } else if id.starts_with("viz:") || id.starts_with("preset:") {
-            window.eval(format!("window.BeeSonicViz?.menu({})", serde_json::json!(id)))
+            // The start page and the sign-in page have no player; a server from before 22 December 2026 no visualizer.
+            window.eval(format!(
+                "window.BeeSonicViz ? BeeSonicViz.menu({}) : document.querySelector('#player') && alert('The visualizer needs a newer BeeSonic server.')",
+                serde_json::json!(id)
+            ))
         } else {
             return;
         };
@@ -57,7 +61,7 @@ pub fn set(app: &tauri::App, presets: &Path) -> Result<()> {
     Ok(())
 }
 /// The name a theme gives itself.
-fn title(file: &Path) -> Option<String> {
+pub fn title(file: &Path) -> Option<String> {
     let text = std::fs::read_to_string(file).ok()?;
     let line = text.lines().find_map(|l| l.strip_prefix("name = \""))?;
     Some(line.trim_end().strip_suffix('"')?.to_string())

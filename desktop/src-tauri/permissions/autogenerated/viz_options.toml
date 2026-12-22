@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-viz-options"
+description = "Enables the viz_options command without any pre-configured scope."
+commands.allow = ["viz_options"]
+
+[[permission]]
+identifier = "deny-viz-options"
+description = "Denies the viz_options command without any pre-configured scope."
+commands.deny = ["viz_options"]

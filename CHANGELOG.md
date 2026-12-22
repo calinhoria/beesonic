@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Web: a visualizer in the full player, BelViz's themes drawn with WebGPU, over https and with the visualizer folder on the server (`docs/visualizer.md`). Settings has its preset, how often it changes, quality, a limit of 30 frames a second and the frame rate; the desktop app has the same, with MilkDrop too.
+- Web: Settings is grouped by subject. Devices and speakers are one list: a speaker can be shown, hidden for you, or (by an admin) hidden for everyone. The server address shown for other apps is the one the page was opened with.
+- Web: a song without a cover shows a placeholder in the player.
 - A desktop app for Macs with Apple silicon, an early version: the web player in a window, with the visualizer (BelViz themes, MilkDrop on projectM) in the cover's place or filling the window. See `docs/desktop-app.md`.
 - Web: the full player has a device picker, a mute button and a volume slider, and the volume sliders follow changes made on other devices. Its queue fits more of each title and shows how much is left, and a long title no longer pushes the player off a narrow screen.
 - Settings → Devices on the web and phone: show or hide each device in your device list. BeeSonic TVs and LinkPlay speakers have a gear that opens their settings (a TV's page on the home network).

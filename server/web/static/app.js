@@ -415,33 +415,52 @@
     $('#fp-devices-btn').setAttribute('aria-label', 'Playing on: ' + label + '. Choose a device');
   }
 
-  // Settings → Devices: every device of the list, hidden ones too, with a switch to show or hide it and, for a TV,
-  // its own settings page (a plain-HTTP page on the home network, so a tab of its own: an HTTPS page cannot frame it).
+  // Settings → Devices and speakers: every device of the list, hidden ones too, with a choice to show or hide it and, for
+  // a TV, its own settings page (a plain-HTTP page on the home network, so a tab of its own: an HTTPS page cannot frame
+  // it). An admin can also hide a speaker for everyone; those are in no device list, so they come with the page.
   function renderSettingsDevices() {
     const ul = $('#set-devices'); if (!ul) return;
+    if (ul.contains(document.activeElement) && document.activeElement.tagName === 'SELECT') return; // a menu may be open; its change draws again
+    const speakers = JSON.parse(ul.dataset.speakers || 'null') || [], gone = speakers.filter((s) => s.Hidden);
+    const rows = devices.filter((d) => d.id !== devId && !gone.some((s) => s.ID === d.id))
+      .concat(gone.map((s) => ({ id: s.ID, name: s.Name || s.ID, type: 'speaker', everyone: true, away: !s.Found })));
     ul.replaceChildren();
-    const others = devices.filter((d) => d.id !== devId);
-    if (!others.length) { const li = document.createElement('li'); li.className = 'py-2 text-sm text-zinc-500'; li.textContent = 'No other devices are on just now.'; ul.appendChild(li); return; }
-    for (const d of others) {
+    if (!rows.length) { const li = document.createElement('li'); li.className = 'py-2 text-sm text-zinc-500'; li.textContent = 'No other devices are on just now.'; ul.appendChild(li); return; }
+    for (const d of rows) {
       const li = document.createElement('li'); li.className = 'flex items-center gap-3 py-2.5';
-      const kind = d.type === 'tv' ? 'TV' : d.type === 'speaker' ? 'Speaker' : d.type === 'phone' || d.type === 'android' ? 'Phone' : 'Browser';
-      li.innerHTML = `<svg class="i size-5 shrink-0 text-zinc-400" aria-hidden="true"><use href="#i-${d.type === 'phone' || d.type === 'android' ? 'phone' : 'devices'}"/></svg><span class="min-w-0 flex-1"><span class="block truncate text-sm"></span><span class="block text-xs text-zinc-500"></span></span>`;
+      const phone = d.type === 'phone' || d.type === 'android', kind = d.type === 'tv' ? 'TV' : d.type === 'speaker' ? 'Speaker' : phone ? 'Phone' : 'Browser';
+      li.innerHTML = `<svg class="i size-5 shrink-0 text-zinc-400" aria-hidden="true"><use href="#i-${phone ? 'phone' : d.type === 'speaker' ? 'volume' : 'devices'}"/></svg><span class="min-w-0 flex-1"><span class="block truncate text-sm"></span><span class="block text-xs text-zinc-500"></span></span>`;
+      li.classList.toggle('opacity-60', !!(d.hidden || d.everyone));
       $('span span', li).textContent = d.name;
-      $('span span + span', li).textContent = kind + (d.hidden ? ' · hidden' : '');
+      $('span span + span', li).textContent = kind + (d.away ? ' · not found just now' : '');
       if (d.web) {
         const g = document.createElement('a'); g.href = d.web; g.target = '_blank'; g.rel = 'noopener';
         g.className = 'rounded-md p-2 text-zinc-400 hover:bg-white/5 hover:text-zinc-100'; g.title = `${d.name} settings`; g.setAttribute('aria-label', g.title);
         g.innerHTML = '<svg class="i size-4" aria-hidden="true"><use href="#i-settings"/></svg>';
         li.appendChild(g);
       }
-      const sw = document.createElement('label'); sw.className = 'flex items-center gap-2 text-xs text-zinc-400';
-      sw.innerHTML = '<input type="checkbox" class="accent-violet-500">Show';
-      const box = $('input', sw); box.checked = !d.hidden;
-      box.onchange = () => cmd('hidedevice', { device: d.id, on: !box.checked });
-      li.appendChild(sw); ul.appendChild(li);
+      const pick = document.createElement('select'); pick.className = 'field !py-1.5 text-xs'; pick.setAttribute('aria-label', `Show ${d.name}`);
+      const choices = [['show', 'Shown'], ['me', 'Hidden for me']];
+      if (d.everyone || speakers.some((s) => s.ID === d.id)) choices.push(['all', 'Hidden for everyone']);
+      for (const [v, text] of choices) pick.add(new Option(text, v));
+      const was = pick.value = d.everyone ? 'all' : d.hidden ? 'me' : 'show';
+      pick.onchange = async () => {
+        const now = pick.value; pick.blur();
+        if ((now === 'all') !== (was === 'all')) {
+          const r = await fetch(`${B}/ui/speakers/${encodeURIComponent(d.id)}`, { method: 'POST', headers: { 'HX-Request': 'true' }, body: new URLSearchParams({ hide: now === 'all' ? '1' : '0' }) }).catch(() => null);
+          if (!r || !r.ok) { toast('Could not change it'); renderSettingsDevices(); return; }
+          for (const s of speakers) if (s.ID === d.id) s.Hidden = now === 'all';
+          ul.dataset.speakers = JSON.stringify(speakers);
+        }
+        // What this account chose before stays under "for everyone", so it is always said again.
+        if (now !== 'all') cmd('hidedevice', { device: d.id, on: now === 'me' });
+        renderSettingsDevices();
+      };
+      li.appendChild(pick); ul.appendChild(li);
     }
   }
-  document.body.addEventListener('htmx:afterSettle', () => renderSettingsDevices());
+  function settingsShown() { renderSettingsDevices(); const a = $('[data-server-address]'); if (a) a.textContent = location.origin + B; }
+  document.body.addEventListener('htmx:afterSettle', settingsShown); settingsShown();
 
   function renderDevices() {
     renderSettingsDevices();
@@ -497,8 +516,8 @@
   }
 
 
-  // ---------- for the desktop app ----------
-  // The desktop app (desktop/) draws its visualizer from the sound of these elements. It only reads.
+  // ---------- for the visualizer ----------
+  // viz.js draws from the sound of these elements. It only reads.
   window.BeeSonic = Object.freeze({
     /** Both audio elements: they take turns at each crossfade. */
     get audio() { return [audio, spare]; },
@@ -528,6 +547,7 @@
     const a = $('#fp-bg'), b = $('#fp-bg2'); if (!a || !b) return;
     const show = bgFlip ? a : b, hide = bgFlip ? b : a; bgFlip = !bgFlip;
     show.onload = () => { show.classList.replace('opacity-0', 'opacity-50'); hide.classList.replace('opacity-50', 'opacity-0'); };
+    show.onerror = () => { for (const x of [show, hide]) x.classList.replace('opacity-50', 'opacity-0'); }; // no cover: not the last song's colours
     show.src = url;
   }
   function renderFull() {
@@ -540,8 +560,8 @@
     const img = $('#fp-cover');
     if (t) {
       const u = `${B}/rest/getCoverArt?id=tr_${t.id}&size=720`;
-      if (img.dataset.src !== u) { img.dataset.src = u; img.src = u; setFpBg(`${B}/rest/getCoverArt?id=tr_${t.id}&size=96`); }
-    }
+      if (img.dataset.src !== u) { img.dataset.src = u; img.src = u; img.classList.remove('hidden'); setFpBg(`${B}/rest/getCoverArt?id=tr_${t.id}&size=96`); }
+    } else { img.classList.add('hidden'); img.removeAttribute('src'); delete img.dataset.src; }
     const play = $('#fp-play');
     $('[data-i=play]', play).classList.toggle('hidden', st.playing); $('[data-i=pause]', play).classList.toggle('hidden', !st.playing);
     play.setAttribute('aria-label', st.playing ? 'Pause' : 'Play');

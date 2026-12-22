@@ -12,13 +12,14 @@ The server's web player in a window of its own, with a visualizer. An early vers
 4. Type your server's address, with its path if it has one, such as `http://192.168.1.10:4533` or
    `https://music.example/beesonic/`, and sign in. The app remembers it; **Server → Change Server…** asks again.
 
-The visualizer needs a server from 22 December 2026 or later.
+The visualizer needs a server built from `main` on 22 December 2026 or later (newer than 1.0.1-beta).
 
 ## Visualizer
 
 Open the full player. The buttons under the controls turn the visualizer on, pick another preset and fill the window
 (Esc or a double-click goes back). The **Visualizer** menu has every preset by name: BelViz themes, MilkDrop classic
-and MilkDrop full. It draws only while this computer plays.
+and MilkDrop full. It draws only while this computer plays. Settings → Visualizer has the quality,
+a limit of 30 frames a second, the frame rate and how often the preset changes.
 
 | Keys | |
 |---|---|

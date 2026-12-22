@@ -41,6 +41,7 @@ type Server struct {
 	pages  map[string]*template.Template
 	frags  *template.Template
 	static map[string]*asset
+	viz    visualizer
 }
 
 type asset struct {
@@ -143,8 +144,12 @@ func (s *Server) serveStatic(w http.ResponseWriter, r *http.Request) {
 func (s *Server) loadTemplates() {
 	funcs := template.FuncMap{
 		"asset": s.assetURL,
-		"dur":   fmtDur,
-		"long":  fmtLong,
+		"json": func(v any) (string, error) {
+			b, err := json.Marshal(v)
+			return string(b), err
+		},
+		"dur":  fmtDur,
+		"long": fmtLong,
 		"cover": func(kind string, id any, size int) string {
 			return fmt.Sprintf("/rest/getCoverArt?id=%s_%v&size=%d", kind, id, size)
 		},
@@ -520,6 +525,8 @@ func (s *Server) ws(w http.ResponseWriter, r *http.Request) {
 // Routes mounts all web routes.
 func (s *Server) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /static/", s.serveStatic)
+	mux.HandleFunc("GET /visualizer/list", s.auth(s.visualizerList))
+	mux.HandleFunc("GET /visualizer/{path...}", s.auth(s.visualizerFile))
 	mux.HandleFunc("/login", s.login)
 	mux.HandleFunc("POST /ui/logout", s.auth(s.logout))
 	mux.HandleFunc("GET /ws", s.ws)

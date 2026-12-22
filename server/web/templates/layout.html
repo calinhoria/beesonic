@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="{{asset "app.css"}}">
 <script src="{{asset "htmx.min.js"}}" defer></script>
 <script src="{{asset "app.js"}}" defer></script>
+<script src="{{asset "viz.js"}}" defer></script>
 <style>.no-yt :is([data-yt],[data-ytsection],[data-qsrc=yt],[data-hsrc=yt],a[href="/downloads"]){display:none!important}</style>
 </head>
 <body data-admin="{{if .User.Admin}}1{{end}}" class="h-dvh overflow-hidden bg-zinc-950 text-zinc-100 antialiased" hx-boost="true" hx-target="#main" hx-swap="innerHTML scroll:#main:top">
@@ -46,6 +47,7 @@
     <div class="grid grid-cols-[1fr_auto] items-center gap-x-4 px-3 py-2 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_minmax(0,1fr)] md:px-5 md:py-3">
       <div class="flex min-w-0 items-center gap-3">
         <a id="pl-cover-link" href="#" class="relative size-12 shrink-0 overflow-hidden rounded-md bg-zinc-800 md:size-14">
+          <span class="absolute inset-0 grid place-items-center text-zinc-600">{{icon "music" "size-5"}}</span>
           <img id="pl-cover" alt="" class="absolute inset-0 hidden size-full object-cover">
         </a>
         <div class="min-w-0">
@@ -131,7 +133,8 @@
       <div class="fp-now flex min-h-0 flex-col justify-center gap-5">
         <div class="mx-auto flex min-h-0 w-full flex-1 items-center justify-center">
           <div id="fp-art" class="relative aspect-square w-full max-w-[min(100%,max(7rem,calc(100dvh-25rem)))] overflow-hidden rounded-xl bg-zinc-800 shadow-2xl shadow-black/60">
-            <img id="fp-cover" alt="" class="absolute inset-0 size-full object-cover">
+            <span class="absolute inset-0 grid place-items-center bg-gradient-to-br from-zinc-800 to-zinc-900 text-zinc-600">{{icon "music" "size-1/4"}}</span>
+            <img id="fp-cover" data-cover alt="" class="absolute inset-0 hidden size-full object-cover">
           </div>
         </div>
         <div class="mx-auto w-full max-w-[min(100%,max(7rem,calc(100dvh-25rem)))] lg:max-w-none">

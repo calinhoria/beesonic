@@ -138,6 +138,7 @@ func main() {
 	apiSrv.OnlineLyrics = *onlineLyrics
 	apiSrv.Emit = h.BroadcastAll
 	web := ui.New(st, h, sc, apiSrv)
+	web.UseVisualizer(env("BEESONIC_VISUALIZER", filepath.Join(*data, "visualizer")))
 	apiSrv.CookieAuth = web.Session
 	if ym := yt.New(st, sc, roots[0], *data); ym.Enabled() {
 		apiSrv.UseYT(ym)

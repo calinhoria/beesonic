@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @source "../templates";
 @source "../static/app.js";
+@source "../static/viz.js";
 
 @theme {
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -49,6 +50,10 @@
   .btn-ghost:hover { background: rgb(255 255 255 / .05); }
 
   .card { border-radius: var(--radius-2xl); border: 1px solid rgb(255 255 255 / .05); background: rgb(24 24 27 / .5); padding: 1.5rem; }
+  .set-h { margin-bottom: .75rem; font-size: var(--text-sm); font-weight: 600; color: var(--color-zinc-400); }
+  /* Cards keep their own height, in two columns where they fit. */
+  .set-grid { columns: 26rem 2; column-gap: 1.25rem; } .set-grid > * { break-inside: avoid; margin-bottom: 1.25rem; }
+  @media (max-width: 40rem) { .set-grid { columns: 1; } .set-grid > .card { padding: 1.125rem; } }
   .card-h { font-size: var(--text-base); font-weight: 600; letter-spacing: var(--tracking-tight); }
   .sect { margin-bottom: 0.75rem; font-size: var(--text-xl); font-weight: 600; letter-spacing: var(--tracking-tight); }
 
@@ -78,6 +83,17 @@
 body.is-playing .is-playing .eqmark { display: block; }
 body .is-playing .idx { display: none; }
 body:not(.is-playing) .is-playing .eqmark { display: none; }
+
+/* The visualizer's picture is wide: while it is on, the cover's box is too, as wide as the column and the window's
+   height allow. */
+#fullplayer.viz { --wide: min(100%, calc(max(7rem, 100dvh - 25rem) * 16 / 9)); }
+#fullplayer.viz #fp-art { aspect-ratio: 16 / 9; max-width: var(--wide); }
+#fullplayer.viz.vizfill #fp-art { position: fixed; inset: 0; z-index: 50; max-width: none; width: 100vw; height: 100dvh; aspect-ratio: auto; border-radius: 0; background: black; }
+@media (max-width: 1023px) { #fullplayer.viz .fp-now > :last-child { max-width: var(--wide); } }
+#viz-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: none; }
+#fullplayer.viz #viz-canvas { display: block; }
+#fullplayer:not(.viz) #viz-fps { display: none; }
+#viz-fps { position: absolute; z-index: 1; left: .5rem; top: .5rem; border-radius: .375rem; background: rgb(0 0 0 / .6); padding: .125rem .5rem; font-size: .75rem; font-variant-numeric: tabular-nums; color: white; }
 
 /* maximised player */
 .fp-queue { display: none; }

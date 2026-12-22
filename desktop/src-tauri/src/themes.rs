@@ -51,6 +51,9 @@ impl Themes {
     pub fn set_track(&mut self, track: Track) {
         self.list.set_track(track);
     }
+    pub fn set_position(&mut self, seconds: u64) {
+        self.list.set_track_position(seconds);
+    }
     pub fn show(&mut self, file: &str, time: f32) {
         let at = self.list.files().iter().position(|f| f.file_stem().is_some_and(|s| s == file));
         if let Some(at) = at {

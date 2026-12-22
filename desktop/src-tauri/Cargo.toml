@@ -1,6 +1,6 @@
 [package]
 name = "beesonic-desktop"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 license = "GPL-3.0-only"
 
@@ -9,7 +9,7 @@ tauri-build = { version = "2", features = [] }
 cmake = "0.1"
 
 [dependencies]
-belviz = { git = "https://github.com/calinhoria/belviz", rev = "594a51f07fe0f07ada2b567edb5f1c5c09872c22", default-features = false }
+belviz = { git = "https://github.com/calinhoria/belviz", rev = "c0056cc0c2fed1ba8e74f73c4f134f41f4c93192", default-features = false }
 tauri = { version = "2", features = [] }
 anyhow = "1"
 glutin = "0.32"

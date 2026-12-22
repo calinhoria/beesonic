@@ -2,8 +2,8 @@
 use super::{Rect, Size};
 use anyhow::{Context, Result};
 use objc2::{define_class, msg_send, rc::Retained, MainThreadMarker, MainThreadOnly};
-use objc2_app_kit::{NSView, NSWindowOrderingMode};
-use objc2_foundation::{NSPoint, NSRect, NSSize};
+use objc2_app_kit::{NSColor, NSFont, NSTextField, NSView, NSWindowOrderingMode};
+use objc2_foundation::{NSPoint, NSRect, NSSize, NSString};
 use objc2_quartz_core::{kCAGravityResize, CAMetalLayer, CATransaction};
 use raw_window_handle::{AppKitWindowHandle, RawWindowHandle};
 
@@ -30,7 +30,12 @@ pub struct Stage {
     metal: Retained<Picture>,
     layer: Retained<CAMetalLayer>,
     gl: Retained<Picture>,
+    /// The frame rate, in a corner of the picture.
+    text: Retained<NSTextField>,
     size: Size,
+    /// The picture's height at most, and whether the frame rate is shown.
+    height: f64,
+    fps: bool,
 }
 impl Stage {
     /// On the main thread. `page` is the live web view.
@@ -48,7 +53,14 @@ impl Stage {
             view.setHidden(true);
             content.addSubview_positioned_relativeTo(view, NSWindowOrderingMode::Above, Some(&page));
         }
-        Ok(Self { page, metal, layer, gl, size: Size::default() })
+        let text = NSTextField::labelWithString(&NSString::from_str(""), mtm);
+        text.setTextColor(Some(&NSColor::whiteColor()));
+        text.setBackgroundColor(Some(&NSColor::colorWithWhite_alpha(0., 0.6)));
+        text.setDrawsBackground(true);
+        text.setFont(Some(&NSFont::monospacedDigitSystemFontOfSize_weight(12., 0.)));
+        text.setHidden(true);
+        content.addSubview_positioned_relativeTo(&text, NSWindowOrderingMode::Above, None);
+        Ok(Self { page, metal, layer, gl, text, size: Size::default(), height: 1080., fps: false })
     }
     pub fn size(&self) -> Size {
         self.size.clone()
@@ -58,6 +70,35 @@ impl Stage {
     }
     pub fn gl(&self) -> RawWindowHandle {
         RawWindowHandle::AppKit(AppKitWindowHandle::new(std::ptr::NonNull::from(&**self.gl).cast()))
+    }
+    pub fn options(&mut self, height: f64, fps: bool) {
+        (self.height, self.fps) = (height.clamp(90., 4320.), fps);
+        let shown = !self.metal.isHidden() || !self.gl.isHidden();
+        self.text.setHidden(!shown || !fps);
+        if shown {
+            self.measure(self.metal.frame());
+        }
+    }
+    pub fn label(&self, text: &str) {
+        if !self.fps {
+            return;
+        }
+        self.text.setStringValue(&NSString::from_str(text));
+        self.text.sizeToFit();
+        self.corner();
+    }
+    /// The label's place: the picture's top left.
+    fn corner(&self) {
+        let (picture, text) = (self.metal.frame(), self.text.frame());
+        let flipped = unsafe { self.metal.superview() }.is_some_and(|v| v.isFlipped());
+        let y = if flipped { picture.origin.y + 8. } else { picture.origin.y + picture.size.height - text.size.height - 8. };
+        self.text.setFrameOrigin(NSPoint::new(picture.origin.x + 8., y));
+    }
+    /// How many pixels are drawn for a picture of this size.
+    fn measure(&self, frame: NSRect) {
+        let scale = self.metal.window().map_or(1., |w| w.backingScaleFactor());
+        let scale = scale.min(self.height / frame.size.height.max(1.));
+        *self.size.lock().unwrap() = [(frame.size.width * scale).round().max(1.) as u32, (frame.size.height * scale).round().max(1.) as u32];
     }
     /// Shows the view of one engine at `rect`, or none.
     pub fn place(&self, rect: Option<Rect>, milk: bool) {
@@ -75,12 +116,14 @@ impl Stage {
             self.layer.setContentsScale(scale);
             self.metal.setFrame(frame);
             self.gl.setFrame(frame);
-            *self.size.lock().unwrap() = [(r.width * scale).round() as u32, (r.height * scale).round() as u32];
+            self.measure(frame);
+            self.corner();
         } else {
             *self.size.lock().unwrap() = [0; 2];
         }
         self.metal.setHidden(place.is_none() || milk);
         self.gl.setHidden(place.is_none() || !milk);
+        self.text.setHidden(place.is_none() || !self.fps);
         CATransaction::commit();
     }
 }
