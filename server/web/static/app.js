@@ -360,11 +360,19 @@
     const rp = $('#pl-repeat'); rp.classList.toggle('on', st.repeat !== 'off'); rp.setAttribute('aria-pressed', st.repeat !== 'off'); $('#pl-repeat-one').classList.toggle('hidden', st.repeat !== 'one');
     const en = $('#pl-endless'); en.classList.toggle('on', st.endless); en.setAttribute('aria-pressed', st.endless);
     $('#pl-dur').textContent = fmt(dur());
-    const vol = $('#pl-vol'); if (document.activeElement !== vol) { vol.value = st.volume; setFill(vol); }
+    renderVolume();
     document.title = t && st.playing ? `▶ ${t.title} · ${t.artist}` : (document.title.replace(/^▶ .* · .*$/, 'BeeSonic') || 'BeeSonic');
     markPlaying(); renderStatus(); updateMediaSession(); renderFull(); renderFade(); renderPrefs(); tick();
   }
 
+  const VOL_HOLD_MS = 1000;
+  let volTimer = 0, volSettle = 0, volHold = 0, volDown = false;
+  function volumes() { return [$('#pl-vol'), $('#fp-vol')]; }
+  function renderVolume() {
+    if (!st || volDown || Date.now() < volHold) return;
+    for (const el of volumes()) { el.value = st.volume; setFill(el); }
+    for (const b of [$('#pl-mute'), $('#fp-mute')]) { b.classList.toggle('opacity-50', st.volume === 0); b.setAttribute('aria-label', st.volume === 0 ? 'Unmute' : 'Mute'); }
+  }
   function setFill(el) { const p = (el.value - el.min) / (el.max - el.min) * 100; el.style.setProperty('--p', p + '%'); }
 
   // shownPos is what the progress bar shows: on the device that plays, the audio's own time (a YouTube song can take
@@ -400,7 +408,11 @@
     if (!connected) txt = 'Reconnecting…';
     else if (st && st.active && st.active !== devId) { const d = devices.find((x) => x.id === st.active); txt = d ? 'Playing on ' + d.name : ''; }
     el.textContent = txt; el.classList.toggle('hidden', !txt);
-    $('#pl-devices-btn').classList.toggle('on', !!(st && st.active && st.active !== devId));
+    const away = !!(st && st.active && st.active !== devId), on = away && devices.find((x) => x.id === st.active);
+    $('#pl-devices-btn').classList.toggle('on', away);
+    const label = !connected ? 'Reconnecting…' : on ? on.name : away ? 'Another device' : 'This device';
+    $('#fp-device').textContent = label; $('#fp-devices-btn').classList.toggle('text-violet-300', away);
+    $('#fp-devices-btn').setAttribute('aria-label', 'Playing on: ' + label + '. Choose a device');
   }
 
   // Settings → Devices: every device of the list, hidden ones too, with a switch to show or hide it and, for a TV,
@@ -433,7 +445,9 @@
 
   function renderDevices() {
     renderSettingsDevices();
-    const box = $('#pl-devices'); if (!box) return;
+    for (const box of $$('[data-devices]')) fillDevices(box);
+  }
+  function fillDevices(box) {
     box.replaceChildren();
     const h = document.createElement('div'); h.className = 'px-3 pb-1 pt-2 text-xs font-medium uppercase tracking-wider text-zinc-500'; h.textContent = 'Play on'; box.appendChild(h);
     for (const d of devices) {
@@ -445,7 +459,7 @@
       $('span span', b).textContent = d.name + (d.id === devId ? ' (this device)' : '');
       b.disabled = !!d.unavailable;
       $('span span + span', b).textContent = d.unavailable ? 'Unavailable' : active ? (st.playing ? 'Playing' : 'Active') : d.shared ? (d.type === 'speaker' ? `${d.host} is listening · ask` : 'Shared TV') : 'Available';
-      b.onclick = () => { cmd('transfer', { device: d.id, play: !!(st && st.playing) }); box.classList.add('hidden'); };
+      b.onclick = () => { cmd('transfer', { device: d.id, play: !!(st && st.playing) }); closeDevices(); };
       box.appendChild(b);
     }
   }
@@ -483,6 +497,18 @@
   }
 
 
+  // ---------- for the desktop app ----------
+  // The desktop app (desktop/) draws its visualizer from the sound of these elements. It only reads.
+  window.BeeSonic = Object.freeze({
+    /** Both audio elements: they take turns at each crossfade. */
+    get audio() { return [audio, spare]; },
+    /** This device is the one playing, and its song. */
+    get here() { return !!st && st.active === devId && !!st.track; },
+    get playing() { return !!st && st.playing; },
+    get song() { const t = st && st.track; return t ? { id: t.id, title: t.title, artist: t.artist, album: t.album, seconds: t.dur || 0 } : null; },
+    get position() { return shownPos(); },
+  });
+
   // ---------- maximised player ----------
   const fp = $('#fullplayer');
   const fullOpen = () => fp && !fp.classList.contains('hidden');
@@ -494,7 +520,7 @@
     if (open) { renderFull(); htmx.trigger(document.body, 'queue-refresh'); $('#fp-close').focus({ preventScroll: true }); }
   }
   function setQ(on) { fp.dataset.q = on ? '1' : '0'; $('#fp-queue-toggle').setAttribute('aria-pressed', on); if (on) scrollQueue(); }
-  function scrollQueue() { const box = $('#fp-queue-body'), cur = $('li[data-qidx].bg-violet-500\\/10', box); if (cur) box.scrollTop = Math.max(0, cur.offsetTop - box.offsetTop - 8); fp.scrollTop = 0; }
+  function scrollQueue() { const box = $('#fp-queue-body'), cur = $('li[data-current]', box); if (cur) { cur.style.position = 'static'; const down = cur.getBoundingClientRect().top - box.getBoundingClientRect().top; cur.style.position = ''; box.scrollTop += down - 8; } fp.scrollTop = 0; }
   document.body.addEventListener('htmx:afterSwap', (e) => { if (e.target && e.target.id === 'fp-queue-body') scrollQueue(); });
   // two stacked blurred backgrounds that cross-fade, so a track change never flashes
   let bgFlip = false;
@@ -581,27 +607,42 @@
     el.addEventListener('input', () => { dragging = true; setFill(el); const d = dur(); $('#pl-cur').textContent = fmt(el.value / 1000 * d); });
     el.addEventListener('change', () => { dragging = false; const d = dur(); if (d) seekTo(Math.round(el.value / 1000 * d)); });
   }
-  let volTimer = 0;
-  $('#pl-vol').addEventListener('input', (e) => {
-    setFill(e.target); const v = +e.target.value; if (st && st.active === devId && !fadeTimer) audio.volume = v / 100;
-    clearTimeout(volTimer); volTimer = setTimeout(() => cmd('volume', { vol: v }), 80);
-  });
+  // The volume sliders follow the session, whoever changes it, except while this one is being moved here: the answers
+  // to its own earlier steps would pull it back. (Having the focus is not enough: it stays after a click.)
+  for (const el of volumes()) {
+    el.addEventListener('pointerdown', () => { volDown = true; });
+    el.addEventListener('input', () => {
+      const v = +el.value; if (st && st.active === devId && !fadeTimer) audio.volume = v / 100;
+      for (const other of volumes()) { other.value = v; setFill(other); }
+      volHold = Date.now() + VOL_HOLD_MS;
+      clearTimeout(volTimer); volTimer = setTimeout(() => cmd('volume', { vol: v }), 80);
+      clearTimeout(volSettle); volSettle = setTimeout(renderVolume, VOL_HOLD_MS + 20);
+    });
+  }
+  for (const end of ['pointerup', 'pointercancel']) window.addEventListener(end, () => { if (volDown) { volDown = false; renderVolume(); } });
   let lastVol = 60;
-  $('#pl-mute').onclick = () => { const v = st ? st.volume : 80; if (v > 0) { lastVol = v; cmd('volume', { vol: 0 }); } else cmd('volume', { vol: lastVol }); };
+  $('#fp-mute').onclick = $('#pl-mute').onclick = () => { const v = st ? st.volume : 80; if (v > 0) { lastVol = v; cmd('volume', { vol: 0 }); } else cmd('volume', { vol: lastVol }); };
   const devBtn = $('#pl-devices-btn');
-  const toggleDevices = () => { const box = $('#pl-devices'); box.classList.toggle('hidden'); devBtn.setAttribute('aria-expanded', !box.classList.contains('hidden')); };
-  devBtn.onclick = (e) => { e.stopPropagation(); toggleDevices(); };
+  const openDevices = () => $$('[data-devices]').filter((box) => !box.classList.contains('hidden'));
+  function closeDevices() {
+    for (const box of openDevices()) box.classList.add('hidden');
+    for (const b of [devBtn, $('#fp-devices-btn')]) b.setAttribute('aria-expanded', 'false');
+  }
+  for (const [b, box] of [[devBtn, $('#pl-devices')], [$('#fp-devices-btn'), $('#fp-devices')]]) b.onclick = (e) => {
+    e.stopPropagation(); const open = box.classList.contains('hidden'); closeDevices();
+    if (open) { fillDevices(box); box.classList.remove('hidden'); b.setAttribute('aria-expanded', 'true'); }
+  };
   $('#pl-devices-btn-m').onclick = (e) => { e.stopPropagation(); const box = $('#pl-devices'); box.classList.toggle('hidden'); box.classList.add('!fixed', 'bottom-36', 'right-3'); };
   $('#pl-queue-btn').onclick = () => toggleQueue();
   $('#pl-queue-btn-m').onclick = () => toggleQueue();
-  document.addEventListener('click', (e) => { const box = $('#pl-devices'); if (box && !box.classList.contains('hidden') && !box.contains(e.target)) box.classList.add('hidden'); });
+  document.addEventListener('click', (e) => { if (openDevices().some((box) => !box.contains(e.target))) closeDevices(); });
 
   document.addEventListener('keydown', (e) => {
     if (e.target.closest('input, textarea, select, [contenteditable]') || e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.code === 'Space') { e.preventDefault(); cmd('toggle'); }
     else if (e.shiftKey && e.key === 'ArrowRight') cmd('next');
     else if (e.shiftKey && e.key === 'ArrowLeft') cmd('prev');
-    else if (e.key === 'Escape') { if (fullOpen()) { toggleFull(false); return; } toggleQueue(false); $('#pl-devices').classList.add('hidden'); }
+    else if (e.key === 'Escape') { if (openDevices().length) { closeDevices(); return; } if (fullOpen()) { toggleFull(false); return; } toggleQueue(false); }
   });
 
   // ---------- delegated actions from server-rendered markup ----------

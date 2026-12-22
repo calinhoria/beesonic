@@ -119,20 +119,20 @@
 
 {{define "queue"}}{{if not .Rows}}<div class="grid h-full place-items-center px-6 py-16 text-center text-sm text-zinc-500"><div>{{icon "queue" "mx-auto mb-3 size-8 text-zinc-700"}}The queue is empty.<br>Play an album or add songs to start.</div></div>
 {{else}}<ol class="flex flex-col gap-0.5" data-queue>
-{{range .Rows}}<li data-qidx="{{.Idx}}" data-song-id="{{.Song.ID}}" data-rowplay class="qrow group flex cursor-pointer items-center gap-3 rounded-lg px-2 py-1.5 transition-colors hover:bg-white/5 {{if .Current}}sticky top-0 z-10 bg-zinc-900 shadow-[inset_0_0_0_100px_rgb(139_92_246/0.12),0_6px_12px_-6px_rgb(0_0_0/0.6)]{{end}}">
+{{range .Rows}}<li data-qidx="{{.Idx}}" data-song-id="{{.Song.ID}}"{{if .Current}} data-current{{end}} data-rowplay class="qrow qline group flex cursor-pointer items-center gap-3 rounded-lg px-2 py-1.5 transition-colors hover:bg-white/5 {{if .Current}}sticky top-0 z-10 bg-zinc-900 shadow-[inset_0_0_0_100px_rgb(139_92_246/0.12),0_6px_12px_-6px_rgb(0_0_0/0.6)]{{end}}">
   <button data-action="queue-play" data-idx="{{.Idx}}" class="relative size-10 shrink-0 overflow-hidden rounded-md" aria-label="Play {{.Song.Title}}">{{template "cover" (dict "Kind" "tr" "ID" .Song.ID "Size" 64 "Class" "size-10")}}{{if .Current}}<span class="eqbars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>{{end}}</button>
   <div class="min-w-0 flex-1">
     <div class="truncate text-sm font-medium {{if .Current}}text-violet-300{{else}}text-zinc-100{{end}}">{{.Song.Title}}</div>
     <div class="truncate text-xs text-zinc-400">{{.Song.Artist}}</div>
   </div>
-  <span class="text-xs tabular-nums text-zinc-500">{{dur .Song.Duration}}</span>
-  <span class="flex shrink-0 items-center opacity-0 transition group-hover:opacity-100 pointer-coarse:opacity-100">
+  <span class="qlen shrink-0 text-right text-xs tabular-nums text-zinc-500">{{dur .Song.Duration}}</span>
+  <span class="qacts flex shrink-0 items-center">
     {{if not .Current}}<button type="button" data-action="queue-next" data-idx="{{.Idx}}" class="qbtn" aria-label="Play {{.Song.Title}} next" title="Play next">{{icon "next" "size-4"}}</button>{{end}}
     <button type="button" data-action="queue-remove" data-idx="{{.Idx}}" class="qbtn" aria-label="Remove {{.Song.Title}} from the queue" title="Remove from queue">{{icon "x" "size-4"}}</button>
     <button type="button" data-action="song-menu" data-id="{{.Song.ID}}" data-album="{{.Song.AlbumID}}" data-artist="{{.Song.ArtistID}}" data-starred="{{if gt .Song.Starred 0}}1{{end}}" class="qbtn" aria-label="More for {{.Song.Title}}" title="More">{{icon "more" "size-4"}}</button>
   </span>
   <button type="button" data-qdrag class="grid size-8 shrink-0 cursor-grab touch-none place-items-center rounded text-zinc-500 hover:bg-white/10 hover:text-zinc-200 active:cursor-grabbing" aria-label="Drag to reorder {{.Song.Title}}" title="Drag to reorder">{{icon "grip" "size-4"}}</button>
-</li>{{if .Current}}<li class="px-2 pb-1 pt-3 text-xs font-semibold uppercase tracking-wider text-zinc-400" aria-hidden="true">Up next</li>{{end}}{{end}}</ol>{{end}}{{end}}
+</li>{{if .Current}}<li class="px-2 pb-1 pt-3 text-xs font-semibold uppercase tracking-wider text-zinc-400">Up next{{if $.Next}}<span class="ml-2 font-normal normal-case tracking-normal tabular-nums text-zinc-500">{{$.Next}} song{{if ne $.Next 1}}s{{end}} · {{long $.Left}}</span>{{end}}</li>{{end}}{{end}}</ol>{{end}}{{end}}
 
 {{define "scanwidget"}}<div data-scan class="text-xs" aria-live="polite">
   <div class="flex items-center justify-between gap-2">

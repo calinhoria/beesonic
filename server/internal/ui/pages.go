@@ -490,12 +490,17 @@ func (s *Server) queue(w http.ResponseWriter, r *http.Request, u *store.User) {
 		Current bool
 	}
 	rows := make([]row, 0, len(st.Queue))
+	next, left := 0, 0 // the songs after the current one, and their length
 	for i, id := range st.Queue {
 		if sg, ok := by[id]; ok {
 			rows = append(rows, row{i, sg, i == st.Index})
+			if i > st.Index {
+				next++
+				left += int(sg.Duration)
+			}
 		}
 	}
-	s.frag(w, "queue", map[string]any{"Rows": rows, "Index": st.Index})
+	s.frag(w, "queue", map[string]any{"Rows": rows, "Index": st.Index, "Next": next, "Left": left})
 }
 
 // ---- settings & admin ----

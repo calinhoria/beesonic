@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Web: the full player has a device picker, a mute button and a volume slider, and the volume sliders follow changes made on other devices. Its queue fits more of each title and shows how much is left, and a long title no longer pushes the player off a narrow screen.
 - Settings → Devices on the web and phone: show or hide each device in your device list. BeeSonic TVs and LinkPlay speakers have a gear that opens their settings (a TV's page on the home network).
 - Phone: Settings is split into sections, each on its own page.
 - TV: the settings page saves as you change it, and is served while the app runs in the background.

@@ -86,12 +86,25 @@ body:not(.is-playing) .is-playing .eqmark { display: none; }
   #fullplayer[data-q="1"] .fp-queue { display: flex; }
   #fullplayer[data-q="1"] .fp-now { display: none; }
 }
+/* large windows: the picture and the queue both grow */
+@media (min-width: 1440px) { #fullplayer > .max-w-6xl { max-width: min(92vw, 100rem); } }
 #fullplayer .range { --track: rgb(255 255 255 / .25); background: linear-gradient(to right, #fff var(--p, 0%), var(--track) var(--p, 0%)); height: .3rem; }
 #fullplayer .range::-webkit-slider-thumb { opacity: 1; width: .8rem; height: .8rem; }
 #fullplayer .range::-moz-range-thumb { opacity: 1; width: .8rem; height: .8rem; }
 #fullplayer .ctl.on { color: var(--color-violet-400); }
 #fp-heart.on { color: var(--color-violet-400); }
 #fp-heart.on svg { fill: currentColor; }
+
+/* a row of the queue: with a mouse, its buttons take the length's place only while they are wanted, so titles have room */
+.qlen { min-width: 2.5rem; }
+@media (hover: hover) and (pointer: fine) {
+  .qline { padding-block: .25rem; }
+  .qacts { width: 0; margin-left: -.75rem; overflow: hidden; opacity: 0; }
+  .qline:hover .qacts, .qline:has(:focus-visible) .qacts { width: auto; margin-left: 0; overflow: visible; opacity: 1; }
+  .qline:hover .qlen, .qline:has(:focus-visible) .qlen { display: none; }
+  .qline [data-qdrag] { width: 1.25rem; opacity: .35; }
+  .qline:hover [data-qdrag], .qline [data-qdrag]:focus-visible { opacity: 1; }
+}
 
 /* animated "now playing" bars over the current queue thumbnail */
 .eqbars { position: absolute; inset: 0; display: flex; align-items: flex-end; justify-content: center; gap: 2px; padding: .55rem .6rem; background: rgb(0 0 0 / .55); }
