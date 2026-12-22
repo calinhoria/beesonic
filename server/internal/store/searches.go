@@ -61,7 +61,7 @@ func (s *Store) AddSearch(uid int64, q string) error {
 		return err
 	}
 	if _, err := tx.Exec(`DELETE FROM search_history WHERE user_id=? AND q NOT IN
-		(SELECT q FROM search_history WHERE user_id=? ORDER BY ts DESC LIMIT ?)`, uid, uid, MaxSearches); err != nil {
+		(SELECT q FROM search_history WHERE user_id=? ORDER BY ts DESC, rowid DESC LIMIT ?)`, uid, uid, MaxSearches); err != nil {
 		return err
 	}
 	return tx.Commit()

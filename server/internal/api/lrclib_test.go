@@ -49,6 +49,7 @@ func TestOnlineLyrics(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	defer st.DB.Close()
 	s := &Server{St: st, OnlineLyrics: true}
 	dir := t.TempDir()
 	song := &store.Song{Title: "Song", Artist: "Ana", Album: "Album", Duration: 200, Path: filepath.Join(dir, "song.mp3")}
