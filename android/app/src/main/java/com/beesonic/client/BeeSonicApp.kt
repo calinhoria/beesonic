@@ -3,6 +3,7 @@ package com.beesonic.client
 import android.app.Application
 import android.content.ComponentName
 import android.widget.Toast
+import androidx.car.app.connection.CarConnection
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.beesonic.client.connect.ConnectClient
@@ -50,6 +51,16 @@ class BeeSonicApp : Application() {
         watchOffline()
         if (prefs.loggedIn) { connect.start(); bindService() }
         watchCatalog()
+        watchCar()
+    }
+
+    /** Android Auto starts the playback service, and with it the app, so this also works when the app was not running. */
+    private fun watchCar() {
+        var inCar = false
+        CarConnection(this).type.observeForever { type ->
+            val now = type == CarConnection.CONNECTION_TYPE_PROJECTION
+            if (now != inCar) { inCar = now; connect.setInCar(now) }
+        }
     }
 
     /** A bound controller keeps the playback service (and its notification) alive in the background. */

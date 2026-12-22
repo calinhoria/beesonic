@@ -327,7 +327,39 @@ class ConnectClient(private val prefs: Prefs, private val api: Api) {
             _offline.value = false
         }
         _state.value = state
+        stateFrom = ws
         rememberQueue(state.queue, state.index)
+        takeForCar(state)
+    }
+
+    /** The connection the state came from: after a reconnect the old state is still shown until the new one is here. */
+    private var stateFrom: WebSocket? = null
+    /** The phone is in a car and playback has yet to move to it. */
+    @Volatile private var carWaiting = false
+
+    /**
+     * Android Auto started or ended. In the car the phone is the speaker, so what another device plays moves here, once:
+     * a device picked during the drive is left alone.
+     */
+    @Synchronized
+    fun setInCar(on: Boolean) {
+        carWaiting = on
+        val s = _state.value
+        if (on && s != null && _connected.value && !_offline.value && stateFrom === ws) takeForCar(s)
+    }
+
+    /**
+     * Asked again with every state until the server says this phone is the player: the phone often leaves the home
+     * Wi-Fi as it connects to the car, and what was sent just then is lost.
+     */
+    private fun takeForCar(s: PState) {
+        if (!carWaiting) return
+        when {
+            // Somebody else's TV: back to this phone's own session, whose state comes next.
+            _joined.value != null -> leaveSession()
+            s.active.isEmpty() || isActiveHere(s) -> carWaiting = false
+            else -> transfer(prefs.deviceId, null)
+        }
     }
 
     private fun rememberQueue(queue: List<Long>, index: Int) {
@@ -473,9 +505,11 @@ class ConnectClient(private val prefs: Prefs, private val api: Api) {
     fun clearQueue() = if (limitedSession) notAllowed() else cmd("clear")
     fun addToQueue(ids: List<Long>, next: Boolean) =
         if (limitedSession && ids.size != 1) notAllowed() else cmd("add_queue") { put("ids", JSONArray(ids)); put("next", next) }
-    fun transfer(deviceId: String, play: Boolean) {
+    /** [play] null: goes on playing, or stays paused, as it is on the server. */
+    fun transfer(deviceId: String, play: Boolean?) {
         preferRemote = deviceId != prefs.deviceId
-        cmd("transfer") { put("device", deviceId); put("play", play) }
+        if (preferRemote) carWaiting = false
+        cmd("transfer") { put("device", deviceId); if (play != null) put("play", play) }
     }
 
     /** Replace the queue (windowed like the web client) and start playing — here unless a remote device was chosen. */

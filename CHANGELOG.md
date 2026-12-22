@@ -11,6 +11,7 @@
 - A desktop app for Macs with Apple silicon, an early version: the web player in a window, with the visualizer (BelViz themes, MilkDrop on projectM) in the cover's place or filling the window. See `docs/desktop-app.md`.
 - Web: the full player has a device picker, a mute button and a volume slider, and the volume sliders follow changes made on other devices. Its queue fits more of each title and shows how much is left, and a long title no longer pushes the player off a narrow screen.
 - Settings → Devices on the web and phone: show or hide each device in your device list. BeeSonic TVs and LinkPlay speakers have a gear that opens their settings (a TV's page on the home network).
+- Phone: when Android Auto connects while the phone controls a TV, a speaker or the web player, playback moves to the phone. Paused music stays paused, and a device picked during the drive is kept.
 - Phone: Settings is split into sections, each on its own page.
 - TV: the settings page saves as you change it, and is served while the app runs in the background.
 - TV: a song played on the TV from another device brings the app to the screen (Android 10 and later need "display over other apps" allowed).
