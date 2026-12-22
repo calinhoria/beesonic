@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-viz-place"
+description = "Enables the viz_place command without any pre-configured scope."
+commands.allow = ["viz_place"]
+
+[[permission]]
+identifier = "deny-viz-place"
+description = "Denies the viz_place command without any pre-configured scope."
+commands.deny = ["viz_place"]

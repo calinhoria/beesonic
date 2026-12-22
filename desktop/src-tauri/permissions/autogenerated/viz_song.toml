@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-viz-song"
+description = "Enables the viz_song command without any pre-configured scope."
+commands.allow = ["viz_song"]
+
+[[permission]]
+identifier = "deny-viz-song"
+description = "Denies the viz_song command without any pre-configured scope."
+commands.deny = ["viz_song"]

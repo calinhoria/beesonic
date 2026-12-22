@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8"><title>BeeSonic</title>
+<style>
+  body { margin: 0; height: 100vh; display: grid; place-items: center; background: #09090b; color: #f4f4f5; font: 16px system-ui, sans-serif }
+  form { display: grid; gap: 12px; width: min(90vw, 24rem) } label { color: #a1a1aa; font-size: 14px }
+  input, button { font: inherit; padding: 10px 14px; border-radius: 8px; border: 1px solid #3f3f46; background: #18181b; color: inherit }
+  button { background: #7c3aed; border-color: #7c3aed; font-weight: 600 } p { color: #fca5a5; min-height: 1.4em; margin: 0; font-size: 14px }
+</style>
+<form>
+  <h1 style="margin:0">BeeSonic</h1>
+  <label for="url">Your server's address</label>
+  <input id="url" placeholder="http://192.168.1.10:4533" autofocus required>
+  <button>Connect</button><p role="alert"></p>
+</form>
+<script src="start.js"></script>

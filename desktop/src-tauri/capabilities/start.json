@@ -1,0 +1,6 @@
+{
+  "identifier": "start",
+  "description": "The app's own page, which asks for the server. The server's page gets its rights in main.rs.",
+  "windows": ["main"],
+  "permissions": ["allow-open-server"]
+}

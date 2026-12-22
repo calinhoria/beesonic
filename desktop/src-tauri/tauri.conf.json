@@ -1,0 +1,9 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "BeeSonic",
+  "version": "0.1.0",
+  "identifier": "ro.beesonic.desktop",
+  "build": { "frontendDist": "../ui" },
+  "app": { "windows": [], "security": { "csp": "default-src 'self'; style-src 'unsafe-inline'; connect-src ipc: http://ipc.localhost" } },
+  "bundle": { "active": true, "targets": ["app"], "icon": ["icons/icon.png"] }
+}
