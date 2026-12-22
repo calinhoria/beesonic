@@ -13,7 +13,7 @@
   const PACKS = { themes: 'BelViz themes', milkdrop: 'MilkDrop classic', 'milkdrop-full': 'MilkDrop full' };
 
   // ---------- what is kept in this browser ----------
-  const kept = { on: false, pack: 'themes', name: 'boombox-neon', change: 'never', quality: 'high', limit: false, fps: false, text: false };
+  const kept = { on: false, pack: 'themes', name: 'boombox-neon', change: 'never', quality: 'high', limit: false, fps: false, text: false, city: '', last: {} };
   try { Object.assign(kept, JSON.parse(localStorage.viz || '{}')); } catch { /* none, or off */ }
   if (!HEIGHTS[kept.quality]) kept.quality = 'high';
   const keep = (x) => { Object.assign(kept, x); try { localStorage.viz = JSON.stringify(kept); } catch { /* full or off */ } drawSettings(); };
@@ -143,12 +143,23 @@
     const clear = steps.every((x) => steps.every((y) => { const el = document.elementFromPoint(r.left + r.width * x, r.top + r.height * y); return el && box.contains(el); }));
     return clear ? r : null;
   }
-  /** The song over a MilkDrop preset; the themes have places of their own for it. */
+  /** The temperature outside, asked by the server; again every half hour, sooner while it cannot be had. */
+  const outside = { city: null, celsius: null, next: 0 };
+  function temperature() {
+    if (outside.city !== kept.city) Object.assign(outside, { city: kept.city, celsius: null, next: 0 });
+    if (performance.now() >= outside.next) {
+      const { city } = outside; outside.next = performance.now() + 60000;
+      files('weather?city=' + encodeURIComponent(city), 'json').then(({ celsius }) => { if (city === outside.city) Object.assign(outside, { celsius, next: performance.now() + 1800000 }); }, () => {});
+    }
+    return outside.celsius === null ? '' : `${outside.celsius}°C  ·  `;
+  }
+  const clock = () => { const d = new Date(); return temperature() + [d.getHours(), d.getMinutes()].map((n) => String(n).padStart(2, '0')).join(':'); };
+  /** The song, the time and the temperature over a MilkDrop preset; the themes have places of their own for the song. */
   let captioned = '';
   function caption(t) {
-    const lines = t && on && !failure && kept.text && kept.pack !== 'themes' ? [t.title || '', t.artist || ''] : ['', ''], key = lines.join('\n'); if (key === captioned) return;
+    const lines = t && on && !failure && kept.text && kept.pack !== 'themes' ? [t.title || '', t.artist || '', clock()] : ['', '', ''], key = lines.join('\n'); if (key === captioned) return;
     captioned = key; native?.caption?.(...lines);
-    ['title', 'artist'].forEach((k, i) => { const el = $('#viz-' + k); if (el) { el.textContent = lines[i]; el.hidden = !lines[i]; } });
+    ['title', 'artist', 'clock'].forEach((k, i) => { const el = $('#viz-' + k); if (el) { el.textContent = lines[i]; el.hidden = !lines[i]; } });
   }
   const counter = { frames: 0, work: 0, since: 0 };
   function frame() {
@@ -202,11 +213,16 @@
     }
     drawButtons();
   }
-  async function show(pack, name) {
-    changed = performance.now(); keep({ pack, name }); if (!ready) return;
+  async function show(pack, name, before = '') {
+    changed = performance.now(); keep({ pack, name, last: { ...kept.last, [pack]: name } }); if (!ready) return;
     await ready; if (await engine.show(pack, name) === false) return;
     if (failure) { failure = ''; drawSettings(); }
-    if (on) say((await list(pack)).find((p) => p.id === name)?.title || name);
+    if (on) say(before + ((await list(pack)).find((p) => p.id === name)?.title || name));
+  }
+  /** A pack, at the preset it was left at. */
+  async function showPack(pack) {
+    const all = await list(pack), name = (all.find((p) => p.id === kept.last[pack]) || all[0])?.id;
+    if (name) await show(pack, name, PACKS[pack] + '  ·  ');
   }
   let saying = 0;
   /** A few words on the picture, or on the cover when there is none, for a moment. */
@@ -228,19 +244,20 @@
   function setFill(want) { fill = want; say(fill ? 'Fills the window' : 'Back in the player'); }
   async function menu(id) {
     if (id === 'viz:fps') { keep({ fps: !kept.fps }); if (ready) engine.options(); say(kept.fps ? 'Frame rate shown' : 'Frame rate hidden'); return; }
-    if (id === 'viz:text') { keep({ text: !kept.text }); say(`Song over MilkDrop presets: ${kept.text ? 'on' : 'off'}`); return; }
+    if (id === 'viz:text') { keep({ text: !kept.text }); say(`Song, time and temperature over MilkDrop: ${kept.text ? 'on' : 'off'}`); return; }
     if (id === 'viz:toggle') { turn(!on); if (on) openPlayer(); say(on ? 'Visualizer on' : 'Visualizer off'); return; }
     if (id !== 'viz:random' || !on) { openPlayer(); turn(true); }
     if (id === 'viz:fill') { setFill(!fill); return; }
     try {
-      if (id.startsWith('preset:')) { const cut = id.indexOf('/'); await show(id.slice(7, cut), id.slice(cut + 1)); } else await step({ 'viz:next': 1, 'viz:back': -1 }[id] || 0);
+      if (id.startsWith('preset:')) { const cut = id.indexOf('/'); await show(id.slice(7, cut), id.slice(cut + 1)); } else if (id === 'viz:pack') await showPack(engine.packs[(engine.packs.indexOf(kept.pack) + 1) % engine.packs.length]);
+      else await step({ 'viz:next': 1, 'viz:back': -1 }[id] || 0);
     } catch (e) { report(e); }
   }
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && fill && !document.querySelector('dialog[open]')) { setFill(false); e.preventDefault(); e.stopImmediatePropagation(); } }, true);
 
   // Only in the full player, and not while somebody types or a menu is open.
-  const KEYS = { ArrowDown: 'next', p: 'next', ArrowUp: 'back', P: 'back', r: 'random', f: 'fill', v: 'toggle', s: 'search', i: 'fps', t: 'text', '?': 'help' };
-  const HELP = [['V', 'Show or hide the visualizer'], ['P  ↓', 'Next preset'], ['⇧P  ↑', 'Previous preset'], ['R', 'Random preset'], ['S', 'Search presets'], ['F', 'Fill the window, Esc to leave'], ['T', 'Song title and artist over MilkDrop'], ['I', 'Show or hide the frame rate'],
+  const KEYS = { ArrowDown: 'next', ArrowUp: 'back', p: 'pack', r: 'random', f: 'fill', v: 'toggle', s: 'search', i: 'fps', t: 'text', '?': 'help' };
+  const HELP = [['V', 'Show or hide the visualizer'], ['P', 'Next pack of presets'], ['↑  ↓', 'Previous or next preset'], ['R', 'Random preset'], ['S', 'Search presets'], ['F', 'Fill the window, Esc to leave'], ['T', 'Song, time and temperature over MilkDrop'], ['I', 'Show or hide the frame rate'],
     ['←  →', 'Previous or next song'], ['Space', 'Play or pause'], ['?', 'These shortcuts']];
   addEventListener('keydown', (e) => {
     const what = KEYS[e.key.length === 1 ? (e.shiftKey ? e.key.toUpperCase() : e.key.toLowerCase()) : e.key]; if (!what || !$('#viz-buttons') || !player() || player().classList.contains('hidden')) return;
@@ -331,7 +348,7 @@
 
   const ICONS = {
     toggle: ['Visualizer (V)', '<path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"/>'],
-    random: ['Another preset (R; P or ↓ for the next, S to search)', '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16v5M16.5 18.5h5"/>'],
+    random: ['Another preset (R; ↓ for the next, P for another pack, S to search)', '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16v5M16.5 18.5h5"/>'],
     fill: ['Fill the window (F, Esc to leave; ? for all keys)', '<path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/>'],
   };
   /** Next to the device picker, below the picture. */
@@ -347,7 +364,8 @@
     const label = document.createElement('div'); label.id = 'viz-fps'; label.hidden = true;
     const name = document.createElement('div'); name.id = 'viz-name'; name.setAttribute('role', 'status');
     const lines = document.createElement('div'), title = document.createElement('div'), artist = document.createElement('div');
-    lines.id = 'viz-lines'; title.id = 'viz-title'; artist.id = 'viz-artist'; title.hidden = artist.hidden = true; lines.append(name, title, artist); $('#fp-art').append(label, lines);
+    lines.id = 'viz-lines'; title.id = 'viz-title'; artist.id = 'viz-artist'; title.hidden = artist.hidden = true; lines.append(name, title, artist);
+    const time = document.createElement('div'); time.id = 'viz-clock'; time.hidden = true; $('#fp-art').append(label, lines, time);
     $('#fp-art').addEventListener('dblclick', () => { if (on) setFill(!fill); });
     // A page may only start sound after a click or a key, so a visualizer that was on comes back with the first one.
     if (kept.on) for (const e of ['click', 'keydown']) addEventListener(e, () => { if (kept.on) turn(true); }, { once: true });
@@ -370,13 +388,15 @@
     const all = await list(kept.pack).catch(() => []);
     if (preset.dataset.pack !== kept.pack) { preset.replaceChildren(...all.map((p) => new Option(p.title, p.id))); preset.dataset.pack = kept.pack; }
     preset.value = kept.name;
+    if (document.activeElement !== $('[data-vz=city]', card)) $('[data-vz=city]', card).value = kept.city;
     for (const k of ['quality', 'change']) $(`[data-vz=${k}]`, card).value = kept[k];
     for (const k of ['on', 'limit', 'fps', 'text']) $(`[data-vz=${k}]`, card).checked = kept[k];
   }
   document.addEventListener('change', async (e) => {
     const k = e.target.dataset?.vz, v = e.target.type === 'checkbox' ? e.target.checked : e.target.value; if (!k) return;
     if (k === 'on') turn(v);
-    else if (k === 'pack') { const all = await list(v).catch(() => []); if (all.length) show(v, all[0].id).catch(report); }
+    else if (k === 'pack') showPack(v).catch(report);
+    else if (k === 'city') keep({ city: v.trim() });
     else if (k === 'name') show(kept.pack, v).catch(report);
     else { keep({ [k]: k === 'change' && +v ? +v : v }); if (ready) engine.options(); }
   });

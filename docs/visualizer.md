@@ -20,17 +20,20 @@ In the full player:
 | Key | |
 |---|---|
 | V | show or hide |
-| P or ↓ | next preset |
-| ⇧P or ↑ | previous preset |
+| P | next pack: BelViz themes, MilkDrop classic, MilkDrop full |
+| ↓ / ↑ | next, previous preset |
 | R | random preset |
 | S | search the presets of all packs |
-| T | show or hide the song's title and artist over MilkDrop presets |
+| T | show or hide the song, the time and the temperature over MilkDrop presets |
 | I | show or hide the frame rate |
 | ← / → | previous, next song |
 | ? | show these keys |
 | F | fill the window; Esc goes back |
 
 What a key did, such as the new preset's name or the song, shows on the picture for a moment.
+
+The temperature is from [Open-Meteo](https://open-meteo.com), for the city in Settings → Visualizer. Without a city the
+server asks [ipwho.is](https://ipwho.is) where its internet address is. Neither is asked while the text is hidden.
 
 ## Make the folder
 

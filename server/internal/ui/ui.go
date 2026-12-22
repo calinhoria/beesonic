@@ -33,15 +33,16 @@ import (
 const cookieName = "cb_session"
 
 type Server struct {
-	st     *store.Store
-	hub    *hub.Hub
-	scan   *scanner.Scanner
-	api    *api.Server
-	secret []byte
-	pages  map[string]*template.Template
-	frags  *template.Template
-	static map[string]*asset
-	viz    visualizer
+	st      *store.Store
+	hub     *hub.Hub
+	scan    *scanner.Scanner
+	api     *api.Server
+	secret  []byte
+	pages   map[string]*template.Template
+	frags   *template.Template
+	static  map[string]*asset
+	viz     visualizer
+	weather weather
 }
 
 type asset struct {
@@ -526,6 +527,7 @@ func (s *Server) ws(w http.ResponseWriter, r *http.Request) {
 func (s *Server) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /static/", s.serveStatic)
 	mux.HandleFunc("GET /visualizer/list", s.auth(s.visualizerList))
+	mux.HandleFunc("GET /visualizer/weather", s.auth(s.weatherNow))
 	mux.HandleFunc("GET /visualizer/{path...}", s.auth(s.visualizerFile))
 	mux.HandleFunc("/login", s.login)
 	mux.HandleFunc("POST /ui/logout", s.auth(s.logout))

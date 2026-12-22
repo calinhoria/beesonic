@@ -26,7 +26,7 @@
     options: (options) => invoke('viz_options', { options }).catch(lost),
     /** A few words on the picture, until told ''. */
     name: (text) => invoke('viz_name', { text }).catch(lost),
-    /** The song, kept on the picture; empty takes it away. */
-    caption: (title, artist) => invoke('viz_caption', { title, artist }).catch(lost),
+    /** The song, and the time and temperature, kept on the picture; empty takes them away. */
+    caption: (title, artist, clock = '') => invoke('viz_caption', { title, artist, clock }).catch(lost),
   });
 })();

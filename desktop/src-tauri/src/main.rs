@@ -152,12 +152,12 @@ fn viz_name(window: WebviewWindow, text: String) -> Result<(), String> {
         .run_on_main_thread(move || STAGE.with_borrow(|s| if let Some(s) = s { s.name(&text) }))
         .map_err(|e| e.to_string())
 }
-/// The song's title and artist, kept on the picture; empty takes them away.
+/// The song's title and artist, and the time and temperature, kept on the picture; empty takes them away.
 #[tauri::command]
-fn viz_caption(window: WebviewWindow, title: String, artist: String) -> Result<(), String> {
-    let [title, artist] = [title, artist].map(|t| t.chars().take(200).collect::<String>());
+fn viz_caption(window: WebviewWindow, title: String, artist: String, clock: String) -> Result<(), String> {
+    let [title, artist, clock] = [title, artist, clock].map(|t| t.chars().take(200).collect::<String>());
     window
-        .run_on_main_thread(move || STAGE.with_borrow(|s| if let Some(s) = s { s.caption(&title, &artist) }))
+        .run_on_main_thread(move || STAGE.with_borrow(|s| if let Some(s) = s { s.caption(&title, &artist, &clock) }))
         .map_err(|e| e.to_string())
 }
 /// Shows a preset by its file name, without the ending.

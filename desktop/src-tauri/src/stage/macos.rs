@@ -34,6 +34,8 @@ pub struct Stage {
     text: Retained<NSTextField>,
     /// At the picture's bottom left, from the bottom up: the artist, the title, and what was just done. Empty ones are not shown.
     lines: [Retained<NSTextField>; 3],
+    /// The time and temperature, at its top right.
+    clock: Retained<NSTextField>,
     size: Size,
     /// The picture's height at most, and whether the frame rate is shown.
     height: f64,
@@ -65,8 +67,8 @@ impl Stage {
             content.addSubview_positioned_relativeTo(&text, NSWindowOrderingMode::Above, None);
             text
         };
-        let (text, lines) = (label(12.), [label(15.), label(22.), label(14.)]);
-        Ok(Self { page, metal, layer, gl, text, lines, size: Size::default(), height: 1080., fps: false })
+        let (text, lines, clock) = (label(12.), [label(15.), label(22.), label(14.)], label(18.));
+        Ok(Self { page, metal, layer, gl, text, lines, clock, size: Size::default(), height: 1080., fps: false })
     }
     pub fn size(&self) -> Size {
         self.size.clone()
@@ -97,7 +99,10 @@ impl Stage {
     pub fn name(&self, text: &str) {
         self.write(&[(2, text)]);
     }
-    pub fn caption(&self, title: &str, artist: &str) {
+    pub fn caption(&self, title: &str, artist: &str, clock: &str) {
+        self.clock.setStringValue(&NSString::from_str(clock));
+        self.clock.sizeToFit();
+        self.clock.setHidden(clock.is_empty() || (self.metal.isHidden() && self.gl.isHidden()));
         self.write(&[(0, artist), (1, title)]);
     }
     fn write(&self, texts: &[(usize, &str)]) {
@@ -108,12 +113,15 @@ impl Stage {
         }
         self.corner();
     }
-    /// The labels' places: the frame rate at the picture's top left, the lines at its bottom left.
+    /// The labels' places: the frame rate at the picture's top left, the clock at its top right, the lines at its bottom left.
     fn corner(&self) {
         let (picture, text) = (self.metal.frame(), self.text.frame());
         let flipped = unsafe { self.metal.superview() }.is_some_and(|v| v.isFlipped());
         let y = if flipped { picture.origin.y + 8. } else { picture.origin.y + picture.size.height - text.size.height - 8. };
         self.text.setFrameOrigin(NSPoint::new(picture.origin.x + 8., y));
+        let clock = self.clock.frame().size;
+        let y = if flipped { picture.origin.y + 8. } else { picture.origin.y + picture.size.height - clock.height - 8. };
+        self.clock.setFrameOrigin(NSPoint::new(picture.origin.x + picture.size.width - clock.width - 12., y));
         let mut above = 12.;
         for line in self.lines.iter().filter(|l| !l.stringValue().is_empty()) {
             line.sizeToFit();
@@ -154,7 +162,7 @@ impl Stage {
         self.metal.setHidden(place.is_none() || milk);
         self.gl.setHidden(place.is_none() || !milk);
         self.text.setHidden(place.is_none() || !self.fps);
-        for line in &self.lines {
+        for line in self.lines.iter().chain([&self.clock]) {
             line.setHidden(place.is_none() || line.stringValue().is_empty());
         }
         CATransaction::commit();
