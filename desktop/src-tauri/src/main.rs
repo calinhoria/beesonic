@@ -62,7 +62,7 @@ fn go(window: &WebviewWindow, url: Url) -> Result<(), String> {
     // This server's pages, and nobody else's, may use the visualizer. Nothing else of the app is open to them.
     let origin = url.origin().ascii_serialization();
     let mut rights = CapabilityBuilder::new(format!("player-{origin}")).local(false).remote(format!("{origin}/*")).window("main");
-    for command in ["place", "sound", "song", "show", "list", "cover", "position", "options"] {
+    for command in ["place", "sound", "song", "show", "list", "cover", "position", "options", "name", "caption"] {
         rights = rights.permission(format!("allow-viz-{command}"));
     }
     if cfg!(feature = "probe") {
@@ -142,6 +142,22 @@ fn viz_options(window: WebviewWindow, app: State<App>, options: Settings) -> Res
     app.send(Message::Limit(options.limit));
     window
         .run_on_main_thread(move || STAGE.with_borrow_mut(|s| if let Some(s) = s { s.options(options.height, options.fps) }))
+        .map_err(|e| e.to_string())
+}
+/// What the picture is called, written on it; empty takes it away.
+#[tauri::command]
+fn viz_name(window: WebviewWindow, text: String) -> Result<(), String> {
+    let text: String = text.chars().take(200).collect();
+    window
+        .run_on_main_thread(move || STAGE.with_borrow(|s| if let Some(s) = s { s.name(&text) }))
+        .map_err(|e| e.to_string())
+}
+/// The song's title and artist, kept on the picture; empty takes them away.
+#[tauri::command]
+fn viz_caption(window: WebviewWindow, title: String, artist: String) -> Result<(), String> {
+    let [title, artist] = [title, artist].map(|t| t.chars().take(200).collect::<String>());
+    window
+        .run_on_main_thread(move || STAGE.with_borrow(|s| if let Some(s) = s { s.caption(&title, &artist) }))
         .map_err(|e| e.to_string())
 }
 /// Shows a preset by its file name, without the ending.
@@ -225,7 +241,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     // A build that is not packed reads the presets where the TV app keeps them.
     let packed = app.path().resource_dir()?.join("presets");
     let presets = if cfg!(debug_assertions) || !packed.is_dir() {
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tv/app/src/main/assets").canonicalize().context("the presets are missing")?
+        std::env::current_exe()?.ancestors().map(|f| f.join("tv/app/src/main/assets")).find(|f| f.is_dir()).context("the presets are missing")?
     } else {
         packed
     };
@@ -264,7 +280,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
 }
 fn main() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![open_server, viz_place, viz_sound, viz_song, viz_show, viz_list, viz_cover, viz_position, viz_options, viz_report])
+        .invoke_handler(tauri::generate_handler![open_server, viz_place, viz_sound, viz_song, viz_show, viz_list, viz_cover, viz_position, viz_options, viz_name, viz_caption, viz_report])
         .setup(setup)
         .run(tauri::generate_context!())
         .expect("BeeSonic did not start");

@@ -2,8 +2,11 @@
 
 ## Unreleased
 
-- Web: a visualizer in the full player, BelViz's themes drawn with WebGPU, over https and with the visualizer folder on the server (`docs/visualizer.md`). Settings has its preset, how often it changes, quality, a limit of 30 frames a second and the frame rate; the desktop app has the same, with MilkDrop too.
+- Web: a visualizer in the full player, with the visualizer folder on the server (`docs/visualizer.md`): BelViz's themes, over https in a browser with WebGPU, and the MilkDrop presets drawn by projectM, over http too. V shows it, P or ↓ and ↑ go through the presets, R picks one, S searches them in all packs, F fills the window, T shows the song over MilkDrop presets, I the frame rate and ? lists the keys. What a key did shows on the picture for a moment. Settings has its preset, how often it changes, quality, a limit of 30 frames a second and the frame rate; the desktop app has the same.
 - Web: Settings is grouped by subject. Devices and speakers are one list: a speaker can be shown, hidden for you, or (by an admin) hidden for everyone. The server address shown for other apps is the one the page was opened with.
+- Web: ← and → change the song in the full player.
+- Server: a scan that cannot read a folder or a file, because of a bad disk or a missing drive, no longer removes its songs, their likes or the imported playlists.
+- Server: writes less to the disk. Covers are cut only to the sizes asked for, and with `BEESONIC_YT_TMP` YouTube downloads are fetched and converted in a folder on another disk. A cover left empty when the power or the disk went is made again.
 - Web: a song without a cover shows a placeholder in the player.
 - A desktop app for Macs with Apple silicon, an early version: the web player in a window, with the visualizer (BelViz themes, MilkDrop on projectM) in the cover's place or filling the window. See `docs/desktop-app.md`.
 - Web: the full player has a device picker, a mute button and a volume slider, and the volume sliders follow changes made on other devices. Its queue fits more of each title and shows how much is left, and a long title no longer pushes the player off a narrow screen.

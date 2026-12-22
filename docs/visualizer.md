@@ -1,23 +1,46 @@
 # Visualizer in the browser
 
-The web player can show the BelViz themes in the cover's place. It needs:
+The web player can show the TV's visualizer in the cover's place: the BelViz themes, and the MilkDrop presets drawn by
+projectM. Not on iPhone or iPad, where it would stop the music when the screen turns off.
 
-- **https** (or localhost): browsers allow WebGPU nowhere else.
-- A browser with **WebGPU**, such as a recent Chrome, Edge or Safari. Not on iPhone or iPad, where it would stop the
-  music when the screen turns off.
-- The **visualizer folder** on the server, about 100 MB. It is not part of the program; without it everything else works.
+| | needs |
+|---|---|
+| MilkDrop classic (124) and full (277) | WebGL 2, which current browsers have; http is enough |
+| BelViz themes | **https** (or localhost) and **WebGPU**, such as a recent Chrome, Edge or Safari |
 
-Settings → Visualizer says which of these is missing. The [desktop app](desktop-app.md) needs none of them and also has
-the MilkDrop presets.
+Both need the **visualizer folder** on the server, about 110 MB. It is not part of the program; without it everything
+else works. Settings → Visualizer says what is missing. The [desktop app](desktop-app.md) needs none of this.
+
+A few files of the full pack have mistakes that projectM does not accept. Going through the presets skips them.
+
+## Keys
+
+In the full player:
+
+| Key | |
+|---|---|
+| V | show or hide |
+| P or ↓ | next preset |
+| ⇧P or ↑ | previous preset |
+| R | random preset |
+| S | search the presets of all packs |
+| T | show or hide the song's title and artist over MilkDrop presets |
+| I | show or hide the frame rate |
+| ← / → | previous, next song |
+| ? | show these keys |
+| F | fill the window; Esc goes back |
+
+What a key did, such as the new preset's name or the song, shows on the picture for a moment.
 
 ## Make the folder
 
-With [BelViz](https://github.com/calinhoria/belviz) beside this repository:
+With [BelViz](https://github.com/calinhoria/belviz) beside this repository, and Emscripten and CMake for projectM:
 
 ```sh
 ../belviz/web/build.sh
-scripts/visualizer.sh ../belviz/web/pkg visualizer
+server/web/projectm/build.sh projectm-web
+scripts/visualizer.sh ../belviz/web/pkg projectm-web visualizer
 ```
 
 Copy `visualizer` into the server's data folder (`BEESONIC_DATA`), or set `BEESONIC_VISUALIZER` to where it is. No
-restart is needed. The server reads it only when somebody turns the visualizer on, one theme at a time.
+restart is needed. The server reads it only when somebody turns the visualizer on, one preset at a time.

@@ -37,9 +37,9 @@
       await wait(1500); say({ buttons: [...document.querySelectorAll('[data-viz]')].map((b) => b.dataset.viz + (b.offsetWidth ? '' : ' hidden')), state: state() }); say('shot n1'); await wait(1200);
       $('#fp-close').click(); $('a[href$="/settings"]').click(); await wait(1500); await set('fps', true); await set('quality', 'low'); say({ packs: document.querySelectorAll('[data-vz=pack] option').length, themes: document.querySelectorAll('[data-vz=name] option').length }); say('shot n5'); await wait(1200);
       $('#pl-title').click(); await V.menu('preset:themes/cabin'); await wait(2500); say({ cabin: state() }); say('shot n2'); await wait(1200);
-      await V.menu('viz:next'); say({ next: V.state.name }); await V.menu('viz:back'); say({ back: V.state.name }); await V.menu('viz:random'); say({ random: V.state.name });
+      await V.menu('viz:next'); say({ next: V.state.name }); await V.menu('viz:back'); say({ back: V.state.name }); await V.menu('viz:random'); say({ random: V.state.name }); const key = async (k) => { document.body.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true })); await wait(400); return V.state.name; }; say({ keys: [await key('ArrowDown'), await key('ArrowUp'), await key('p'), await key('ArrowUp')] }); say('shot n7'); await wait(1200);
       const milk = await N.list('milkdrop'); say({ milk: milk.length });
-      await V.menu('preset:milkdrop/' + milk[3].id); await V.menu('viz:fill'); await wait(2500); say({ filled: state() }); say('shot n3'); await wait(1200);
+      await V.menu('preset:milkdrop/' + milk[3].id); if (!V.state.text) await key('t'); await wait(500); say('shot n9'); await wait(1200); await V.menu('viz:fill'); await wait(1000); say('shot n8'); await wait(2500); say({ filled: state() }); say('shot n3'); await wait(1200);
       await (async () => { const o = { height: 1080, limit: true, fps: true }; await N.options(o); })(); await wait(2500); say('shot n6'); await wait(1200);
       document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await wait(400); say({ escaped: N.state.placed, open: !$('#fullplayer').classList.contains('hidden') });
       V.turn(false); await wait(500); say('shot off'); await wait(500);

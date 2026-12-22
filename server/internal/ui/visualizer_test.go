@@ -31,7 +31,7 @@ func TestVisualizerFiles(t *testing.T) {
 	get := func(path string) (int, string) {
 		w := httptest.NewRecorder()
 		r := httptest.NewRequest("GET", "http://x/", nil)
-		r.URL.Path = path
+		r.URL.Path, r.URL.RawQuery, _ = strings.Cut(path, "?")
 		mux.ServeHTTP(w, r)
 		return w.Code, w.Body.String()
 	}
@@ -47,6 +47,19 @@ func TestVisualizerFiles(t *testing.T) {
 	_, body := get("/visualizer/list")
 	if want := `[{"id":"b","title":"A Bar","files":["b/back.png"]}]`; body != want {
 		t.Fatalf("list %s", body)
+	}
+	put("milkdrop/Eo.S. - it's 50% #2.milk", "[preset00]")
+	put("milkdrop/readme.txt", "no preset")
+	if _, body := get("/visualizer/list?pack=milkdrop"); body != `[{"id":"Eo.S. - it's 50% #2","title":"Eo.S. - it's 50% #2","files":[]}]` {
+		t.Fatalf("MilkDrop list %s", body)
+	}
+	if code, body := get("/visualizer/milkdrop/Eo.S. - it's 50% #2.milk"); code != 200 || body != "[preset00]" {
+		t.Fatalf("MilkDrop file: %d %q", code, body)
+	}
+	for _, pack := range []string{"milkdrop-full", "..", "milkdrop/../themes"} {
+		if code, _ := get("/visualizer/list?pack=" + pack); code != 404 {
+			t.Fatalf("pack %s: %d", pack, code)
+		}
 	}
 	if code, body := get("/visualizer/themes/b/back.png"); code != 200 || body != "picture" {
 		t.Fatalf("file: %d %q", code, body)

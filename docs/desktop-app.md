@@ -28,6 +28,8 @@ a limit of 30 frames a second, the frame rate and how often the preset changes.
 | ⇧⌘→ / ⇧⌘← | next / previous preset |
 | ⇧⌘R | random preset |
 
+In the full player the [web player's keys](visualizer.md#keys) work too, such as V, P, S, F and the arrows.
+
 ## Build
 
 Needs Rust, CMake, Xcode's command line tools and Node.

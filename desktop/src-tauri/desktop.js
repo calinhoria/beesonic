@@ -24,5 +24,9 @@
     position(seconds) { invoke('viz_position', { seconds }).catch(lost); },
     /** `height` of the picture at most, `limit` to 30 frames a second, `fps` shows them. */
     options: (options) => invoke('viz_options', { options }).catch(lost),
+    /** A few words on the picture, until told ''. */
+    name: (text) => invoke('viz_name', { text }).catch(lost),
+    /** The song, kept on the picture; empty takes it away. */
+    caption: (title, artist) => invoke('viz_caption', { title, artist }).catch(lost),
   });
 })();

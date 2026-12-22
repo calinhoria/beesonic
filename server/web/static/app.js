@@ -660,8 +660,8 @@
   document.addEventListener('keydown', (e) => {
     if (e.target.closest('input, textarea, select, [contenteditable]') || e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.code === 'Space') { e.preventDefault(); cmd('toggle'); }
-    else if (e.shiftKey && e.key === 'ArrowRight') cmd('next');
-    else if (e.shiftKey && e.key === 'ArrowLeft') cmd('prev');
+    // In the full player the arrows alone do it too.
+    else if ((e.shiftKey || (fullOpen() && !document.querySelector('dialog[open]'))) && /^Arrow(Right|Left)$/.test(e.key)) { e.preventDefault(); if (!e.repeat) cmd(e.key === 'ArrowRight' ? 'next' : 'prev'); }
     else if (e.key === 'Escape') { if (openDevices().length) { closeDevices(); return; } if (fullOpen()) { toggleFull(false); return; } toggleQueue(false); }
   });
 

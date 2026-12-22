@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"cmp"
 	"encoding/json"
 	"net/http"
 	"os"
@@ -14,12 +15,16 @@ import (
 	"beesonic/internal/store"
 )
 
-// The browser's visualizer (BelViz) is a folder beside the database, not part of the program: its pictures are a
+// The browser's visualizer (BelViz and projectM) is a folder beside the database, not part of the program: its pictures are a
 // hundred megabytes, and a server works without it. scripts/visualizer.sh makes the folder.
 type visualizer struct {
-	dir string
-	mu  sync.Mutex
-	at  time.Time // of the themes folder, when the list was made
+	dir  string
+	mu   sync.Mutex
+	made map[string]vizList // by pack
+}
+
+type vizList struct {
+	at  time.Time // of the pack's folder, when the list was made
 	raw []byte
 }
 
@@ -37,30 +42,41 @@ var (
 	vizFile = regexp.MustCompile(`(?i)"([^"\n]+\.(?:png|jpe?g|webp|bmp|ttf|otf))"`)
 )
 
-// list is every theme with the files it reads, as JSON; read again only when the folder changed.
-func (v *visualizer) list() ([]byte, error) {
-	themes := filepath.Join(v.dir, "themes")
-	fi, err := os.Stat(themes)
+// vizPacks are the folders with presets, and how their files end.
+var vizPacks = map[string]string{"themes": ".belviz", "milkdrop": ".milk", "milkdrop-full": ".milk"}
+
+// list is every preset of a pack, themes with the files they read, as JSON; read again only when the folder changed.
+func (v *visualizer) list(pack string) ([]byte, error) {
+	ending, ok := vizPacks[pack]
+	if !ok {
+		return nil, os.ErrNotExist
+	}
+	folder := filepath.Join(v.dir, pack)
+	fi, err := os.Stat(folder)
 	if err != nil {
 		return nil, err
 	}
 	v.mu.Lock()
 	defer v.mu.Unlock()
-	if v.raw != nil && fi.ModTime().Equal(v.at) {
-		return v.raw, nil
+	if l, ok := v.made[pack]; ok && fi.ModTime().Equal(l.at) {
+		return l.raw, nil
 	}
-	found, err := filepath.Glob(filepath.Join(themes, "*.belviz"))
+	found, err := filepath.Glob(filepath.Join(folder, "*"+ending))
 	if err != nil {
 		return nil, err
 	}
 	all := make([]vizPreset, 0, len(found))
 	for _, f := range found {
+		p := vizPreset{ID: strings.TrimSuffix(filepath.Base(f), ending), Files: []string{}}
+		p.Title = p.ID
+		if pack != "themes" { // called by its file's name, and needs nothing else
+			all = append(all, p)
+			continue
+		}
 		text, err := os.ReadFile(f)
 		if err != nil {
 			continue
 		}
-		p := vizPreset{ID: strings.TrimSuffix(filepath.Base(f), ".belviz"), Files: []string{}}
-		p.Title = p.ID
 		if m := vizName.FindSubmatch(text); m != nil {
 			p.Title = string(m[1])
 		}
@@ -74,13 +90,16 @@ func (v *visualizer) list() ([]byte, error) {
 	slices.SortFunc(all, func(a, b vizPreset) int { return strings.Compare(strings.ToLower(a.Title), strings.ToLower(b.Title)) })
 	raw, err := json.Marshal(all)
 	if err == nil {
-		v.raw, v.at = raw, fi.ModTime()
+		if v.made == nil {
+			v.made = map[string]vizList{}
+		}
+		v.made[pack] = vizList{fi.ModTime(), raw}
 	}
 	return raw, err
 }
 
 func (s *Server) visualizerList(w http.ResponseWriter, r *http.Request, _ *store.User) {
-	raw, err := s.viz.list()
+	raw, err := s.viz.list(cmp.Or(r.URL.Query().Get("pack"), "themes"))
 	if s.viz.dir == "" || err != nil {
 		http.NotFound(w, r)
 		return
@@ -107,7 +126,7 @@ func (s *Server) visualizerFile(w http.ResponseWriter, r *http.Request, _ *store
 		h.Set("Content-Type", "text/javascript; charset=utf-8")
 	case ".wasm":
 		h.Set("Content-Type", "application/wasm")
-	case ".belviz", ".ttf", ".otf":
+	case ".belviz", ".milk", ".ttf", ".otf":
 		h.Set("Content-Type", "application/octet-stream")
 	}
 	h.Set("X-Content-Type-Options", "nosniff")

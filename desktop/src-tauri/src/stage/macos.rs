@@ -32,6 +32,8 @@ pub struct Stage {
     gl: Retained<Picture>,
     /// The frame rate, in a corner of the picture.
     text: Retained<NSTextField>,
+    /// At the picture's bottom left, from the bottom up: the artist, the title, and what was just done. Empty ones are not shown.
+    lines: [Retained<NSTextField>; 3],
     size: Size,
     /// The picture's height at most, and whether the frame rate is shown.
     height: f64,
@@ -53,14 +55,18 @@ impl Stage {
             view.setHidden(true);
             content.addSubview_positioned_relativeTo(view, NSWindowOrderingMode::Above, Some(&page));
         }
-        let text = NSTextField::labelWithString(&NSString::from_str(""), mtm);
-        text.setTextColor(Some(&NSColor::whiteColor()));
-        text.setBackgroundColor(Some(&NSColor::colorWithWhite_alpha(0., 0.6)));
-        text.setDrawsBackground(true);
-        text.setFont(Some(&NSFont::monospacedDigitSystemFontOfSize_weight(12., 0.)));
-        text.setHidden(true);
-        content.addSubview_positioned_relativeTo(&text, NSWindowOrderingMode::Above, None);
-        Ok(Self { page, metal, layer, gl, text, size: Size::default(), height: 1080., fps: false })
+        let label = |size| {
+            let text = NSTextField::labelWithString(&NSString::from_str(""), mtm);
+            text.setTextColor(Some(&NSColor::whiteColor()));
+            text.setBackgroundColor(Some(&NSColor::colorWithWhite_alpha(0., 0.6)));
+            text.setDrawsBackground(true);
+            text.setFont(Some(&NSFont::monospacedDigitSystemFontOfSize_weight(size, 0.)));
+            text.setHidden(true);
+            content.addSubview_positioned_relativeTo(&text, NSWindowOrderingMode::Above, None);
+            text
+        };
+        let (text, lines) = (label(12.), [label(15.), label(22.), label(14.)]);
+        Ok(Self { page, metal, layer, gl, text, lines, size: Size::default(), height: 1080., fps: false })
     }
     pub fn size(&self) -> Size {
         self.size.clone()
@@ -87,12 +93,36 @@ impl Stage {
         self.text.sizeToFit();
         self.corner();
     }
-    /// The label's place: the picture's top left.
+    /// What was just done, such as the new preset's name.
+    pub fn name(&self, text: &str) {
+        self.write(&[(2, text)]);
+    }
+    pub fn caption(&self, title: &str, artist: &str) {
+        self.write(&[(0, artist), (1, title)]);
+    }
+    fn write(&self, texts: &[(usize, &str)]) {
+        let hidden = self.metal.isHidden() && self.gl.isHidden();
+        for &(at, text) in texts {
+            self.lines[at].setStringValue(&NSString::from_str(text));
+            self.lines[at].setHidden(hidden || text.is_empty());
+        }
+        self.corner();
+    }
+    /// The labels' places: the frame rate at the picture's top left, the lines at its bottom left.
     fn corner(&self) {
         let (picture, text) = (self.metal.frame(), self.text.frame());
         let flipped = unsafe { self.metal.superview() }.is_some_and(|v| v.isFlipped());
         let y = if flipped { picture.origin.y + 8. } else { picture.origin.y + picture.size.height - text.size.height - 8. };
         self.text.setFrameOrigin(NSPoint::new(picture.origin.x + 8., y));
+        let mut above = 12.;
+        for line in self.lines.iter().filter(|l| !l.stringValue().is_empty()) {
+            line.sizeToFit();
+            let mut size = line.frame().size;
+            size.width = size.width.min((picture.size.width - 24.).max(0.));
+            let y = if flipped { picture.origin.y + picture.size.height - size.height - above } else { picture.origin.y + above };
+            line.setFrame(NSRect::new(NSPoint::new(picture.origin.x + 12., y), size));
+            above += size.height + 4.;
+        }
     }
     /// How many pixels are drawn for a picture of this size.
     fn measure(&self, frame: NSRect) {
@@ -124,6 +154,9 @@ impl Stage {
         self.metal.setHidden(place.is_none() || milk);
         self.gl.setHidden(place.is_none() || !milk);
         self.text.setHidden(place.is_none() || !self.fps);
+        for line in &self.lines {
+            line.setHidden(place.is_none() || line.stringValue().is_empty());
+        }
         CATransaction::commit();
     }
 }

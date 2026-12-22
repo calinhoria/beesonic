@@ -1,7 +1,7 @@
 /// What the server's page may ask for; the start page only `open_server`.
 const COMMANDS: &[&str] = &[
     "open_server", "viz_place", "viz_sound", "viz_song", "viz_show", "viz_list", "viz_cover", "viz_position", "viz_options",
-    "viz_report",
+    "viz_name", "viz_caption", "viz_report",
 ];
 
 fn main() {

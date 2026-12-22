@@ -90,9 +90,19 @@ body:not(.is-playing) .is-playing .eqmark { display: none; }
 #fullplayer.viz #fp-art { aspect-ratio: 16 / 9; max-width: var(--wide); }
 #fullplayer.viz.vizfill #fp-art { position: fixed; inset: 0; z-index: 50; max-width: none; width: 100vw; height: 100dvh; aspect-ratio: auto; border-radius: 0; background: black; }
 @media (max-width: 1023px) { #fullplayer.viz .fp-now > :last-child { max-width: var(--wide); } }
-#viz-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: none; }
-#fullplayer.viz #viz-canvas { display: block; }
-#fullplayer:not(.viz) #viz-fps { display: none; }
+.viz-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: none; }
+#fullplayer.viz .viz-canvas:not([hidden]) { display: block; }
+#fullplayer:not(.viz) :is(#viz-fps, #viz-title, #viz-artist) { display: none; }
+#viz-lines { position: absolute; z-index: 1; left: .75rem; right: .75rem; bottom: .75rem; display: flex; flex-direction: column; align-items: flex-start; pointer-events: none; color: white; }
+#viz-lines > * { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#viz-name { border-radius: .375rem; background: rgb(0 0 0 / .6); padding: .25rem .625rem; font-size: .875rem; opacity: 0; transition: opacity .3s; }
+#viz-title, #viz-artist { text-shadow: 0 1px 3px rgb(0 0 0 / .9), 0 0 12px rgb(0 0 0 / .7); }
+#viz-title { margin-top: .5rem; font-size: 1.25rem; line-height: 1.3; font-weight: 700; }
+#viz-artist { font-size: 1rem; line-height: 1.3; opacity: .9; }
+#fullplayer.vizfill #viz-lines { left: 2rem; right: 2rem; bottom: 1.75rem; }
+#fullplayer.vizfill #viz-title { font-size: 2rem; }
+#fullplayer.vizfill #viz-artist { font-size: 1.375rem; }
+#viz-name.on { opacity: 1; }
 #viz-fps { position: absolute; z-index: 1; left: .5rem; top: .5rem; border-radius: .375rem; background: rgb(0 0 0 / .6); padding: .125rem .5rem; font-size: .75rem; font-variant-numeric: tabular-nums; color: white; }
 
 /* maximised player */
