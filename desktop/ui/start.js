@@ -1,3 +1,4 @@
+document.querySelector('#url').value = new URLSearchParams(location.search).get('server') || '';
 document.querySelector('form').onsubmit = (e) => {
   e.preventDefault();
   const said = document.querySelector('p');

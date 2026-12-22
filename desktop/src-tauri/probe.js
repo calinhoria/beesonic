@@ -1,12 +1,23 @@
 
 ;(() => { // self-test: signs in, plays, and reports; only in probe builds
+  if (location.protocol === 'tauri:') { // the start page, as somebody would fill it in
+    addEventListener('load', () => setTimeout(() => { document.querySelector('#url').value = '192.168.1.120:14533'; document.querySelector('form').requestSubmit(); }, 500));
+    return;
+  }
   if (!/^https?:$/.test(location.protocol)) return;
   const say = (t) => window.__TAURI_INTERNALS__.invoke('viz_report', { text: typeof t === 'string' ? t : JSON.stringify(t) }).catch(() => {});
   const wait = (ms) => new Promise((r) => setTimeout(r, ms)), $ = (s) => document.querySelector(s);
+  for (const k of ['click', 'keydown']) addEventListener(k, (e) => { if (e.isTrusted) say(`a person: ${k} ${e.target.closest?.('button')?.title || ''}`); }, true);
   addEventListener('error', (e) => say('page error: ' + e.message));
   addEventListener('unhandledrejection', (e) => say('page rejection: ' + e.reason));
   addEventListener('load', async () => {
     try {
+      if (location.protocol === 'https:') { // somebody's real server: only whether the app can be reached from it
+        const call = (n) => window.__TAURI_INTERNALS__.invoke('viz_sound', new Int16Array(1600).buffer, { headers: { rate: '48000' } });
+        const began = performance.now(); let bad = 0; for (let i = 0; i < 120; i++) await call().catch(() => { bad++; });
+        say({ https: location.pathname, secure: isSecureContext, msEach: (performance.now() - began) / 120, bad, themes: (await window.__TAURI_INTERNALS__.invoke('viz_list', { pack: 'themes' })).length });
+        await wait(300); return say('done');
+      }
       if (location.pathname === '/login') {
         $('input[type=password]').value = 'probe-only'; $('input:not([type=password]):not([type=hidden])').value = 'admin';
         return $('form').requestSubmit();
@@ -22,29 +33,13 @@
       await wait(2500); say({ before: heard() });
       $('#player').click();
       await wait(600); V.turn(true);
-      // a second device of the same account, a laptop
-      const other = new WebSocket(`ws://${location.host}/ws?device=probe2&name=Kitchen%20laptop&type=web`), got = { volume: null };
-      other.onmessage = (e) => { const m = JSON.parse(e.data); const s = m.s || m; if (typeof s.volume === 'number') got.volume = s.volume; };
-      await new Promise((r) => { other.onopen = r; }); await wait(600);
-      const remote = (c, x) => other.send(JSON.stringify({ t: 'cmd', c, ...x })), sliders = () => [+$('#pl-vol').value, +$('#fp-vol').value, window.BeeSonic.audio[0].volume];
-      const fv = $('#fp-vol'); fv.focus(); fv.value = 6; fv.dispatchEvent(new Event('input', { bubbles: true })); await wait(1500);
-      say({ movedHere: sliders(), otherSees: got.volume, focused: document.activeElement.id });
-      remote('volume', { vol: 3 }); await wait(500); say({ remote3: sliders() });
-      fv.dispatchEvent(new Event('pointerdown')); fv.value = 8; fv.dispatchEvent(new Event('input', { bubbles: true })); remote('volume', { vol: 2 }); await wait(1300); say({ whileDragging: sliders() });
-      window.dispatchEvent(new Event('pointerup')); await wait(200); say({ afterDragging: sliders(), otherSees: got.volume });
-      remote('volume', { vol: 4 }); await wait(300);
-      $('#fp-devices-btn').click(); await wait(500);
-      say({ menu: $('#fp-devices').innerText.split('\n').filter(Boolean), label: $('#fp-device').textContent, picture: V.state.placed }); say('shot d1'); await wait(1500);
-      [...document.querySelectorAll('#fp-devices button')].find((x) => x.textContent.includes('Kitchen')).click(); await wait(900);
-      say({ moved: $('#fp-device').textContent, here: window.BeeSonic.here, picture: V.state.placed, menuHidden: $('#fp-devices').classList.contains('hidden') }); say('shot d2'); await wait(1500);
-      remote('volume', { vol: 70 }); await wait(400); say({ away70: sliders() }); remote('volume', { vol: 4 }); await wait(400);
-      $('#fp-devices-btn').click(); await wait(200); 
-      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await wait(200);
-      say({ escape: [$('#fp-devices').classList.contains('hidden'), !$('#fullplayer').classList.contains('hidden')] });
-      $('#fp-devices-btn').click(); [...document.querySelectorAll('#fp-devices button')].find((x) => x.textContent.includes('this device')).click(); await wait(1500);
-      say({ back: $('#fp-device').textContent, here: window.BeeSonic.here, picture: V.state.placed });
-      for (const [w, h] of [[900, 700], [480, 700], [1100, 560]]) { say(`resize ${w} ${h}`); await wait(1000); const f = $('#fullplayer'), n = $('.fp-now'), v = $('#fp-vol').getBoundingClientRect(); say({ size: [innerWidth, innerHeight], volumeBottom: v.bottom, column: [n.clientHeight, n.scrollHeight], x: ['#fullplayer > .max-w-6xl', '.fp-now', '#fp-art', '#fp-title', '#fp-play', '#fp-vol'].map((q) => { const e = $(q), r = e && e.getBoundingClientRect(); return r && [q, Math.round(r.left), Math.round(r.right), e.scrollLeft]; }), anim: document.getAnimations().filter((a) => a.playState === 'running').length }); say(`shot d${w}`); await wait(1300); }
-      other.close();
+      await wait(1500); say({ buttons: [...document.querySelectorAll('[data-viz]')].map((b) => b.dataset.viz + (b.style.display ? ' hidden' : '')), state: V.state }); say('shot n1'); await wait(1200);
+      await V.menu('preset:themes/cabin'); await wait(2500); say({ cabin: V.state.preset, on: V.state.on }); say('shot n2'); await wait(1200);
+      await V.menu('viz:next'); say({ next: V.state.preset }); await V.menu('viz:back'); say({ back: V.state.preset }); await V.menu('viz:random'); say({ random: V.state.preset });
+      const milk = await window.__TAURI_INTERNALS__.invoke('viz_list', { pack: 'milkdrop' }); say({ milk: milk.length });
+      await V.menu('preset:milkdrop/' + milk[3]); await V.menu('viz:fill'); await wait(2500); say({ filled: V.state.placed, inner: [innerWidth, innerHeight] }); say('shot n3'); await wait(1200);
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await wait(400); say({ escaped: V.state.placed, open: !$('#fullplayer').classList.contains('hidden') });
+      say('resize 480 700'); await wait(1200); say({ row: ['#fp-devices-btn', '#viz-buttons', '#fp-vol'].map((q) => { const r = $(q).getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right)]; }) }); say('shot n4'); await wait(1200);
       V.turn(false); await wait(500); say('shot off'); await wait(500);
     } catch (e) { say('probe failed: ' + e); }
     say('done');

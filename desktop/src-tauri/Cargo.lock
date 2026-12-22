@@ -153,6 +153,7 @@ dependencies = [
 [[package]]
 name = "belviz"
 version = "0.1.0"
+source = "git+https://github.com/calinhoria/belviz?rev=594a51f07fe0f07ada2b567edb5f1c5c09872c22#594a51f07fe0f07ada2b567edb5f1c5c09872c22"
 dependencies = [
  "anyhow",
  "bytemuck",

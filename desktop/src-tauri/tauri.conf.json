@@ -3,7 +3,36 @@
   "productName": "BeeSonic",
   "version": "0.1.0",
   "identifier": "ro.beesonic.desktop",
-  "build": { "frontendDist": "../ui" },
-  "app": { "windows": [], "security": { "csp": "default-src 'self'; style-src 'unsafe-inline'; connect-src ipc: http://ipc.localhost" } },
-  "bundle": { "active": true, "targets": ["app"], "icon": ["icons/icon.png"] }
+  "build": {
+    "frontendDist": "../ui"
+  },
+  "app": {
+    "windows": [],
+    "security": {
+      "csp": "default-src 'self'; style-src 'unsafe-inline'; connect-src ipc: http://ipc.localhost"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "app",
+      "dmg"
+    ],
+    "icon": [
+      "icons/icon.png"
+    ],
+    "category": "Music",
+    "license": "GPL-3.0-only",
+    "resources": {
+      "../../tv/app/src/main/assets/belviz": "presets/belviz",
+      "../../tv/app/src/main/assets/milkdrop": "presets/milkdrop",
+      "../../tv/app/src/main/assets/milkdrop-full": "presets/milkdrop-full",
+      "../../LICENSE": "LICENSE",
+      "../../THIRD_PARTY.md": "THIRD_PARTY.md"
+    },
+    "macOS": {
+      "signingIdentity": "-",
+      "minimumSystemVersion": "11.0"
+    }
+  }
 }

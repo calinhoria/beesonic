@@ -1,5 +1,5 @@
 /// What the server's page may ask for; the start page only `open_server`.
-const COMMANDS: &[&str] = &["open_server", "viz_place", "viz_sound", "viz_song", "viz_show", "viz_report"];
+const COMMANDS: &[&str] = &["open_server", "viz_place", "viz_sound", "viz_song", "viz_show", "viz_list", "viz_report"];
 
 fn main() {
     println!("cargo:rerun-if-changed=projectm/CMakeLists.txt");

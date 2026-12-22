@@ -25,6 +25,7 @@ other: start a song on one and carry on, or steer it, from another.
 2. Open `http://<server>:4533` and sign in.
 3. Install the [phone app](docs/phone-app.md) and the [TV app](docs/tv-app.md) from the
    [releases page](https://github.com/calinhoria/beesonic/releases).
+4. On a Mac with Apple silicon, try the early [desktop app](docs/desktop-app.md), with a visualizer.
 
 ## Screenshots
 
@@ -61,6 +62,7 @@ The screenshots show a made-up library.
 | [`server/`](server) | Go server and web player |
 | [`android/`](android) | Phone app (Kotlin, Compose) |
 | [`tv/`](tv) | Android TV app |
+| [`desktop/`](desktop) | Desktop app (Rust, Tauri) |
 | [`scripts/`](scripts) | Installers for the server |
 | [`design/`](design) | Logo and icons |
 

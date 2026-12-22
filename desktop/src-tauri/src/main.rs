@@ -1,6 +1,7 @@
 //! BeeSonic on the desktop: the server's own web player in a window, with the visualizer drawn natively over the cover.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod engine;
+mod menu;
 mod milkdrop;
 #[cfg(feature = "probe")]
 mod probe;
@@ -26,6 +27,8 @@ struct App {
     inbox: Mutex<Sender<Message>>,
     milk: Arc<AtomicBool>,
     presets: PathBuf,
+    /// Where the server's address is kept.
+    kept: PathBuf,
 }
 impl App {
     fn send(&self, message: Message) {
@@ -47,12 +50,19 @@ fn server(text: &str) -> Result<Url, String> {
     Ok(url)
 }
 #[tauri::command]
-fn open_server(window: WebviewWindow, url: String) -> Result<(), String> {
+fn open_server(window: WebviewWindow, app: State<App>, url: String) -> Result<(), String> {
     let url = server(&url)?;
+    let kept = app.kept.parent().map_or(Ok(()), std::fs::create_dir_all).and_then(|_| std::fs::write(&app.kept, url.as_str()));
+    if let Err(e) = kept {
+        eprintln!("the address was not kept: {e}");
+    }
+    go(&window, url)
+}
+fn go(window: &WebviewWindow, url: Url) -> Result<(), String> {
     // This server's pages, and nobody else's, may use the visualizer. Nothing else of the app is open to them.
     let origin = url.origin().ascii_serialization();
     let mut rights = CapabilityBuilder::new(format!("player-{origin}")).local(false).remote(format!("{origin}/*")).window("main");
-    for command in ["place", "sound", "song", "show"] {
+    for command in ["place", "sound", "song", "show", "list"] {
         rights = rights.permission(format!("allow-viz-{command}"));
     }
     if cfg!(feature = "probe") {
@@ -118,6 +128,25 @@ fn viz_show(app: State<App>, pack: String, name: String) -> Result<(), String> {
     app.milk.store(pack != "themes", Ordering::Relaxed);
     Ok(())
 }
+/// The presets of a pack by file name, without the ending.
+#[tauri::command]
+fn viz_list(app: State<App>, pack: String) -> Result<Vec<String>, String> {
+    let ending = match pack.as_str() {
+        "themes" => "belviz",
+        "milkdrop" | "milkdrop-full" => "milk",
+        _ => return Err("no such pack".into()),
+    };
+    Ok(names(&app.presets.join(if pack == "themes" { "belviz" } else { &pack }), ending))
+}
+fn names(folder: &Path, ending: &str) -> Vec<String> {
+    let files = std::fs::read_dir(folder).into_iter().flatten().flatten().map(|f| f.path());
+    let mut names: Vec<_> = files
+        .filter(|f| f.extension().is_some_and(|e| e == ending))
+        .filter_map(|f| Some(f.file_stem()?.to_str()?.to_string()))
+        .collect();
+    names.sort_by_key(|n| n.to_lowercase());
+    names
+}
 #[tauri::command]
 fn viz_report(window: WebviewWindow, text: String) {
     #[cfg(feature = "probe")]
@@ -152,8 +181,16 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         let _ = tx.send(made);
     })?;
     let (surface, canvas, size) = rx.recv()??;
-    // Until the app is packed, the presets are read where the TV app keeps them.
-    let presets = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tv/app/src/main/assets").canonicalize()?;
+    // A build that is not packed reads the presets where the TV app keeps them.
+    let packed = app.path().resource_dir()?.join("presets");
+    let presets = if cfg!(debug_assertions) || !packed.is_dir() {
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tv/app/src/main/assets").canonicalize().context("the presets are missing")?
+    } else {
+        packed
+    };
+    menu::set(app, &presets)?;
+    let kept = app.path().app_config_dir()?.join("server.txt");
+    let last = std::fs::read_to_string(&kept).ok().and_then(|s| server(&s).ok());
     let (inbox, messages) = std::sync::mpsc::channel();
     let milk = Arc::new(AtomicBool::new(false));
     let start = engine::Start {
@@ -170,15 +207,17 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
             eprintln!("visualizer: {e:#}");
         }
     })?;
-    app.manage(App { inbox: Mutex::new(inbox), milk, presets });
+    app.manage(App { inbox: Mutex::new(inbox), milk, presets, kept });
     if let Ok(url) = std::env::var("BEESONIC_URL") {
-        open_server(window, url)?;
+        go(&window, server(&url)?)?;
+    } else if let Some(url) = last {
+        go(&window, url)?;
     }
     Ok(())
 }
 fn main() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![open_server, viz_place, viz_sound, viz_song, viz_show, viz_report])
+        .invoke_handler(tauri::generate_handler![open_server, viz_place, viz_sound, viz_song, viz_show, viz_list, viz_report])
         .setup(setup)
         .run(tauri::generate_context!())
         .expect("BeeSonic did not start");

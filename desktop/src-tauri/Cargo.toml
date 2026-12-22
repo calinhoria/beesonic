@@ -9,8 +9,8 @@ tauri-build = { version = "2", features = [] }
 cmake = "0.1"
 
 [dependencies]
-belviz = { path = "../../../belviz", default-features = false }
-tauri = "2"
+belviz = { git = "https://github.com/calinhoria/belviz", rev = "594a51f07fe0f07ada2b567edb5f1c5c09872c22", default-features = false }
+tauri = { version = "2", features = [] }
 anyhow = "1"
 glutin = "0.32"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp"] }
