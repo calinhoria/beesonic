@@ -59,7 +59,8 @@ type Manager struct {
 	st    *store.Store
 	sc    *scanner.Scanner
 	music string // first music root: downloads land here, like ytdl.sh
-	work  string // temp dir for partial downloads + helper scripts
+	work  string // helper scripts and small temporary files
+	tmp   string // where songs are fetched and converted, see downloadFolder
 	dbp   string
 	env   []string
 	bin   string
@@ -142,6 +143,26 @@ type job struct {
 var pctRe = regexp.MustCompile(`^\[download\]\s+([0-9.]+)%`)
 var idRe = regexp.MustCompile(`^[A-Za-z0-9_-]{11}$`)
 
+// downloadFolder is where songs are fetched and converted before they go to the library: a folder of our own in dir, such
+// as on another disk to spare an SD card, or work when dir is not set or cannot be used.
+func downloadFolder(dir, work string) string {
+	if dir == "" {
+		return work
+	}
+	own := filepath.Join(dir, "beesonic-ytdl")
+	_ = os.RemoveAll(own) // what a restart left
+	err := os.MkdirAll(own, 0o755)
+	if err == nil {
+		probe := filepath.Join(own, "probe")
+		if err = os.WriteFile(probe, []byte("x"), 0o644); err == nil {
+			_ = os.Remove(probe)
+			return own
+		}
+	}
+	log.Printf("yt: BEESONIC_YT_TMP cannot be used, downloads go through %s: %v", work, err)
+	return work
+}
+
 func New(st *store.Store, sc *scanner.Scanner, music, dataDir string) *Manager {
 	m := &Manager{st: st, sc: sc, music: music, work: filepath.Join(dataDir, "ytdl"), dbp: filepath.Join(dataDir, "beesonic.db"),
 		jobs: map[string]*job{}, meta: map[string]Track{}, after: map[string][]string{}}
@@ -153,6 +174,7 @@ func New(st *store.Store, sc *scanner.Scanner, music, dataDir string) *Manager {
 	for _, b := range scriptBackends {
 		_ = os.WriteFile(filepath.Join(m.work, b.file), b.src, 0o644)
 	}
+	m.tmp = downloadFolder(os.Getenv("BEESONIC_YT_TMP"), m.work)
 	path := os.Getenv("PATH")
 	if extra := os.Getenv("BEESONIC_YT_PATH"); extra != "" {
 		path = extra + string(os.PathListSeparator) + path

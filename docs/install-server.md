@@ -109,6 +109,7 @@ ffmpeg alone also enables transcoding for clients that ask for a lower bit rate.
 | `-scan-interval` / `BEESONIC_SCAN_INTERVAL` | `1h` | rescan period, `0` turns it off |
 | `BEESONIC_ADMIN_USER`, `BEESONIC_ADMIN_PASSWORD` | `admin`, random | first account, used once |
 | `BEESONIC_HOME_HOST` | empty | your home's public name |
+| `BEESONIC_YT_TMP` | the data folder | where YouTube downloads are fetched and converted, such as on a USB disk to spare an SD card |
 
 ## Android box or phone (Termux, unofficial)
 

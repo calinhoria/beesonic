@@ -394,8 +394,8 @@ func (s *Server) coverArt(c *Ctx, _ *Response) error {
 	if err != nil {
 		return notFound("Cover art")
 	}
-	// Covers are cut once into a few fixed sizes and kept on disk: the image is read from the file (an MP3's tag can
-	// hold a 2 MB PNG) only the first time. A request gets the smallest size at least as big as it asked for.
+	// Covers are cut to a few fixed sizes, each when it is first asked for, and kept on disk: the image is read from the file (an MP3's tag can
+	// hold a 2 MB PNG) only then. A request gets the smallest size at least as big as it asked for.
 	size := coverSize(c.Int("size", 0))
 	sum := sha1.Sum([]byte(fmt.Sprintf("%s|%d|%v", src.path, fi.ModTime().UnixNano(), src.embedded)))
 	key := hex.EncodeToString(sum[:8])
@@ -413,6 +413,9 @@ func (s *Server) coverArt(c *Ctx, _ *Response) error {
 			return false
 		}
 		defer f.Close()
+		if st, err := f.Stat(); err != nil || st.Size() == 0 {
+			return false // the power or the disk went while it was saved
+		}
 		h.Set("Content-Type", "image/jpeg")
 		http.ServeContent(c.W, c.R, "", fi.ModTime(), f)
 		return true
@@ -433,23 +436,21 @@ func (s *Server) coverArt(c *Ctx, _ *Response) error {
 	if err != nil || len(data) == 0 {
 		return notFound("Cover art")
 	}
-	cuts, err := cutCover(data)
+	cut, err := cutCover(data, size)
 	if err != nil {
 		h.Set("Content-Type", http.DetectContentType(data)) // an image Go cannot decode: as it is
 		_, _ = c.W.Write(data)
 		return errHandled
 	}
-	for n, b := range cuts {
-		cp := cachePath(n)
-		if os.MkdirAll(filepath.Dir(cp), 0o755) == nil {
-			tmp := cp + ".tmp"
-			if os.WriteFile(tmp, b, 0o644) == nil && os.Rename(tmp, cp) != nil {
-				os.Remove(tmp)
-			}
+	cp := cachePath(size)
+	if os.MkdirAll(filepath.Dir(cp), 0o755) == nil {
+		tmp := cp + ".tmp"
+		if os.WriteFile(tmp, cut, 0o644) == nil && os.Rename(tmp, cp) != nil {
+			os.Remove(tmp)
 		}
 	}
 	h.Set("Content-Type", "image/jpeg")
-	_, _ = c.W.Write(cuts[size])
+	_, _ = c.W.Write(cut)
 	return errHandled
 }
 
@@ -465,9 +466,8 @@ func coverSize(asked int) int {
 	return coverSizes[len(coverSizes)-1]
 }
 
-// cutCover decodes an image once and makes a JPEG for every cover size, scaled with Catmull-Rom (never upscaled:
-// sizes above the original get the original's size).
-func cutCover(data []byte) (map[int][]byte, error) {
+// cutCover makes a JPEG of an image, n pixels on its longest side, scaled with Catmull-Rom (never upscaled).
+func cutCover(data []byte, n int) ([]byte, error) {
 	cfg, _, err := image.DecodeConfig(bytes.NewReader(data))
 	if err != nil {
 		return nil, err
@@ -480,34 +480,18 @@ func cutCover(data []byte) (map[int][]byte, error) {
 		return nil, err
 	}
 	b := img.Bounds()
-	sw, sh := b.Dx(), b.Dy()
-	out := map[int][]byte{}
-	var prev []byte
-	for _, n := range coverSizes {
-		dw, dh := sw, sh
-		if sw > n || sh > n {
-			if sw >= sh {
-				dw, dh = n, max(sh*n/sw, 1)
-			} else {
-				dw, dh = max(sw*n/sh, 1), n
-			}
-		} else if prev != nil { // the original fits: same image as the size before
-			out[n] = prev
-			continue
-		}
-		dst := image.NewRGBA(image.Rect(0, 0, dw, dh))
-		xdraw.Draw(dst, dst.Bounds(), image.NewUniform(color.Black), image.Point{}, xdraw.Src) // transparent -> black
-		xdraw.CatmullRom.Scale(dst, dst.Bounds(), img, b, xdraw.Over, nil)
-		var buf bytes.Buffer
-		if err := jpeg.Encode(&buf, dst, &jpeg.Options{Quality: 85}); err != nil {
-			return nil, err
-		}
-		out[n] = buf.Bytes()
-		if dw == sw && dh == sh {
-			prev = out[n]
-		}
+	w, h := b.Dx(), b.Dy()
+	if longest := max(w, h); longest > n {
+		w, h = max(w*n/longest, 1), max(h*n/longest, 1)
 	}
-	return out, nil
+	dst := image.NewRGBA(image.Rect(0, 0, w, h))
+	xdraw.Draw(dst, dst.Bounds(), image.NewUniform(color.Black), image.Point{}, xdraw.Src) // transparent -> black
+	xdraw.CatmullRom.Scale(dst, dst.Bounds(), img, b, xdraw.Over, nil)
+	var buf bytes.Buffer
+	if err := jpeg.Encode(&buf, dst, &jpeg.Options{Quality: 85}); err != nil {
+		return nil, err
+	}
+	return buf.Bytes(), nil
 }
 
 func readArt(src artSrc) ([]byte, error) {

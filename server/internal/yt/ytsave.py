@@ -4,6 +4,7 @@ thumbnail embedded as a PNG front cover.
 
 usage: ytsave.py <audio file> <info.json> <music dir> <video id> <work dir>   -> prints the final path
 """
+import errno
 import itertools
 import json
 import os
@@ -91,6 +92,24 @@ def cover(info, work):
         return None
 
 
+def move(out, final):
+    """Into the library, where a half-written song is never seen: from another disk it is copied under a hidden name."""
+    part = os.path.join(os.path.dirname(final), '.' + os.path.basename(final) + '.part')
+    try:
+        os.replace(out, final)
+        return
+    except OSError as e:
+        if e.errno != errno.EXDEV:
+            raise
+    try:
+        shutil.copyfile(out, part)
+        os.replace(part, final)
+    except BaseException:
+        if os.path.exists(part):
+            os.remove(part)
+        raise
+
+
 def main():
     audio, info_path, music, vid, work = sys.argv[1:6]
     with open(info_path) as f:
@@ -122,7 +141,7 @@ def main():
     cmd.append(out)
     subprocess.run(cmd, check=True)
     final = os.path.join(music, file_name(info.get('title'), vid))
-    shutil.move(out, final)
+    move(out, final)
     print(final)
 
 

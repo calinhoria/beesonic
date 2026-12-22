@@ -190,12 +190,14 @@ type run struct {
 	albums  map[[2]string]int64
 	changed bool
 	m3u     []string
+	partial bool               // something could not be read: what was not found may still be there
 	seen    map[int64]struct{} // unchanged songs found on disk: kept in memory, not written to the database
 }
 
 func (s *Scanner) run(ctx context.Context, full bool) {
 	gen := time.Now().UnixNano()
 	var m3u []string
+	complete := true // every folder was read, so a playlist file that was not found is gone
 	for _, r := range s.roots {
 		s.count(ctx, r)
 	}
@@ -208,6 +210,7 @@ func (s *Scanner) run(ctx context.Context, full bool) {
 			artists: map[string]int64{}, albums: map[[2]string]int64{}, seen: map[int64]struct{}{}}
 		if err := r.root(root); err != nil {
 			log.Printf("scan %s: %v", root, err)
+			complete = false
 			continue
 		}
 		if ctx.Err() != nil {
@@ -215,17 +218,21 @@ func (s *Scanner) run(ctx context.Context, full bool) {
 		}
 		s.setPhase("finalizing")
 		s.curFile.Store("")
-		n, err := s.st.FinishScan(r.mf, gen, r.changed, r.seen)
+		n, err := s.st.FinishScan(r.mf, gen, r.changed, r.partial, r.seen)
 		if err != nil {
 			log.Printf("finish scan: %v", err)
 		}
 		s.removed.Add(n)
 		m3u = append(m3u, r.m3u...)
+		if r.partial {
+			log.Printf("scan %s: not everything could be read, so nothing is removed from the library", root)
+			complete = false
+		}
 		s.setPhase("indexing")
 	}
 	if ctx.Err() == nil {
 		s.setPhase("playlists")
-		s.importPlaylists(m3u)
+		s.importPlaylists(m3u, complete)
 	}
 }
 
@@ -299,6 +306,10 @@ func (r *run) dir(dir string, folderID int64) error {
 	ents, err := os.ReadDir(dir)
 	if err != nil {
 		r.s.errs.Add(1)
+		if !os.IsNotExist(err) || dir == r.s.roots[r.mf-1] {
+			r.partial = true // a folder deleted meanwhile is gone; a bad disk or a missing drive is not
+			log.Printf("scan %s: %v", dir, err)
+		}
 		return nil
 	}
 	sort.Slice(ents, func(i, j int) bool { return ents[i].Name() < ents[j].Name() })
@@ -340,6 +351,7 @@ func (r *run) dir(dir string, folderID int64) error {
 		album, err := r.file(full, ext, folderID)
 		if err != nil {
 			r.s.errs.Add(1)
+			r.partial = r.partial || !os.IsNotExist(err)
 			log.Printf("scan %s: %v", full, err)
 		} else if album > 0 {
 			touched[album] = true

@@ -110,13 +110,13 @@ composer=excluded.composer,has_art=excluded.has_art,seen=excluded.seen RETURNING
 }
 
 // Finish removes everything not seen in generation gen for the given music folder and refreshes aggregates.
-func (s *Store) FinishScan(mf, gen int64, changed bool, unchanged map[int64]struct{}) (removed int64, err error) {
+func (s *Store) FinishScan(mf, gen int64, changed, partial bool, unchanged map[int64]struct{}) (removed int64, err error) {
 	defer func() {
 		if changed || removed > 0 {
 			s.catalogChanged()
 		}
 	}()
-	// Songs not (re)written in this scan and not found unchanged on disk are gone.
+	// Songs not (re)written in this scan and not found unchanged on disk are gone, unless the disk could not be read.
 	rows, err := s.DB.Query(`SELECT id FROM songs WHERE mf=? AND seen<>?`, mf, gen)
 	if err != nil {
 		return 0, err
@@ -125,7 +125,7 @@ func (s *Store) FinishScan(mf, gen int64, changed bool, unchanged map[int64]stru
 	for rows.Next() {
 		var id int64
 		if rows.Scan(&id) == nil {
-			if _, ok := unchanged[id]; !ok {
+			if _, ok := unchanged[id]; !ok && !partial {
 				gone = append(gone, id)
 			}
 		}
@@ -147,10 +147,8 @@ func (s *Store) FinishScan(mf, gen int64, changed bool, unchanged map[int64]stru
 		}
 		removed = int64(len(gone))
 	}
-	for _, q := range []string{
-		`DELETE FROM folders WHERE mf=? AND seen<>?`,
-	} {
-		if _, err = s.DB.Exec(q, mf, gen); err != nil {
+	if !partial {
+		if _, err = s.DB.Exec(`DELETE FROM folders WHERE mf=? AND seen<>?`, mf, gen); err != nil {
 			return
 		}
 	}

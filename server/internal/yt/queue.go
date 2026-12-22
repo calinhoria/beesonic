@@ -102,7 +102,7 @@ func (m *Manager) runTrack(t *store.DLTrack) {
 			sid = m.st.SongByYTID(t.YTID).Placeholder
 		}
 		ctx, cancel := context.WithCancel(context.Background())
-		j = &job{id: t.YTID, songID: sid, itemID: t.ItemID, tmp: filepath.Join(m.work, t.YTID), started: make(chan struct{}),
+		j = &job{id: t.YTID, songID: sid, itemID: t.ItemID, tmp: filepath.Join(m.tmp, t.YTID), started: make(chan struct{}),
 			finished: make(chan struct{}), ctx: ctx, cancel: cancel}
 		m.jobs[t.YTID] = j
 	}

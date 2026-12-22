@@ -71,7 +71,7 @@ func (s *Server) playlistCover(c *Ctx, id int64) (handled bool, err error) {
 		return true, nil
 	}
 	cp := filepath.Join(s.CacheDir, "art", "pl", fmt.Sprintf("%s_%d.jpg", key, size))
-	if b, err := os.ReadFile(cp); err == nil {
+	if b, err := os.ReadFile(cp); err == nil && len(b) > 0 { // empty: the power or the disk went while it was saved
 		hd.Set("Content-Type", "image/jpeg")
 		_, _ = c.W.Write(b)
 		return true, nil

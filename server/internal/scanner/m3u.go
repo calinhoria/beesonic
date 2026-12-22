@@ -18,8 +18,8 @@ func isPlaylistFile(name string) bool {
 
 // importPlaylists turns every .m3u/.m3u8 found in the library into a (public) playlist.
 // Entries are path-checked against the indexed songs, duplicates are dropped, unchanged files
-// are skipped, and playlists whose file disappeared are removed.
-func (s *Scanner) importPlaylists(files []string) {
+// are skipped, and playlists whose file disappeared are removed, unless the scan was not complete.
+func (s *Scanner) importPlaylists(files []string, complete bool) {
 	owner, err := s.st.FirstAdmin()
 	if err != nil {
 		return
@@ -55,6 +55,9 @@ func (s *Scanner) importPlaylists(files []string) {
 			continue
 		}
 		log.Printf("playlist %q imported: %d songs, %d missing, %d duplicates dropped", name, len(ids), miss, total-miss-len(ids))
+	}
+	if !complete {
+		return
 	}
 	if n := s.st.PruneImports(keep); n > 0 {
 		log.Printf("removed %d imported playlists whose file is gone", n)
