@@ -6,9 +6,12 @@ projectM. Not on iPhone or iPad, where it would stop the music when the screen t
 | | needs |
 |---|---|
 | MilkDrop classic (124) and full (277) | WebGL 2, which current browsers have; http is enough |
-| BelViz themes | **https** (or localhost) and **WebGPU**, such as a recent Chrome, Edge or Safari |
+| BelViz themes, and the high-end scenes | **https** (or localhost) and **WebGPU**, such as a recent Chrome, Edge or Safari |
 
-Both need the **visualizer folder** on the server, about 110 MB. It is not part of the program; without it everything
+The high-end scenes, so far a fountain whose jets are the spectrum, are simulated and lit as they play. They are for
+a fast graphics card; a lower quality in Settings → Visualizer makes them lighter.
+
+All need the **visualizer folder** on the server, about 110 MB. It is not part of the program; without it everything
 else works. Settings → Visualizer says what is missing. The [desktop app](desktop-app.md) needs none of this.
 
 A few files of the full pack have mistakes that projectM does not accept. Going through the presets skips them.
@@ -20,11 +23,11 @@ In the full player:
 | Key | |
 |---|---|
 | V | show or hide |
-| P | next pack: BelViz themes, MilkDrop classic, MilkDrop full |
+| P | next pack: BelViz themes, high-end scenes, MilkDrop classic, MilkDrop full |
 | ↓ / ↑ | next, previous preset |
 | R | random preset |
 | S | search the presets of all packs |
-| T | show or hide the song, the time and the temperature over MilkDrop presets |
+| T | show or hide the song, the time and the temperature over MilkDrop presets and scenes |
 | I | show or hide the frame rate |
 | ← / → | previous, next song |
 | ? | show these keys |

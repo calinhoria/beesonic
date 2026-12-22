@@ -39,13 +39,13 @@ func (s *Server) UseVisualizer(dir string) { s.viz.dir = dir }
 
 var (
 	vizName = regexp.MustCompile(`(?m)^name = "([^"\n]+)"`)
-	vizFile = regexp.MustCompile(`(?i)"([^"\n]+\.(?:png|jpe?g|webp|bmp|ttf|otf))"`)
+	vizFile = regexp.MustCompile(`(?i)"([^"\n]+\.(?:png|jpe?g|webp|bmp|ttf|otf|wgsl))"`)
 )
 
 // vizPacks are the folders with presets, and how their files end.
-var vizPacks = map[string]string{"themes": ".belviz", "milkdrop": ".milk", "milkdrop-full": ".milk"}
+var vizPacks = map[string]string{"themes": ".belviz", "scenes": ".belviz", "milkdrop": ".milk", "milkdrop-full": ".milk"}
 
-// list is every preset of a pack, themes with the files they read, as JSON; read again only when the folder changed.
+// list is every preset of a pack, those of BelViz with the files they read, as JSON; read again only when the folder changed.
 func (v *visualizer) list(pack string) ([]byte, error) {
 	ending, ok := vizPacks[pack]
 	if !ok {
@@ -69,7 +69,7 @@ func (v *visualizer) list(pack string) ([]byte, error) {
 	for _, f := range found {
 		p := vizPreset{ID: strings.TrimSuffix(filepath.Base(f), ending), Files: []string{}}
 		p.Title = p.ID
-		if pack != "themes" { // called by its file's name, and needs nothing else
+		if ending == ".milk" { // called by its file's name, and needs nothing else
 			all = append(all, p)
 			continue
 		}
@@ -126,7 +126,7 @@ func (s *Server) visualizerFile(w http.ResponseWriter, r *http.Request, _ *store
 		h.Set("Content-Type", "text/javascript; charset=utf-8")
 	case ".wasm":
 		h.Set("Content-Type", "application/wasm")
-	case ".belviz", ".milk", ".ttf", ".otf":
+	case ".belviz", ".milk", ".ttf", ".otf", ".wgsl":
 		h.Set("Content-Type", "application/octet-stream")
 	}
 	h.Set("X-Content-Type-Options", "nosniff")

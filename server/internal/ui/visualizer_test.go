@@ -48,6 +48,10 @@ func TestVisualizerFiles(t *testing.T) {
 	if want := `[{"id":"b","title":"A Bar","files":["b/back.png"]}]`; body != want {
 		t.Fatalf("list %s", body)
 	}
+	put("scenes/f.belviz", "name = \"F\"\n[scene]\nshader = \"f/f.wgsl\"\n[[scene.texture]]\nsource = \"f/sky.jpg\"\n")
+	if _, body := get("/visualizer/list?pack=scenes"); body != `[{"id":"f","title":"F","files":["f/f.wgsl","f/sky.jpg"]}]` {
+		t.Fatalf("scenes list %s", body)
+	}
 	put("milkdrop/Eo.S. - it's 50% #2.milk", "[preset00]")
 	put("milkdrop/readme.txt", "no preset")
 	if _, body := get("/visualizer/list?pack=milkdrop"); body != `[{"id":"Eo.S. - it's 50% #2","title":"Eo.S. - it's 50% #2","files":[]}]` {

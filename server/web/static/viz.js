@@ -10,7 +10,8 @@
   const ios = /iPhone|iPad/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
   const FRAMES = 8192; // what an analyser keeps: a page that is held up for 0.17 s loses nothing
   const HEIGHTS = { low: 360, normal: 540, high: 720, full: 1080 };
-  const PACKS = { themes: 'BelViz themes', milkdrop: 'MilkDrop classic', 'milkdrop-full': 'MilkDrop full' };
+  const PACKS = { themes: 'BelViz themes', scenes: 'High-end scenes', milkdrop: 'MilkDrop classic', 'milkdrop-full': 'MilkDrop full' };
+  const belviz = (pack) => pack === 'themes' || pack === 'scenes'; // the others are projectM's
 
   // ---------- what is kept in this browser ----------
   const kept = { on: false, pack: 'themes', name: 'boombox-neon', change: 'never', quality: 'high', limit: false, fps: false, text: false, city: '', last: {} };
@@ -39,8 +40,8 @@
     // BelViz, on WebGPU.
     themes: part('viz-canvas', async (c) => {
       const { BelViz } = await import(`${B}/visualizer/belviz.js`), e = await BelViz.create(c); if (web.about) e.track(web.about); return e;
-    }, async function (preset) {
-      const all = await Promise.all([`${preset.id}.belviz`, ...preset.files].map(async (f) => [f, new Uint8Array(await files('themes/' + f.split('/').map(encodeURIComponent).join('/')))]));
+    }, async function (preset, pack) {
+      const all = await Promise.all([`${preset.id}.belviz`, ...preset.files].map(async (f) => [f, new Uint8Array(await files(pack + '/' + f.split('/').map(encodeURIComponent).join('/')))]));
       return () => this.engine.show(`${preset.id}.belviz`, all);
     }),
     // projectM, on WebGL.
@@ -51,7 +52,7 @@
     async start() { },
     /** False when another preset was asked for meanwhile. */
     async show(pack, id) {
-      const mine = ++this.asked, p = pack === 'themes' ? this.themes : this.milk;
+      const mine = ++this.asked, p = belviz(pack) ? this.themes : this.milk;
       const preset = (await list(pack)).find((x) => x.id === id); if (!preset) throw new Error('no such preset');
       const [go] = await Promise.all([p.load(preset, pack), p.ready ??= p.start()]);
       if (mine !== this.asked) return false;
@@ -87,10 +88,10 @@
   async function missing() {
     if (native) return '';
     if (ios) return 'Not on iPhone or iPad: they would stop the music when the screen turns off.';
-    const themes = !isSecureContext ? 'Browsers only allow the BelViz themes over https: open BeeSonic by its https address, or use the desktop app.'
-      : !navigator.gpu ? 'The BelViz themes need WebGPU, which this browser does not have. A recent Chrome, Edge or Safari has it.' : '';
+    const themes = !isSecureContext ? 'Browsers only allow the BelViz themes and scenes over https: open BeeSonic by its https address, or use the desktop app.'
+      : !navigator.gpu ? 'The BelViz themes and scenes need WebGPU, which this browser does not have. A recent Chrome, Edge or Safari has it.' : '';
     let gl = false; try { const g = document.createElement('canvas').getContext('webgl2'); gl = !!g; g?.getExtension('WEBGL_lose_context')?.loseContext(); } catch { /* none */ }
-    const there = await Promise.all(Object.keys(PACKS).map(async (p) => ((p === 'themes' ? !themes : gl) && (await list(p).catch(() => [])).length ? p : '')));
+    const there = await Promise.all(Object.keys(PACKS).map(async (p) => ((belviz(p) ? !themes : gl) && (await list(p).catch(() => [])).length ? p : '')));
     web.packs = there.filter(Boolean); if (web.packs.length) { note = themes; return ''; }
     return !gl && themes ? themes : 'This server does not have the visualizer files yet.';
   }
@@ -154,7 +155,7 @@
     return outside.celsius === null ? '' : `${outside.celsius}°C  ·  `;
   }
   const clock = () => { const d = new Date(); return temperature() + [d.getHours(), d.getMinutes()].map((n) => String(n).padStart(2, '0')).join(':'); };
-  /** The song, the time and the temperature over a MilkDrop preset; the themes have places of their own for the song. */
+  /** The song, the time and the temperature over a MilkDrop preset or a scene; the themes have places of their own for the song. */
   let captioned = '';
   function caption(t) {
     const lines = t && on && !failure && kept.text && kept.pack !== 'themes' ? [t.title || '', t.artist || '', clock()] : ['', '', ''], key = lines.join('\n'); if (key === captioned) return;
@@ -234,6 +235,7 @@
   const refused = (e) => /^preset refused/.test(e?.message);
   async function step(by) {
     const all = await list(kept.pack); if (!all.length) return;
+    if (all.length === 1 && seenNow && all[0].id === kept.name) { say(all[0].title); return; } // the only one goes on
     // Some MilkDrop files have mistakes that projectM does not take: on to the one after.
     for (let tries = 5; ; tries--) {
       const at = all.findIndex((p) => p.id === kept.name), { id } = all[by ? (at + by + all.length) % all.length : (at + 1 + Math.floor(Math.random() * (all.length - 1))) % all.length];
@@ -244,7 +246,7 @@
   function setFill(want) { fill = want; say(fill ? 'Fills the window' : 'Back in the player'); }
   async function menu(id) {
     if (id === 'viz:fps') { keep({ fps: !kept.fps }); if (ready) engine.options(); say(kept.fps ? 'Frame rate shown' : 'Frame rate hidden'); return; }
-    if (id === 'viz:text') { keep({ text: !kept.text }); say(`Song, time and temperature over MilkDrop: ${kept.text ? 'on' : 'off'}`); return; }
+    if (id === 'viz:text') { keep({ text: !kept.text }); say(`Song, time and temperature${kept.pack === 'themes' ? ' (not over BelViz themes)' : ''}: ${kept.text ? 'on' : 'off'}`); return; }
     if (id === 'viz:toggle') { turn(!on); if (on) openPlayer(); say(on ? 'Visualizer on' : 'Visualizer off'); return; }
     if (id !== 'viz:random' || !on) { openPlayer(); turn(true); }
     if (id === 'viz:fill') { setFill(!fill); return; }
@@ -257,7 +259,7 @@
 
   // Only in the full player, and not while somebody types or a menu is open.
   const KEYS = { ArrowDown: 'next', ArrowUp: 'back', p: 'pack', r: 'random', f: 'fill', v: 'toggle', s: 'search', i: 'fps', t: 'text', '?': 'help' };
-  const HELP = [['V', 'Show or hide the visualizer'], ['P', 'Next pack of presets'], ['↑  ↓', 'Previous or next preset'], ['R', 'Random preset'], ['S', 'Search presets'], ['F', 'Fill the window, Esc to leave'], ['T', 'Song, time and temperature over MilkDrop'], ['I', 'Show or hide the frame rate'],
+  const HELP = [['V', 'Show or hide the visualizer'], ['P', 'Next pack of presets'], ['↑  ↓', 'Previous or next preset'], ['R', 'Random preset'], ['S', 'Search presets'], ['F', 'Fill the window, Esc to leave'], ['T', 'Song, time and temperature, not over BelViz themes'], ['I', 'Show or hide the frame rate'],
     ['←  →', 'Previous or next song'], ['Space', 'Play or pause'], ['?', 'These shortcuts']];
   addEventListener('keydown', (e) => {
     const what = KEYS[e.key.length === 1 ? (e.shiftKey ? e.key.toUpperCase() : e.key.toLowerCase()) : e.key]; if (!what || !$('#viz-buttons') || !player() || player().classList.contains('hidden')) return;
@@ -340,7 +342,7 @@
       if (d.open) return; input.value = ''; all = []; d.showModal(); input.focus();
       // The full MilkDrop pack repeats some of the classic one: such a preset is listed once, in the pack in use if it is there.
       const packs = await Promise.all(engine.packs.map(async (pack) => (await list(pack).catch(() => [])).map((p) => ({ ...p, pack, text: plain(p.title + ' ' + PACKS[pack]) }))));
-      const seen = new Map(); for (const p of packs.flat()) { const k = (p.pack === 'themes') + p.id; if (!seen.has(k) || p.pack === kept.pack) seen.set(k, p); }
+      const seen = new Map(); for (const p of packs.flat()) { const k = (belviz(p.pack) ? p.pack : '') + p.id; if (!seen.has(k) || p.pack === kept.pack) seen.set(k, p); }
       all = [...seen.values()]; draw();
     };
   }
