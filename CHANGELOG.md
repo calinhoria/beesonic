@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Web: a new pack in the visualizer, High-end scenes, for fast graphics cards. The first is a fountain: 40 jets play the spectrum, with simulated drops and waves, lamps under the water and a night city behind.
+- Web: a new pack in the visualizer, High-end scenes, for fast graphics cards. The first is a fountain: 40 jets play the spectrum, with simulated drops and waves, lamps under the water and a night city behind, filmed by a camera that circles the row and comes close. The second is a disco ball: mirror tiles that reflect the lasers, the lamps and the smoke round them, with a camera that goes in until single tiles fill the picture.
 - Web: a visualizer in the full player, with the visualizer folder on the server (`docs/visualizer.md`): BelViz's themes, over https in a browser with WebGPU, and the MilkDrop presets drawn by projectM, over http too. V shows it, P changes the pack, ↓ and ↑ go through the presets, R picks one, S searches them in all packs, F fills the window, T shows the song, the time and the temperature over MilkDrop presets, I the frame rate and ? lists the keys. What a key did shows on the picture for a moment. Settings has its preset, how often it changes, quality, a limit of 30 frames a second and the frame rate; the desktop app has the same.
 - Web: Settings is grouped by subject. Devices and speakers are one list: a speaker can be shown, hidden for you, or (by an admin) hidden for everyone. The server address shown for other apps is the one the page was opened with.
 - Web: ← and → change the song in the full player.

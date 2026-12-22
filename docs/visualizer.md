@@ -8,7 +8,8 @@ projectM. Not on iPhone or iPad, where it would stop the music when the screen t
 | MilkDrop classic (124) and full (277) | WebGL 2, which current browsers have; http is enough |
 | BelViz themes, and the high-end scenes | **https** (or localhost) and **WebGPU**, such as a recent Chrome, Edge or Safari |
 
-The high-end scenes, so far a fountain whose jets are the spectrum, are simulated and lit as they play. They are for
+The high-end scenes, so far a fountain whose jets are the spectrum and a disco ball with lasers and smoke, are
+computed and lit as they play. They are for
 a fast graphics card; a lower quality in Settings → Visualizer makes them lighter.
 
 All need the **visualizer folder** on the server, about 110 MB. It is not part of the program; without it everything
