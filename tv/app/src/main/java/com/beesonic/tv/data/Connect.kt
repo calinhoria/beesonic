@@ -38,6 +38,8 @@ data class ServerState(
     val noYoutube: Boolean = false,
     /** Played YouTube songs are not saved to the library. */
     val noAutoDownload: Boolean = false,
+    /** Counts the position moves a command asked for; the device that plays seeks only when it changes. */
+    val seek: Long = 0,
 )
 
 /**
@@ -197,7 +199,7 @@ class Connect(val deviceId: String) {
             o.optInt("volume", 80), o.optBoolean("shuffle"), o.optString("repeat", "off"), o.optString("active"), o.optString("src"),
             t?.optLong("id") ?: 0, t?.optString("title").orEmpty(), t?.optString("artist").orEmpty(), t?.optInt("dur") ?: 0,
             o.optInt("fade"), o.optString("fadeCurve", "equal_power"), o.optBoolean("fadeNext"), o.optString("by"), o.optBoolean("endless"),
-            o.optBoolean("noYoutube"), o.optBoolean("noAutoDownload"),
+            o.optBoolean("noYoutube"), o.optBoolean("noAutoDownload"), o.optLong("seek"),
         )
     }
 
@@ -205,7 +207,7 @@ class Connect(val deviceId: String) {
     private fun send(o: JSONObject) = socket?.takeIf { _connected.value }?.send(o.toString()) ?: false
 
     fun command(name: String, build: JSONObject.() -> Unit = {}) = send(JSONObject().put("t", "cmd").put("c", name).apply(build))
-    fun progress(song: Long, posMs: Long) = send(JSONObject().put("t", "progress").put("song", song).put("pos", posMs))
+    fun progress(song: Long, posMs: Long, seek: Long) = send(JSONObject().put("t", "progress").put("song", song).put("pos", posMs).put("ts", System.currentTimeMillis() + offset).put("seek", seek))
     fun ended(song: Long, index: Int) = send(JSONObject().put("t", "ended").put("song", song).put("index", index))
 
     private companion object { const val TAG = "BeeSonicTV" }

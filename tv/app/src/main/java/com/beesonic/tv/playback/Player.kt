@@ -96,6 +96,8 @@ class Player(context: Context, private val api: () -> Api, private val connect: 
     private var described: Job? = null
     /** The song in the audio player, 0 when none. */
     private var loaded = 0L
+    /** The state's seek counter this player has obeyed: the position moves only when a command moved it. */
+    private var seekSeen = 0L
     private var loading: Job? = null
     private var failures = 0
     private var retried = false
@@ -136,7 +138,7 @@ class Player(context: Context, private val api: () -> Api, private val connect: 
         scope.launch {
             while (true) {
                 delay(4000)
-                if (loaded != 0L && audio.isPlaying) connect.progress(loaded, audio.currentPosition)
+                if (loaded != 0L && audio.isPlaying) connect.progress(loaded, audio.currentPosition, seekSeen)
             }
         }
     }
@@ -151,7 +153,7 @@ class Player(context: Context, private val api: () -> Api, private val connect: 
                 if (state == MediaPlayer.STATE_READY) {
                     failures = 0
                     // The server's clock ran on while the song was loading.
-                    connect.progress(loaded, audio.currentPosition)
+                    connect.progress(loaded, audio.currentPosition, seekSeen)
                 }
             }
 
@@ -207,6 +209,7 @@ class Player(context: Context, private val api: () -> Api, private val connect: 
         if (s.active != connect.deviceId || s.trackId == 0L) { volume = null; unload(); return }
         applyVolume(s.volume)
         if (loaded != s.trackId) {
+            seekSeen = s.seek
             error = null
             fader.cancel()
             // The new song fades in when it is the one loaded ahead, and either the old one reached its last seconds
@@ -230,9 +233,10 @@ class Player(context: Context, private val api: () -> Api, private val connect: 
             // The same song again (repeat one).
             asked = 0
             if (s.playing) audio.seekTo(wanted)
-        } else if (!radio && audio.playbackState == MediaPlayer.STATE_READY && abs(audio.currentPosition - wanted) > 1500) {
+        } else if (!radio && s.seek != seekSeen && audio.playbackState == MediaPlayer.STATE_READY) {
             audio.seekTo(wanted)
         }
+        if (audio.playbackState != MediaPlayer.STATE_IDLE && audio.playbackState != MediaPlayer.STATE_BUFFERING) seekSeen = s.seek
         if (!s.playing) fader.cancel()
         audio.playWhenReady = s.playing
         prepareNext(s)

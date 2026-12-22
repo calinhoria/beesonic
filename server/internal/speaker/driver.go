@@ -136,7 +136,7 @@ func drive(o *hub.Output, streams *api.OutputStreams, u *store.User, d receiver)
 	var loaded time.Time
 	var version int64
 	var seekID uint64
-	var pos, stamp int64
+	var pos int64
 	var failures int
 	clear := func(stop bool) {
 		if release != nil {
@@ -260,7 +260,6 @@ func drive(o *hub.Output, streams *api.OutputStreams, u *store.User, d receiver)
 			loaded = time.Now()
 			version = s.V
 			pos = s.PosMs
-			stamp = time.Now().UnixMilli()
 			seekID = s.SeekID
 			if err != nil {
 				return err
@@ -269,15 +268,8 @@ func drive(o *hub.Output, streams *api.OutputStreams, u *store.User, d receiver)
 			return nil
 		}
 		if version != s.V {
+			// The speaker moves only when a command asked for it: where it is, it knows better than the server.
 			seek := s.SeekID != seekID
-			if link == nil {
-				expected := pos
-				if playing {
-					expected += time.Now().UnixMilli() - stamp
-				}
-				diff := s.PosMs - expected
-				seek = diff > 1800 || diff < -1800
-			}
 			if seek {
 				if err := d.control("seek", s.PosMs); err != nil {
 					return err
@@ -306,7 +298,6 @@ func drive(o *hub.Output, streams *api.OutputStreams, u *store.User, d receiver)
 			}
 			version = s.V
 			pos = s.PosMs
-			stamp = time.Now().UnixMilli()
 		}
 		if !poll {
 			return nil
@@ -360,7 +351,6 @@ func drive(o *hub.Output, streams *api.OutputStreams, u *store.User, d receiver)
 			return nil
 		}
 		pos = state.pos
-		stamp = time.Now().UnixMilli()
 		o.Report(s, pos, false)
 		// A renderer that cannot tell its volume (-1) keeps the session's.
 		if playing == state.paused || (state.vol >= 0 && state.vol != volume) {

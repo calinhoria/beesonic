@@ -58,6 +58,8 @@ class PlaybackService : MediaLibraryService() {
     private lateinit var shared: SharedPlayer
 
     private var srcId = 0L
+    /** The state's seek counter this player has obeyed: the position moves only when a command moved it. */
+    private var seekSeen = 0L
     private var sourceServer: String? = null
     private var ignoreUntil = 0L
     private var errStreak = 0
@@ -89,7 +91,7 @@ class PlaybackService : MediaLibraryService() {
             while (isActive) {
                 delay(4000)
                 val s = app.connect.state.value ?: continue
-                if (app.connect.isActiveHere(s) && s.playing && s.track != null && exo.isPlaying) app.connect.sendProgress(s.track.id, exo.currentPosition)
+                if (app.connect.isActiveHere(s) && s.playing && s.track != null && exo.isPlaying) app.connect.sendProgress(s.track.id, exo.currentPosition, seekSeen)
             }
         }
         // In the last seconds of a song the server is asked to move on, and its answer starts the fade.
@@ -152,6 +154,7 @@ class PlaybackService : MediaLibraryService() {
         val server = app.api.serverAddress
         if (srcId != t.id || (sourceServer != null && sourceServer != server)) {
             fader.cancel()
+            seekSeen = s.seek
             // The new song fades in when it is the one loaded ahead, and either the old one reached its last seconds
             // here or skipping is set to fade too.
             val fade = s.fade > 0 && s.playing && s.posMs == 0L && srcId != 0L && srcId != t.id && fader.readyFor(t.id) &&
@@ -170,7 +173,8 @@ class PlaybackService : MediaLibraryService() {
                 .setMediaMetadata(MediaMetadata.Builder().setTitle(t.title).setArtist(t.artist).setAlbumTitle(t.album)
                     .setArtworkUri(art).build()).build()
             silently { exo.setMediaItem(item, pos); exo.prepare() }
-        } else if (abs(exo.currentPosition - pos) > 1500 || (exo.playbackState == Player.STATE_ENDED)) {
+        } else if (s.seek != seekSeen || exo.playbackState == Player.STATE_ENDED) {
+            seekSeen = s.seek
             silently { exo.seekTo(pos) }
         }
         silently {

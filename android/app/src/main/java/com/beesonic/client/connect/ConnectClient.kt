@@ -297,7 +297,7 @@ class ConnectClient(private val prefs: Prefs, private val api: Api) {
         return PState(o.optLong("v"), queue, o.optInt("index"), o.optBoolean("playing"), o.optLong("posMs"), o.optLong("ts"),
             o.optInt("volume", 80), o.optBoolean("shuffle"), o.optString("repeat", "off"), o.optString("active"), t, o.optString("by"), o.optString("src"),
             o.optInt("fade"), o.optString("fadeCurve", "equal_power"), o.optBoolean("fadeNext"), o.optBoolean("endless"),
-            o.optBoolean("noYoutube"), o.optBoolean("noAutoDownload"), o.optString("speakerPreset"))
+            o.optBoolean("noYoutube"), o.optBoolean("noAutoDownload"), o.optString("speakerPreset"), o.optLong("seek"))
     }
 
     private fun parseDevices(a: JSONArray?): List<Device> =
@@ -381,10 +381,13 @@ class ConnectClient(private val prefs: Prefs, private val api: Api) {
         val id = lq.getOrNull(li)
         val t = id?.let { store?.entries?.value?.get(it)?.track }
         rememberQueue(lq, li)
-        _state.value = PState(++lVer, lq, li, lPlaying && t != null, lPos, serverNow(), lVol, lShuf, lRep, prefs.deviceId, t, "offline", "Offline", lFade, lCurve, lFadeNext)
+        _state.value = PState(++lVer, lq, li, lPlaying && t != null, lPos, serverNow(), lVol, lShuf, lRep, prefs.deviceId, t, "offline", "Offline", lFade, lCurve, lFadeNext, seek = lSeek)
     }
 
+    private var lSeek = 0L
+
     private fun localEnded() {
+        lSeek++
         when {
             lRep == "one" -> { lPos = 0; lPlaying = true }
             li + 1 < lq.size -> { li++; lPos = 0; lPlaying = true }
@@ -398,6 +401,7 @@ class ConnectClient(private val prefs: Prefs, private val api: Api) {
         val cur = positionMs()
         val cached = { id: Long -> store?.has(id) == true }
         fun ids(): List<Long> = o.optJSONArray("ids")?.let { a -> List(a.length()) { a.getLong(it) } } ?: emptyList()
+        if (c in setOf("seek", "next", "prev", "play_index", "set_queue", "play_one", "remove", "clear")) lSeek++
         when (c) {
             "play" -> { lPos = cur; lPlaying = lq.isNotEmpty() }
             "pause" -> { lPos = cur; lPlaying = false }
@@ -447,7 +451,7 @@ class ConnectClient(private val prefs: Prefs, private val api: Api) {
         publishLocal()
     }
 
-    fun sendProgress(song: Long, posMs: Long) { if (_offline.value) { lPos = posMs; return }; send(JSONObject().put("t", "progress").put("song", song).put("pos", posMs)) }
+    fun sendProgress(song: Long, posMs: Long, seek: Long) { if (_offline.value) { lPos = posMs; return }; send(JSONObject().put("t", "progress").put("song", song).put("pos", posMs).put("ts", serverNow()).put("seek", seek)) }
     fun sendEnded(song: Long, index: Int): Boolean { if (_offline.value) { localEnded(); return true }; return send(JSONObject().put("t", "ended").put("song", song).put("index", index)) }
 
     // ---------- high-level helpers ----------

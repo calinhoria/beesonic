@@ -37,7 +37,7 @@
 
   // ---------- state ----------
   let st = null, devices = [], offset = 0, bestRtt = Infinity, ws = null, tries = 0, connected = false;
-  let srcId = 0, pendingSeek = null, blocked = false, ignorePauseUntil = 0, lastProgress = 0, errStreak = 0, lastQueueSig = '', dragging = false;
+  let srcId = 0, pendingSeek = null, blocked = false, ignorePauseUntil = 0, lastProgress = 0, errStreak = 0, lastQueueSig = '', dragging = false, seekSeen = 0, seekHold = null;
   const serverNow = () => Date.now() + offset;
   const dur = () => (st && st.track && st.track.dur ? st.track.dur * 1000 : 0);
   function position() {
@@ -192,6 +192,12 @@
     if (sig !== lastQueueSig) { lastQueueSig = sig; refreshQueue(); }
     renderPlayer(); ytPlayerBar();
     syncAudio(!prev || !prev.track || !s.track || prev.track.id !== s.track.id || prev.v + 1 !== s.v && prev.active !== s.active);
+    tick(); // the bar was drawn before the audio had moved to the new position
+  }
+
+  function seekTo(pos) {
+    seekHold = { pos, seek: st ? st.seek : 0, until: Date.now() + 3000 };
+    cmd('seek', { pos }); tick();
   }
 
   function seekAudio(sec) {
@@ -213,8 +219,11 @@
       if (fadesInto(t.id)) { startFade(t.id); return; }
       srcId = t.id; ignorePauseUntil = Date.now() + 800; asked = 0;
       audio.volume = gain();
+      seekSeen = st.seek || 0;
       audio.src = streamUrl(t.id); audio.load(); seekAudio(position() / 1000);
-    } else if (Math.abs(audio.currentTime * 1000 - position()) > 1500 || (changed && st.posMs === 0)) {
+    } else if ((st.seek || 0) !== seekSeen || audio.ended) {
+      // The position moves only when a command moved it: where this device is, it knows better than the server.
+      seekSeen = st.seek || 0;
       seekAudio(position() / 1000);
     }
     if (st.playing) {
@@ -324,11 +333,11 @@
   heard('timeupdate', () => {
     if (!st || st.active !== devId || !st.track || !st.playing) return;
     const n = Date.now(); if (n - lastProgress < 4000) return; lastProgress = n;
-    send({ t: 'progress', song: st.track.id, pos: Math.round(audio.currentTime * 1000) });
+    send({ t: 'progress', song: st.track.id, pos: Math.round(audio.currentTime * 1000), ts: serverNow(), seek: seekSeen });
   });
   heard('playing', () => { // started (after loading): correct the server's clock right away
     if (!st || st.active !== devId || !st.track || !st.playing) return;
-    lastProgress = Date.now(); send({ t: 'progress', song: st.track.id, pos: Math.round(audio.currentTime * 1000) });
+    lastProgress = Date.now(); send({ t: 'progress', song: st.track.id, pos: Math.round(audio.currentTime * 1000), ts: serverNow(), seek: seekSeen });
   });
   heard('pause', () => {
     if (!st || st.active !== devId || !st.playing || audio.ended || Date.now() < ignorePauseUntil) return;
@@ -361,6 +370,8 @@
   // shownPos is what the progress bar shows: on the device that plays, the audio's own time (a YouTube song can take
   // seconds to start while the server's clock already runs); elsewhere the server's position.
   function shownPos() {
+    // Just after a seek the bar stays where it was dropped until the server's answer has moved the audio.
+    if (seekHold && st && st.seek === seekHold.seek && Date.now() < seekHold.until) return seekHold.pos;
     if (st && st.track && st.active === devId && srcId === st.track.id) {
       const d = dur(), p = pendingSeek != null ? pendingSeek * 1000 : audio.currentTime * 1000; return d ? Math.min(p, d) : p;
     }
@@ -533,7 +544,7 @@
   };
   { const el = $('#fp-seek');
     el.addEventListener('input', () => { dragging = true; setFill(el); $('#fp-cur').textContent = fmt(el.value / 1000 * dur()); });
-    el.addEventListener('change', () => { dragging = false; const d = dur(); if (d) cmd('seek', { pos: Math.round(el.value / 1000 * d) }); }); }
+    el.addEventListener('change', () => { dragging = false; const d = dur(); if (d) seekTo(Math.round(el.value / 1000 * d)); }); }
   // click anywhere on the bottom player bar (but not on its controls) to maximise
   $('#player').addEventListener('click', (e) => {
     if (e.target.closest('button, input, #pl-devices, #pl-status')) return;
@@ -553,7 +564,7 @@
   if ('mediaSession' in navigator) {
     const h = (a, f) => { try { navigator.mediaSession.setActionHandler(a, f); } catch { /* unsupported */ } };
     h('play', () => cmd('play')); h('pause', () => cmd('pause')); h('previoustrack', () => cmd('prev')); h('nexttrack', () => cmd('next'));
-    h('seekto', (d) => cmd('seek', { pos: Math.round(d.seekTime * 1000) }));
+    h('seekto', (d) => seekTo(Math.round(d.seekTime * 1000)));
   }
 
   // ---------- controls ----------
@@ -568,7 +579,7 @@
   $('#pl-endless').onclick = () => cmd('endless', { on: !(st && st.endless) });
   for (const el of [$('#pl-seek'), $('#pl-seek-m')]) {
     el.addEventListener('input', () => { dragging = true; setFill(el); const d = dur(); $('#pl-cur').textContent = fmt(el.value / 1000 * d); });
-    el.addEventListener('change', () => { dragging = false; const d = dur(); if (d) cmd('seek', { pos: Math.round(el.value / 1000 * d) }); });
+    el.addEventListener('change', () => { dragging = false; const d = dur(); if (d) seekTo(Math.round(el.value / 1000 * d)); });
   }
   let volTimer = 0;
   $('#pl-vol').addEventListener('input', (e) => {

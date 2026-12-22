@@ -47,7 +47,9 @@ type Track struct {
 }
 
 type State struct {
-	SeekID         uint64 `json:"-"`
+	// SeekID counts the moves of the position that a command asked for (seek, skip, play a song). The device that
+	// plays moves its own position only when this changes: its own progress reports never come back to it as a seek.
+	SeekID         uint64 `json:"seek"`
 	RendererStatus string `json:"rendererStatus,omitempty"`
 
 	SpeakerPreset string `json:"speakerPreset,omitempty"`
@@ -640,11 +642,15 @@ func (r *room) playQueue(p Prefs) *store.PlayQueue {
 // ---- websocket endpoint ----
 
 type msg struct {
-	T      string  `json:"t"`
-	C      string  `json:"c"`
-	IDs    []int64 `json:"ids"`
-	Index  *int    `json:"index"`
-	Pos    *int64  `json:"pos"`
+	T     string  `json:"t"`
+	C     string  `json:"c"`
+	IDs   []int64 `json:"ids"`
+	Index *int    `json:"index"`
+	Pos   *int64  `json:"pos"`
+	// Ts is when (server clock, ms) the device read Pos in a progress report; the report may be late on the way.
+	Ts *int64 `json:"ts"`
+	// Seek is the seek counter the device had obeyed when it read Pos: a report from before a seek is stale.
+	Seek   *uint64 `json:"seek"`
 	Play   *bool   `json:"play"`
 	Vol    *int    `json:"vol"`
 	On     *bool   `json:"on"`
@@ -1275,15 +1281,13 @@ func (h *Hub) command(c *conn, m *msg) {
 	default:
 		return
 	}
-	if s.linkPlaying() {
-		switch m.C {
-		case "seek", "play":
-			if m.Pos != nil {
-				s.SeekID++
-			}
-		case "prev", "next", "play_index", "set_queue", "play_one":
+	switch m.C {
+	case "seek", "play":
+		if m.Pos != nil {
 			s.SeekID++
 		}
+	case "prev", "next", "play_index", "set_queue", "play_one", "remove", "clear":
+		s.SeekID++
 	}
 	s.By = c.dev.ID
 	s.TsMs = nowMs()
@@ -1323,6 +1327,7 @@ func (h *Hub) claim(r *room, c *conn) {
 func (h *Hub) advance(r *room, natural bool) {
 	s := &r.s
 	s.PosMs = 0
+	s.SeekID++
 	h.extend(r)
 	switch {
 	case len(s.Queue) == 0:
@@ -1350,12 +1355,21 @@ func (h *Hub) progress(c *conn, m *msg) {
 	if r.s.Active != c.dev.ID || m.Pos == nil || r.s.Track == nil || r.s.Track.ID != m.Song {
 		return
 	}
-	r.settle()
-	h.maybeCount(r, *m.Pos)
-	if d := *m.Pos - r.s.PosMs; d > 1500 || d < -1500 {
-		r.s.PosMs, r.s.TsMs = *m.Pos, nowMs()
-		h.pushState(r)
+	if m.Seek != nil && *m.Seek != r.s.SeekID {
+		return // read before the device had moved to a seek that has been asked since
 	}
+	r.settle()
+	// The device that plays knows where it is: the report is the truth, moved on by the time it spent on the way.
+	pos := *m.Pos
+	if m.Ts != nil {
+		pos += min(max(nowMs()-*m.Ts, 0), 15000)
+	}
+	h.maybeCount(r, pos)
+	r.s.PosMs, r.s.TsMs = pos, nowMs()
+	// Only the position moved: the others are told, but nothing is marked changed for the database (posDirty is
+	// saved at most every 30 s).
+	r.s.V++
+	r.broadcastState()
 	r.posDirty = true
 }
 
