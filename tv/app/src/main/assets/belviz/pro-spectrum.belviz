@@ -1,0 +1,309 @@
+name = "Pro Spectrum"
+version = 1
+fragment = "fn visualize(uv: vec2f) -> vec3f { return vec3f(0.); }"
+
+# 64 real bands from 20 Hz to 20 kHz with falling peaks. The floor shows the last three seconds.
+[script]
+init = "pulse = 0; low = 0; loud = 0.6; gain = 1; d = 0; tick = 0; adv = 0; part = 0; t = 0"
+beat = "pulse = 1"
+frame = """
+d = min(dt, 0.05)
+pulse = pulse * pow(0.02, dt)
+low = low + (bass - low) * min(1, dt * 12)
+t = max(max(spectrum(8), spectrum(14)), max(spectrum(20), max(spectrum(28), spectrum(38))))
+loud = max(t, loud + (t - loud) * min(1, dt * 0.15))
+gain = 1.08 / max(loud, 0.35)
+adv = floor(time * 40) - tick
+tick = floor(time * 40)
+part = time * 40 - tick
+"""
+
+[[text]]
+id = "title"
+value = "${track.title}"
+fallback = "Song title"
+font = "pro-spectrum/Inter-Bold.ttf"
+align = "left"
+position = [0.07000, 0.12200]
+size = 60
+min_size = 34
+reference_height = 1080
+max_width = 0.6
+color = "#F4F5F7"
+opacity = 1
+z = 20
+
+[[text]]
+id = "artist"
+value = "${track.artist}"
+fallback = "Artist"
+font = "pro-spectrum/Inter-Medium.ttf"
+align = "left"
+position = [0.07000, 0.18100]
+size = 32
+min_size = 24
+reference_height = 1080
+max_width = 0.6
+color = "#8D93A1"
+opacity = 1
+z = 20
+
+[[text]]
+id = "time"
+value = "${track.position}"
+font = "pro-spectrum/Inter-Medium.ttf"
+align = "right"
+position = [0.93000, 0.12200]
+size = 34
+min_size = 24
+reference_height = 1080
+max_width = 0.1
+color = "#F4F5F7"
+opacity = 1
+z = 20
+
+[[text]]
+id = "length"
+value = "${track.duration}"
+font = "pro-spectrum/Inter-Medium.ttf"
+align = "right"
+position = [0.93000, 0.18100]
+size = 26
+min_size = 20
+reference_height = 1080
+max_width = 0.1
+color = "#8D93A1"
+opacity = 1
+z = 20
+
+[[text]]
+id = "label-1"
+value = "50"
+font = "pro-spectrum/Inter-Medium.ttf"
+align = "center"
+position = [0.18408, 0.69200]
+size = 20
+min_size = 14
+reference_height = 1080
+max_width = 0.1
+color = "#A9AFBD"
+opacity = 1
+z = 20
+
+[[text]]
+id = "label-2"
+value = "100"
+font = "pro-spectrum/Inter-Medium.ttf"
+align = "center"
+position = [0.27037, 0.69200]
+size = 20
+min_size = 14
+reference_height = 1080
+max_width = 0.1
+color = "#A9AFBD"
+opacity = 1
+z = 20
+
+[[text]]
+id = "label-3"
+value = "200"
+font = "pro-spectrum/Inter-Medium.ttf"
+align = "center"
+position = [0.35667, 0.69200]
+size = 20
+min_size = 14
+reference_height = 1080
+max_width = 0.1
+color = "#A9AFBD"
+opacity = 1
+z = 20
+
+[[text]]
+id = "label-4"
+value = "500"
+font = "pro-spectrum/Inter-Medium.ttf"
+align = "center"
+position = [0.47074, 0.69200]
+size = 20
+min_size = 14
+reference_height = 1080
+max_width = 0.1
+color = "#A9AFBD"
+opacity = 1
+z = 20
+
+[[text]]
+id = "label-5"
+value = "1k"
+font = "pro-spectrum/Inter-Medium.ttf"
+align = "center"
+position = [0.55704, 0.69200]
+size = 20
+min_size = 14
+reference_height = 1080
+max_width = 0.1
+color = "#A9AFBD"
+opacity = 1
+z = 20
+
+[[text]]
+id = "label-6"
+value = "2k"
+font = "pro-spectrum/Inter-Medium.ttf"
+align = "center"
+position = [0.64333, 0.69200]
+size = 20
+min_size = 14
+reference_height = 1080
+max_width = 0.1
+color = "#A9AFBD"
+opacity = 1
+z = 20
+
+[[text]]
+id = "label-7"
+value = "5k"
+font = "pro-spectrum/Inter-Medium.ttf"
+align = "center"
+position = [0.75741, 0.69200]
+size = 20
+min_size = 14
+reference_height = 1080
+max_width = 0.1
+color = "#A9AFBD"
+opacity = 1
+z = 20
+
+[[text]]
+id = "label-8"
+value = "10k"
+font = "pro-spectrum/Inter-Medium.ttf"
+align = "center"
+position = [0.84370, 0.69200]
+size = 20
+min_size = 14
+reference_height = 1080
+max_width = 0.1
+color = "#A9AFBD"
+opacity = 1
+z = 20
+
+[foreground]
+z = 5
+coarse = 4
+shader = """
+// The stored picture is small and holds numbers, not colours: foreground() writes it and
+// foreground_present() draws the screen from it.
+fn stored(x: i32, y: i32) -> vec4f { return textureLoad(fg_prev_tex, vec2i(x, y), 0); }
+fn hash(p: vec2f) -> f32 { return fract(sin(dot(p, vec2f(12.9898, 78.233))) * 43758.5453); }
+// The corner where the player shows its frames per second stays free.
+fn counter(uv: vec2f) -> bool { let p = uv * frame.size; let s = frame.hud_scale; return all(p >= vec2f(4. * s)) && all(p < vec2f(43., 13.) * s); }
+// Bright light turns white instead of clipping; a little grain hides the steps of dark tones.
+fn film(c: vec3f, uv: vec2f) -> vec3f {
+    let over = max(0., max(c.r, max(c.g, c.b)) - 1.);
+    let v = c + vec3f(over * .40);
+    return 1. - exp(-v * 1.35) + (hash(uv * frame.size + fract(frame.time) * 61.) - .5) * .0016;
+}
+
+const LEFT = .07;
+const WIDE = .86;
+const BASE = .665;
+const TALL = .40;
+const PAST = 120.;
+// Row 0, one place for each of the 64 bands: level, falling peak, its speed, slow average.
+// From row 4 down: the levels of the past, the newest first.
+fn foreground(uv: vec2f) -> vec4f {
+    let p = vec2i(uv * vec2f(textureDimensions(fg_prev_tex)));
+    if (p.x > 63 || p.y > 4 + i32(PAST)) { return vec4f(0.); }
+    let was = stored(p.x, 0);
+    let dt = state(4u);
+    // High notes carry less energy: a gentle slope keeps them in view.
+    let x = f32(p.x) / 63.;
+    let now = min(1., spectrum(u32(p.x)) * state(3u) * (.86 + .75 * x));
+    let level = was.x + (now - was.x) * min(1., dt * select(8., 34., now > was.x));
+    if (p.y == 0) {
+        var speed = was.z + 1.5 * dt;
+        var peak = was.y - max(0., speed) * dt;
+        if (level >= peak) { peak = level; speed = -.45; }
+        return vec4f(level, peak, speed, was.w + (level - was.w) * min(1., dt * 3.));
+    }
+    if (p.y < 4) { return vec4f(0.); }
+    let n = i32(clamp(state(6u), 0., 8.));
+    if (p.y - 4 < n) { return vec4f(level); }
+    return stored(p.x, p.y - n);
+}
+fn tint(x: f32) -> vec3f {
+    let v = clamp(x, 0., 1.) * 4.;
+    var c = array<vec3f, 5>(vec3f(1., .34, .06), vec3f(1., .09, .22), vec3f(.46, .13, 1.), vec3f(.06, .36, 1.), vec3f(.12, .86, 1.));
+    let i = min(u32(v), 3u);
+    return mix(c[i], c[i + 1u], smoothstep(0., 1., fract(v)));
+}
+fn slab(f: f32, soft: f32) -> f32 { return smoothstep(.36 + soft, .36 - soft, abs(f - .5)); }
+fn foreground_present(unused: vec4f, uv: vec2f) -> vec4f {
+    if (counter(uv)) { return vec4f(0.); }
+    let size = vec2f(textureDimensions(fg_prev_tex));
+    let pixel = 1. / frame.size.y;
+    let x = (uv.x - LEFT) / WIDE;
+    let k = x * 64.;
+    let edge = 64. / (WIDE * frame.size.x);
+    let inside = step(0., x) * step(x, 1.);
+    let pulse = state(0u);
+    var c = vec3f(.0022, .0026, .0044) * (1.3 - .9 * length((uv - vec2f(.5, .55)) * vec2f(1., 1.3)));
+    if (uv.y <= BASE) {
+        let y = (BASE - uv.y) / TALL;
+        // Light in the air behind the bars follows the slow average.
+        let slow = textureSampleLevel(fg_prev_tex, fg_sampler, vec2f((clamp(k, .5, 63.5)) / size.x, .5 / size.y), 0.).w;
+        let away = max(0., y - slow * .8) + 6. * max(0., abs(x - .5) - .5);
+        c += tint(x) * slow * (.075 + .05 * pulse) * exp(-away * 4.2);
+        if (inside > 0. && y < 1.12) {
+            let v = stored(i32(min(k, 63.)), 0);
+            let f = fract(k);
+            let color = tint((floor(k) + .5) / 64.);
+            // Corners of the top are rounded.
+            let round_ = 7. * pixel / TALL;
+            let side = max(0., abs(f - .5) - .22) / .14;
+            let top = max(v.x, .006) - round_ * (1. - sqrt(max(0., 1. - side * side)));
+            let mask = slab(f, edge) * smoothstep(-pixel / TALL, pixel / TALL, top - y);
+            // The empty track, then the glass bar: bright rims, a hot top, a darker foot.
+            c += vec3f(.0036, .0041, .0060) * slab(f, edge) * step(y, 1.) * (1. - mask);
+            let t = clamp(y / max(v.x, .01), 0., 1.);
+            let rim = smoothstep(.16, .36, abs(f - .5));
+            let shine = smoothstep(.10, .0, abs(f - .30));
+            var bar = color * (.20 + .85 * t * t + .38 * rim * (.35 + t) + .22 * shine * t);
+            bar += (color * 1.1 + .22) * exp(-(top - y) * 34.) * (.35 + .85 * v.x);
+            c = mix(c, bar * (.75 + .50 * v.x), mask);
+            // Glow around the head of the bar.
+            let q = vec2f((f - .5) * .55, (y - v.x) * 8.);
+            c += color * v.x * v.x * .16 * exp(-dot(q, q) * 4.) * (1. - mask);
+            let cap = smoothstep(1.9 * pixel, .9 * pixel, abs(uv.y - (BASE - v.y * TALL - 5. * pixel))) * slab(f, edge);
+            c = mix(c, color * .55 + .42, cap * smoothstep(.01, .04, v.y));
+        }
+    } else {
+        // The floor: what the bars shone a moment ago runs towards the viewer.
+        let far = .465 / (uv.y - .2);
+        let age = (1. - far) / .42;
+        let u = (.5 + (uv.x - .5) * far - LEFT) / WIDE;
+        let j = u * 64.;
+        if (u > 0. && u < 1.) {
+            let row = max(age * PAST - state(7u), 0.) + 4.5;
+            let past = textureSampleLevel(fg_prev_tex, fg_sampler, vec2f((floor(j) + .5) / size.x, row / size.y), 0.).x;
+            let color = tint((floor(j) + .5) / 64.);
+            let f = fract(j);
+            let lane = smoothstep(.5, .12, abs(f - .5)) * .8 + .2;
+            c += color * past * past * lane * (.70 + .15 * pulse) * pow(max(0., 1. - age), 1.5) * smoothstep(0., .05, age);
+        }
+        if (inside > 0.) {
+            // The bars in the polished floor.
+            let y = (uv.y - BASE) / (TALL * .62);
+            let v = stored(i32(min(k, 63.)), 0);
+            let blur = .02 + y * .5;
+            let seen = smoothstep(blur, -blur, y - v.x) * smoothstep(.40 + blur, .30 - blur * .4, abs(fract(k) - .5));
+            c += tint((floor(k) + .5) / 64.) * seen * .34 * exp(-y * 5.5);
+        }
+    }
+    // The edge where the bars stand.
+    let line = smoothstep(1.4 * pixel, .4 * pixel, abs(uv.y - BASE)) * smoothstep(.56, .40, abs(uv.x - .5));
+    c += vec3f(.10, .11, .14) * line;
+    return vec4f(film(c, uv), 1.);
+}
+"""

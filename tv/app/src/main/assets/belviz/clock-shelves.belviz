@@ -1,0 +1,430 @@
+name = "Wall of Clocks"
+version = 1
+# The scene is made of pictures that only fit together in this shape.
+aspect = 1.7778
+fragment = "fn visualize(uv: vec2f) -> vec3f { return vec3f(0.); }"
+
+# The boxes light up as the spectrum. All clocks show the time of day.
+[script]
+init = "pulse = 0; low = 0; high = 0; b0 = 0; b1 = 0; b2 = 0; b3 = 0; b4 = 0; b5 = 0; b6 = 0; b7 = 0; b8 = 0; b9 = 0; b10 = 0; b11 = 0; b12 = 0; b13 = 0; b14 = 0; b15 = 0; t = 0; spin = 0; r1 = 9; r2 = 9; r3 = 9; shot = 0; tod = 0; day = 0; mday = 1"
+beat = "pulse = 1; r3 = r2; r2 = r1; r1 = 0; shot = 1 - shot"
+frame = """
+pulse = pulse * pow(0.02, dt)
+low = low + (bass - low) * min(1, dt * 12)
+high = high + (treble - high) * min(1, dt * 9)
+spin = spin + dt * 1.9
+r1 = r1 + dt; r2 = r2 + dt; r3 = r3 + dt
+t = min(1, spectrum(0) * 1.10)
+b0 = max(b0 + (t - b0) * min(1, dt * 4), min(t, b0 + dt * 8))
+t = min(1, spectrum(1) * 1.23)
+b1 = max(b1 + (t - b1) * min(1, dt * 4), min(t, b1 + dt * 8))
+t = min(1, spectrum(2) * 1.36)
+b2 = max(b2 + (t - b2) * min(1, dt * 4), min(t, b2 + dt * 8))
+t = min(1, spectrum(4) * 1.49)
+b3 = max(b3 + (t - b3) * min(1, dt * 4), min(t, b3 + dt * 8))
+t = min(1, spectrum(6) * 1.62)
+b4 = max(b4 + (t - b4) * min(1, dt * 4), min(t, b4 + dt * 8))
+t = min(1, spectrum(8) * 1.75)
+b5 = max(b5 + (t - b5) * min(1, dt * 4), min(t, b5 + dt * 8))
+t = min(1, spectrum(11) * 1.88)
+b6 = max(b6 + (t - b6) * min(1, dt * 4), min(t, b6 + dt * 8))
+t = min(1, spectrum(14) * 2.01)
+b7 = max(b7 + (t - b7) * min(1, dt * 4), min(t, b7 + dt * 8))
+t = min(1, spectrum(18) * 2.14)
+b8 = max(b8 + (t - b8) * min(1, dt * 4), min(t, b8 + dt * 8))
+t = min(1, spectrum(22) * 2.27)
+b9 = max(b9 + (t - b9) * min(1, dt * 4), min(t, b9 + dt * 8))
+t = min(1, spectrum(27) * 2.40)
+b10 = max(b10 + (t - b10) * min(1, dt * 4), min(t, b10 + dt * 8))
+t = min(1, spectrum(32) * 2.53)
+b11 = max(b11 + (t - b11) * min(1, dt * 4), min(t, b11 + dt * 8))
+t = min(1, spectrum(38) * 2.66)
+b12 = max(b12 + (t - b12) * min(1, dt * 4), min(t, b12 + dt * 8))
+t = min(1, spectrum(45) * 2.79)
+b13 = max(b13 + (t - b13) * min(1, dt * 4), min(t, b13 + dt * 8))
+t = min(1, spectrum(52) * 2.92)
+b14 = max(b14 + (t - b14) * min(1, dt * 4), min(t, b14 + dt * 8))
+t = min(1, spectrum(60) * 3.05)
+b15 = max(b15 + (t - b15) * min(1, dt * 4), min(t, b15 + dt * 8))
+tod = time_of_day
+day = weekday
+mday = month_day
+"""
+
+[[image]]
+id = "back"
+source = "clock-shelves/back.jpg"
+position = [0.5, 0.5]
+size = 1.0
+max_width = 2
+z = 1
+
+[[text]]
+id = "title-shadow"
+value = "${track.title}"
+fallback = "Song title"
+font = "clock-shelves/Caprasimo-Regular.ttf"
+align = "center"
+position = [0.50964, 0.55185]
+size = 168
+reference_height = 1080
+max_width = 0.5
+min_size = 84
+color = "#2A2018"
+opacity = 0.38
+z = 20
+
+[[text]]
+id = "title-side-2"
+value = "${track.title}"
+fallback = "Song title"
+font = "clock-shelves/Caprasimo-Regular.ttf"
+align = "center"
+position = [0.50703, 0.54630]
+size = 168
+reference_height = 1080
+max_width = 0.5
+min_size = 84
+color = "#8E0F14"
+z = 21
+
+[[text]]
+id = "title-side-1"
+value = "${track.title}"
+fallback = "Song title"
+font = "clock-shelves/Caprasimo-Regular.ttf"
+align = "center"
+position = [0.50599, 0.54352]
+size = 168
+reference_height = 1080
+max_width = 0.5
+min_size = 84
+color = "#8E0F14"
+z = 22
+
+[[text]]
+id = "title"
+value = "${track.title}"
+fallback = "Song title"
+font = "clock-shelves/Caprasimo-Regular.ttf"
+align = "center"
+position = [0.50495, 0.54074]
+size = 168
+reference_height = 1080
+max_width = 0.5
+min_size = 84
+color = "#D81F22"
+z = 23
+
+[[text]]
+id = "artist-shadow"
+value = "${track.artist}"
+fallback = "Artist"
+font = "clock-shelves/Caprasimo-Regular.ttf"
+align = "center"
+position = [0.50964, 0.72963]
+size = 150
+reference_height = 1080
+max_width = 0.5
+min_size = 70
+color = "#2A2018"
+opacity = 0.38
+z = 20
+
+[[text]]
+id = "artist-side-2"
+value = "${track.artist}"
+fallback = "Artist"
+font = "clock-shelves/Caprasimo-Regular.ttf"
+align = "center"
+position = [0.50703, 0.72407]
+size = 150
+reference_height = 1080
+max_width = 0.5
+min_size = 70
+color = "#07564F"
+z = 21
+
+[[text]]
+id = "artist-side-1"
+value = "${track.artist}"
+fallback = "Artist"
+font = "clock-shelves/Caprasimo-Regular.ttf"
+align = "center"
+position = [0.50599, 0.72130]
+size = 150
+reference_height = 1080
+max_width = 0.5
+min_size = 70
+color = "#07564F"
+z = 22
+
+[[text]]
+id = "artist"
+value = "${track.artist}"
+fallback = "Artist"
+font = "clock-shelves/Caprasimo-Regular.ttf"
+align = "center"
+position = [0.50495, 0.71852]
+size = 150
+reference_height = 1080
+max_width = 0.5
+min_size = 70
+color = "#128C80"
+z = 23
+
+# Light in the boxes, the clocks, their hands and digits: small pieces, nothing else is drawn.
+[foreground]
+z = 5
+areas = [[0.0, 0.0, 0.001, 0.001]]
+texture = "clock-shelves/clocks.png"
+sprites = 165
+shader = """
+const SCREEN = vec2f(1920., 1080.);
+const PI = 3.14159265;
+// Left and right of the nine columns, top and bottom of the five rows (from below).
+const COLS = array<vec2f, 9>(vec2f(26., 232.), vec2f(246., 444.), vec2f(457., 653.), vec2f(667., 855.), vec2f(869., 1062.), vec2f(1075., 1276.), vec2f(1289., 1482.), vec2f(1495., 1689.), vec2f(1702., 1895.));
+const ROWS = array<vec2f, 5>(vec2f(881., 1054.), vec2f(688., 863.), vec2f(495., 674.), vec2f(292., 481.), vec2f(27., 278.));
+// The clocks: middle, half width and half height in the picture.
+const CLOCKS = array<vec4f, 35>(
+    vec4f(146., 156., 86., 121.),
+    vec4f(346., 166., 77., 111.),
+    vec4f(553., 153., 92., 99.),
+    vec4f(761., 198.5, 98., 77.5),
+    vec4f(964., 155., 87., 124.),
+    vec4f(1174., 200.5, 99., 77.5),
+    vec4f(1385., 171.5, 60., 105.5),
+    vec4f(1589.5, 153.5, 51.5, 123.5),
+    vec4f(1801., 146., 89., 103.),
+    vec4f(132.5, 402.5, 91.5, 79.5),
+    vec4f(349.5, 391.5, 51.5, 88.5),
+    vec4f(555., 390., 84., 92.),
+    vec4f(761.5, 411.5, 79.5, 70.5),
+    vec4f(965., 388.5, 69., 94.5),
+    vec4f(1172.5, 408.5, 81.5, 74.5),
+    vec4f(1384., 399.5, 84., 81.5),
+    vec4f(1590., 408.5, 86., 74.5),
+    vec4f(1798., 387., 67., 95.),
+    vec4f(131., 572.5, 42., 75.5),
+    vec4f(347.5, 607., 90.5, 70.),
+    vec4f(1590., 594.5, 79., 82.5),
+    vec4f(1796.5, 604.5, 73.5, 71.5),
+    vec4f(127.5, 800.5, 99.5, 67.5),
+    vec4f(346.5, 781.5, 81.5, 88.5),
+    vec4f(1590.5, 781., 61.5, 88.),
+    vec4f(1797.5, 815., 94.5, 53.),
+    vec4f(126.5, 979.5, 93.5, 76.5),
+    vec4f(346.5, 991., 94.5, 65.),
+    vec4f(560., 975., 81., 80.),
+    vec4f(761., 969., 79., 86.),
+    vec4f(965., 981., 90., 73.),
+    vec4f(1174.5, 992.5, 94.5, 61.5),
+    vec4f(1385.5, 970., 82.5, 82.),
+    vec4f(1590.5, 970., 57.5, 85.),
+    vec4f(1796., 970.5, 73., 85.5));
+// Their column, their row from below, and whether they hang.
+const PLACES = array<vec3u, 35>(vec3u(0u, 4u, 0u), vec3u(1u, 4u, 0u), vec3u(2u, 4u, 1u), vec3u(3u, 4u, 0u), vec3u(4u, 4u, 1u), vec3u(5u, 4u, 0u), vec3u(6u, 4u, 0u), vec3u(7u, 4u, 0u), vec3u(8u, 4u, 1u), vec3u(0u, 3u, 0u), vec3u(1u, 3u, 0u), vec3u(2u, 3u, 0u), vec3u(3u, 3u, 0u), vec3u(4u, 3u, 0u), vec3u(5u, 3u, 0u), vec3u(6u, 3u, 0u), vec3u(7u, 3u, 0u), vec3u(8u, 3u, 0u), vec3u(0u, 2u, 1u), vec3u(1u, 2u, 0u), vec3u(7u, 2u, 0u), vec3u(8u, 2u, 0u), vec3u(0u, 1u, 0u), vec3u(1u, 1u, 0u), vec3u(7u, 1u, 0u), vec3u(8u, 1u, 0u), vec3u(0u, 0u, 0u), vec3u(1u, 0u, 0u), vec3u(2u, 0u, 0u), vec3u(3u, 0u, 0u), vec3u(4u, 0u, 0u), vec3u(5u, 0u, 0u), vec3u(6u, 0u, 1u), vec3u(7u, 0u, 0u), vec3u(8u, 0u, 0u));
+// The dials: middle, length of the long hand, number of the clock (and a half for light hands).
+const DIALS = array<vec4f, 28>(
+    vec4f(119., 212.5, 38., 0),
+    vec4f(345., 190., 50., 1),
+    vec4f(553., 154., 38., 2),
+    vec4f(764.5, 186., 36., 3),
+    vec4f(963.5, 163., 27., 4.5),
+    vec4f(1589.5, 99., 19., 7),
+    vec4f(1788., 172., 52., 8),
+    vec4f(132., 388., 40., 9),
+    vec4f(345.5, 389., 30., 10),
+    vec4f(555., 383.5, 56., 11),
+    vec4f(762., 408., 35., 12),
+    vec4f(1383.5, 400., 31., 15),
+    vec4f(1595.5, 395., 36., 16),
+    vec4f(1797.5, 358., 27., 17),
+    vec4f(131., 607., 26., 18),
+    vec4f(306., 607., 27., 19),
+    vec4f(387.5, 607.5, 27., 19),
+    vec4f(1590., 592.5, 35., 20),
+    vec4f(1785., 600.5, 29., 21),
+    vec4f(128., 790., 36., 22),
+    vec4f(347., 761., 20., 23),
+    vec4f(398., 976., 24., 27),
+    vec4f(558.5, 975., 43., 28),
+    vec4f(762., 961., 36., 29),
+    vec4f(964.5, 971.5, 34., 30),
+    vec4f(1385.5, 971., 34., 32),
+    vec4f(1590.5, 977.5, 28., 33),
+    vec4f(1796.5, 971.5, 25., 34));
+const SECONDS = array<u32, 8>(1u, 6u, 7u, 8u, 17u, 19u, 22u, 27u);
+// Digits: middle and half height; the first two clocks have flaps, then the day, then the red ones.
+const DIGITS = array<vec3f, 11>(vec3f(1119.5, 191., 29.), vec3f(1149.5, 191., 29.), vec3f(1198.5, 191., 29.), vec3f(1228.5, 191., 29.),
+    vec3f(1140.5, 982., 18.), vec3f(1159.5, 982., 18.), vec3f(1187.5, 982., 18.), vec3f(1206.5, 982., 18.),
+    vec3f(331.5, 977.5, 18.), vec3f(350.5, 977.5, 18.), vec3f(291., 977.5, 12.));
+
+struct Pose { pin: vec2f, shift: vec2f, turn: vec2f }
+fn put(p: vec2f, up: vec2f, wide: f32, a: vec4f, b: vec4f) -> Sprite { return Sprite(p / SCREEN, up / 1080., wide / 1080., a, b); }
+fn none() -> Sprite { return Sprite(vec2f(-9.), vec2f(0., .0001), .0001, vec4f(0.), vec4f(0.)); }
+fn lit(col: u32, row: u32) -> f32 {
+    let x = f32(col) * 1.875;
+    let i = min(u32(x), 14u);
+    return clamp(mix(state(3u + i), state(4u + i), fract(x)) * 5.4 - f32(row), 0., 1.);
+}
+// How a clock moves: on a beat the standing ones hop and the hanging ones swing, if their box is lit.
+fn pose(k: u32) -> Pose {
+    var places = PLACES;
+    var clocks = CLOCKS;
+    let w = places[k];
+    let c = clocks[k];
+    let on = lit(w.x, w.y);
+    let side = select(-1., 1., ((k + u32(state(24u))) & 1u) == 0u);
+    let age = state(21u);
+    var turn = 0.;
+    var rise = 0.;
+    var pin = vec2f(c.x, c.y + c.w);
+    if (w.z == 1u) {
+        pin.y = c.y - c.w;
+        turn = side * on * .085 * exp(-age * 2.6) * sin(age * 11.);
+    } else {
+        let way = min(age * 3.4, 1.);
+        rise = -on * 13. * 4. * way * (1. - way);
+        turn = side * on * .05 * sin(way * PI);
+    }
+    // The alarm clock rings.
+    if (k == 1u) { turn += .05 * on * exp(-age * 5.) * sin(frame.time * 75.); }
+    return Pose(pin, vec2f(0., rise), vec2f(cos(turn), sin(turn)));
+}
+fn rot(v: vec2f, t: vec2f) -> vec2f { return vec2f(v.x * t.x - v.y * t.y, v.x * t.y + v.y * t.x); }
+fn at(p: vec2f, q: Pose) -> vec2f { return q.pin + q.shift + rot(p - q.pin, q.turn); }
+// A piece of the picture, moved with its clock. `size` is half its width and height.
+fn piece(p: vec2f, size: vec2f, from_: vec2f, half: vec2f, q: Pose) -> Sprite {
+    return put(at(p, q), rot(vec2f(0., -size.y), q.turn), size.x, vec4f(1., 0., 0., 0.), vec4f(from_, half));
+}
+// A hand from the middle of a dial, `turn` in whole turns from twelve.
+fn hand(p: vec2f, turn: f32, long: f32, wide: f32, kind: f32, q: Pose) -> Sprite {
+    let a = turn * 2. * PI;
+    let d = vec2f(sin(a), -cos(a));
+    let back = long * .2 + 1.;
+    let half = .5 * (long + back);
+    return put(at(p + d * (long - half), q), rot(d, q.turn) * half, wide, vec4f(2., wide, half, kind), vec4f(0.));
+}
+fn digit(n: u32) -> vec2f { return vec2f(510. + 60. * f32(n % 10u), 545.); }
+fn sprite(i: u32) -> Sprite {
+    let now = state(25u);
+    let t = u32(now);
+    let h = t / 3600u;
+    let m = (t / 60u) % 60u;
+    // The seconds hand jumps and trembles a little.
+    let part = fract(now);
+    let tick = f32(t % 60u) - exp(-part * 16.) * cos(part * 55.);
+    if (i < 45u) {
+        let on = lit(i % 9u, i / 9u);
+        if (on < .01) { return none(); }
+        var cols = COLS;
+        var rows = ROWS;
+        let x = cols[i % 9u];
+        var y = rows[i / 9u];
+        // The two wide boxes are lit in five places each.
+        let wide = (i / 9u == 1u || i / 9u == 2u) && i % 9u > 1u && i % 9u < 7u;
+        let half = vec2f(.5 * (x.y - x.x) + select(0., 62., wide), .5 * (y.y - y.x));
+        return put(vec2f(.5 * (x.x + x.y), .5 * (y.x + y.y)), vec2f(0., -half.y), half.x, vec4f(0., on, select(0., 1., wide), 0.), vec4f(0.));
+    }
+    var k = i - 45u;
+    if (k < 35u) {
+        var clocks = CLOCKS;
+        let c = clocks[k];
+        return piece(c.xy, c.zw, c.xy, c.zw, pose(k));
+    }
+    k -= 35u;
+    if (k == 0u) {
+        // The tail of the cat goes once a second.
+        var q = pose(18u);
+        let top = at(vec2f(131., 646.), q);
+        let a = .32 * sin(now * PI);
+        return piece(vec2f(131., 683.), vec2f(17., 38.), vec2f(131., 683.), vec2f(17., 38.), Pose(vec2f(131., 646.), top - vec2f(131., 646.), vec2f(cos(a), sin(a))));
+    }
+    k -= 1u;
+    if (k < 56u) {
+        var dials = DIALS;
+        let d = dials[k / 2u];
+        let q = pose(u32(d.w));
+        let light = 2. * fract(d.w);
+        let hour = f32(t % 43200u) / 43200.;
+        let minute = (f32(m) + f32(t % 60u) / 60.) / 60.;
+        if (k % 2u == 0u) { return hand(d.xy, hour, d.z * .64, 1.5 + d.z * .050, light, q); }
+        return hand(d.xy, minute, d.z, 1.2 + d.z * .036, light, q);
+    }
+    k -= 56u;
+    if (k < 8u) {
+        var list = SECONDS;
+        var dials = DIALS;
+        let d = dials[list[k]];
+        return hand(d.xy, tick / 60., d.z * .98, 1.1, 2., pose(u32(d.w)));
+    }
+    k -= 8u;
+    // The stopwatch counts seconds, the kitchen timer minutes.
+    if (k == 0u) { return hand(vec2f(964., 415.5), tick / 60., 42., 1.6, 2., pose(13u)); }
+    if (k == 1u) { return hand(vec2f(1172.5, 404.), (f32(m) + f32(t % 60u) / 60.) / 60., 30., 5., 2., pose(14u)); }
+    if (k == 2u) {
+        // The pendulum in the tall clock.
+        let a = .5 - .020 * sin(now * PI * 2.);
+        return hand(vec2f(1589.5, 152.), a, 66., 11., 3., pose(7u));
+    }
+    if (k == 3u) {
+        // The arm of the metronome.
+        return hand(vec2f(1590., 806.), .062 * sin(now * PI * 2.), 92., 8., 4., pose(24u));
+    }
+    k -= 4u;
+    if (k < 11u) {
+        var digits = DIGITS;
+        let g = digits[k];
+        let mday = u32(state(27u));
+        var n = array<u32, 10>(h / 10u, h % 10u, m / 10u, m % 10u, h / 10u, h % 10u, m / 10u, m % 10u, mday / 10u, mday % 10u);
+        let q = pose(select(select(5u, 31u, k > 3u), 27u, k > 7u));
+        // A flap turns over when the minute changes.
+        let flip = select(1., abs(cos(min(f32(t % 60u) + part, .4) * 2.5 * PI)), k == 3u || k == 7u);
+        if (k == 10u) { return piece(g.xy, vec2f(18.5, 11.1), vec2f(530. + 100. * state(26u), 630.), vec2f(50., 30.), q); }
+        return piece(g.xy, vec2f(g.z * .667, g.z * max(flip, .02)), digit(n[k]), vec2f(30., 45.), q);
+    }
+    k -= 11u;
+    let q = pose(25u);
+    if (k < 4u) {
+        var n = array<u32, 4>(h / 10u, h % 10u, m / 10u, m % 10u);
+        var x = array<f32, 4>(1742., 1774., 1812., 1844.);
+        return piece(vec2f(x[k], 811.), vec2f(17., 25.5), digit(n[k]) + vec2f(0., 180.), vec2f(30., 45.), q);
+    }
+    if (part > .5) { return none(); }
+    return put(at(vec2f(1793., 811.), q), vec2f(0., -12.), 3., vec4f(3., 0., 0., 0.), vec4f(0.));
+}
+fn sprite_light(c: vec2f, uv: vec2f, a: vec4f, b: vec4f) -> vec4f {
+    if (a.x < .5) {
+        // A lamp behind the clock: strongest low in the middle of the box.
+        let p = vec2f(c.x * .9, c.y * .72 + .34);
+        let d = clamp(1. - .62 * dot(p, p), 0., 1.);
+        let side = 1. - c.x * c.x;
+        let v = a.y * mix(.50 + .48 * d, side * side * (.55 + .45 * d), a.z);
+        return vec4f(vec3f(1.15, mix(.80, .68, d), mix(.36, .02, d)) * v, v);
+    }
+    if (a.x < 1.5) {
+        let t = fg_tex((b.xy - c * b.zw) / SCREEN);
+        return vec4f(t.rgb * t.rgb * t.a, t.a);
+    }
+    if (a.x > 2.5) { return vec4f(vec3f(1., .02, .01) * step(.5, abs(c.y)), step(.5, abs(c.y))); }
+    // Hands: x and y in pixels, y from the middle of the dial.
+    let x = abs(c.x) * a.y;
+    let y = c.y * a.z + a.z * .66;
+    let long = a.z * 1.66;
+    if (a.w < 2.5) {
+        let wide = a.y * mix(1., .45, clamp(y / long, 0., 1.)) * select(1., .62, a.w > 1.5);
+        let v = clamp(wide - x + .5, 0., 1.);
+        return vec4f(select(select(vec3f(.012, .011, .012), vec3f(.86, .78, .58), a.w > .5), vec3f(.62, .012, .012), a.w > 1.5) * v, v);
+    }
+    if (a.w < 3.5) {
+        let r = length(vec2f(x, y - long + 11.));
+        let v = max(clamp(10.5 - r, 0., 1.), clamp(1.6 - x, 0., 1.) * step(0., y));
+        return vec4f(vec3f(.80, .48, .12) * (.55 + .6 * clamp(1. - r * .08, 0., 1.)) * v, v);
+    }
+    let w = max(clamp(1.8 - x, 0., 1.) * step(0., y), clamp(7. - x + .5, 0., 1.) * clamp(9.5 - abs(y - long * .62), 0., 1.));
+    return vec4f(mix(vec3f(.75, .75, .72), vec3f(.72, .42, .10), step(3., x) + step(abs(y - long * .62), 9.5) * step(x, 3.)) * w, w);
+}
+
+fn foreground(uv: vec2f) -> vec4f { return vec4f(0.); }
+"""

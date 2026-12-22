@@ -1,0 +1,25 @@
+# libbeesonicbelviz.so: the BelViz engine and the app's JNI bridge. Built by ../build.sh, not by Gradle.
+[package]
+name = "beesonicbelviz"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+# The engine without a window, sound output or MilkDrop import (projectM plays those presets). The belviz folder is beside beesonic.
+belviz = { path = "../../../../belviz", default-features = false }
+anyhow = "1"
+jni = { version = "0.21", default-features = false }
+pollster = "0.3"
+raw-window-handle = "0.6"
+wgpu = "22.1"
+
+[profile.release]
+lto = "thin"
+codegen-units = 4
+strip = true
+
+[workspace]

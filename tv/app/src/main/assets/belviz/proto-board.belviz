@@ -1,0 +1,257 @@
+name = "Circuit Board Prototype"
+version = 1
+# The scene is made of pictures that only fit together in this shape.
+aspect = 1.7778
+fragment = "fn visualize(uv: vec2f) -> vec3f { return vec3f(0.); }"
+
+# Three little players dance on the beat, the bars are the spectrum, the buttons count and follow the notes, the speaker moves with the bass.
+[script]
+init = "pulse = 0; low = 0; high = 0; b0 = 0; b1 = 0; b2 = 0; b3 = 0; b4 = 0; b5 = 0; b6 = 0; b7 = 0; b8 = 0; b9 = 0; b10 = 0; b11 = 0; b12 = 0; b13 = 0; b14 = 0; b15 = 0; t = 0; spin = 0; r1 = 9; r2 = 9; r3 = 9; loud = 0.6; gain = 1; step = 0; s0 = 0.5; s1 = 0.5; s2 = 0.5; s3 = 0.5; s4 = 0.5; s5 = 0.5; s6 = 0.5; s7 = 0.5"
+beat = "pulse = 1; r3 = r2; r2 = r1; r1 = 0; step = step + 1; step = step - 16 * floor(step / 16)"
+frame = """
+pulse = pulse * pow(0.02, dt)
+low = low + (bass - low) * min(1, dt * 12)
+high = high + (treble - high) * min(1, dt * 9)
+spin = spin + dt * 1.9
+r1 = r1 + dt; r2 = r2 + dt; r3 = r3 + dt
+t = min(1, spectrum(0) * 1.10)
+b0 = max(b0 + (t - b0) * min(1, dt * 4), min(t, b0 + dt * 8))
+t = min(1, spectrum(1) * 1.23)
+b1 = max(b1 + (t - b1) * min(1, dt * 4), min(t, b1 + dt * 8))
+t = min(1, spectrum(2) * 1.36)
+b2 = max(b2 + (t - b2) * min(1, dt * 4), min(t, b2 + dt * 8))
+t = min(1, spectrum(4) * 1.49)
+b3 = max(b3 + (t - b3) * min(1, dt * 4), min(t, b3 + dt * 8))
+t = min(1, spectrum(6) * 1.62)
+b4 = max(b4 + (t - b4) * min(1, dt * 4), min(t, b4 + dt * 8))
+t = min(1, spectrum(8) * 1.75)
+b5 = max(b5 + (t - b5) * min(1, dt * 4), min(t, b5 + dt * 8))
+t = min(1, spectrum(11) * 1.88)
+b6 = max(b6 + (t - b6) * min(1, dt * 4), min(t, b6 + dt * 8))
+t = min(1, spectrum(14) * 2.01)
+b7 = max(b7 + (t - b7) * min(1, dt * 4), min(t, b7 + dt * 8))
+t = min(1, spectrum(18) * 2.14)
+b8 = max(b8 + (t - b8) * min(1, dt * 4), min(t, b8 + dt * 8))
+t = min(1, spectrum(22) * 2.27)
+b9 = max(b9 + (t - b9) * min(1, dt * 4), min(t, b9 + dt * 8))
+t = min(1, spectrum(27) * 2.40)
+b10 = max(b10 + (t - b10) * min(1, dt * 4), min(t, b10 + dt * 8))
+t = min(1, spectrum(32) * 2.53)
+b11 = max(b11 + (t - b11) * min(1, dt * 4), min(t, b11 + dt * 8))
+t = min(1, spectrum(38) * 2.66)
+b12 = max(b12 + (t - b12) * min(1, dt * 4), min(t, b12 + dt * 8))
+t = min(1, spectrum(45) * 2.79)
+b13 = max(b13 + (t - b13) * min(1, dt * 4), min(t, b13 + dt * 8))
+t = min(1, spectrum(52) * 2.92)
+b14 = max(b14 + (t - b14) * min(1, dt * 4), min(t, b14 + dt * 8))
+t = min(1, spectrum(60) * 3.05)
+b15 = max(b15 + (t - b15) * min(1, dt * 4), min(t, b15 + dt * 8))
+t = max(max(max(max(max(max(max(max(max(max(max(max(max(max(max(max(max(spectrum(0), spectrum(1)), spectrum(2)), spectrum(3)), spectrum(4)), spectrum(5)), spectrum(6)), spectrum(8)), spectrum(10)), spectrum(12)), spectrum(14)), spectrum(17)), spectrum(20)), spectrum(24)), spectrum(28)), spectrum(34)), spectrum(42)), spectrum(52))
+loud = max(t, loud + (t - loud) * min(1, dt * 0.2))
+gain = 0.88 / max(loud, 0.38)
+s0 = s0 + (0.08 + 0.84 * gain * b0 - s0) * min(1, dt * 2)
+s1 = s1 + (0.08 + 0.84 * gain * b2 - s1) * min(1, dt * 2)
+s2 = s2 + (0.08 + 0.84 * gain * b4 - s2) * min(1, dt * 2)
+s3 = s3 + (0.08 + 0.84 * gain * b6 - s3) * min(1, dt * 2)
+s4 = s4 + (0.08 + 0.84 * gain * b8 - s4) * min(1, dt * 2)
+s5 = s5 + (0.08 + 0.84 * gain * b10 - s5) * min(1, dt * 2)
+s6 = s6 + (0.08 + 0.84 * gain * b12 - s6) * min(1, dt * 2)
+s7 = s7 + (0.08 + 0.84 * gain * b14 - s7) * min(1, dt * 2)
+"""
+
+[[image]]
+id = "back"
+source = "proto-board/back.jpg"
+position = [0.5, 0.5]
+size = 1.0
+max_width = 2
+z = 1
+
+[[text]]
+id = "title"
+value = "${track.title}"
+fallback = "Song title"
+font = "proto-board/BelVizDot-Bold.ttf"
+align = "left"
+position = [0.31250, 0.34167]
+size = 74
+reference_height = 1080
+max_width = 0.222
+min_size = 50
+color = "#3F4A40"
+z = 20
+
+[[text]]
+id = "artist"
+value = "${track.artist}"
+fallback = "Artist"
+font = "proto-board/BelVizDot-Bold.ttf"
+align = "left"
+position = [0.31250, 0.40463]
+size = 60
+reference_height = 1080
+max_width = 0.222
+min_size = 40
+color = "#3F4A40"
+z = 20
+
+# Display, knobs, lit buttons, a lamp and the speaker: nothing else is drawn.
+[foreground]
+z = 5
+areas = [[0.0, 0.0, 0.001, 0.001]]
+texture = "proto-board/parts.png"
+sprites = 89
+shader = """
+const SCREEN = vec2f(1920., 1080.);
+fn put(p: vec2f, up: vec2f, wide: f32, a: vec4f, b: vec4f) -> Sprite { return Sprite(p / SCREEN, up / 1080., wide / 1080., a, b); }
+fn none() -> Sprite { return Sprite(vec2f(-9.), vec2f(0., .0001), .0001, vec4f(0.), vec4f(0.)); }
+fn box(p: vec2f, half: vec2f, a: vec4f, b: vec4f) -> Sprite { return put(p, vec2f(0., -half.y), half.x, a, b); }
+fn hash(n: u32) -> f32 {
+    var h = n * 747796405u + 2891336453u;
+    h = ((h >> ((h >> 28u) + 4u)) ^ h) * 277803737u;
+    return f32((h >> 22u) ^ h) / 4294967296.;
+}
+fn band(x: f32) -> f32 {
+    let v = clamp(x, 0., 1.) * 15.;
+    let i = min(u32(v), 14u);
+    return mix(state(3u + i), state(4u + i), fract(v));
+}
+fn light(c: vec3f) -> vec3f { return c * (c * (c * .305306 + .682171) + .012523); }
+// Soft light added to the picture.
+fn glow(p: vec2f, half: vec2f, color: vec3f) -> Sprite { return box(p, half, vec4f(1., 0., 0., 0.), vec4f(color, 0.)); }
+// A needle from `near` to `far` from its pin, `a` from straight up.
+fn needle(pin: vec2f, a: f32, near: f32, far: f32, wide: f32, color: vec3f, alpha: f32) -> Sprite {
+    let d = vec2f(sin(a), -cos(a));
+    return put(pin + d * .5 * (near + far), d * .5 * (far - near), wide + 1., vec4f(2., wide, alpha, 0.), vec4f(color, 0.));
+}
+
+const ATLAS = vec2f(760., 468.);
+fn button(p: vec2f, r: f32, kind: u32, on: f32) -> Sprite {
+    if (on < .01) { return none(); }
+    return box(p, vec2f(23.), vec4f(5., on, r, 0.), vec4f(653. + 50. * f32(kind % 2u), 23. + 50. * f32(kind / 2u), 23., 23.));
+}
+fn sprite(i: u32) -> Sprite {
+    let step_ = u32(state(26u) + .5);
+    let gain = state(25u);
+    if (i < 23u) {
+        let x = f32(i) / 22.;
+        let v = clamp(band(x) * gain * (.86 + .22 * hash(i)), .08, 1.);
+        return box(vec2f(593. + 26.2 * f32(i), 541.), vec2f(9.5, 62.), vec4f(3., v * 12., 12., 0.), vec4f(0.));
+    }
+    if (i < 26u) {
+        // Each player has its own order of steps.
+        let k = i - 23u;
+        var p = array<vec2f, 3>(vec2f(1108., 414.), vec2f(313., 403.), vec2f(1354., 418.));
+        var size = array<f32, 3>(68., 45., 52.);
+        let pose = (step_ * select(1u, 3u, k == 1u) + k) % 4u;
+        return box(p[k], vec2f(size[k]), vec4f(4., 0., 0., 0.), vec4f(78. + 156. * f32(pose), 78. + 156. * f32(k), 78., 78.));
+    }
+    if (i < 29u) {
+        let k = i - 26u;
+        var p = array<vec2f, 3>(vec2f(1160., 356.), vec2f(268., 392.), vec2f(1300., 386.));
+        let jump = select(0., 5., (step_ + k) % 2u == 0u);
+        return box(p[k] - vec2f(0., jump), vec2f(select(13., 17., k == 0u)), vec4f(6., 0., 0., 0.), vec4f(0.));
+    }
+    if (i < 37u) {
+        // Eight steps in the left display.
+        let k = i - 29u;
+        return box(vec2f(364. + 14.2 * f32(k), 450.), vec2f(5.5, 8.), vec4f(7., select(0., 1., k <= step_ % 8u), 0., 0.), vec4f(5.5, 8., 0., 0.));
+    }
+    if (i < 47u) {
+        let k = f32(i - 37u);
+        return box(vec2f(1418. + 12. * k, 428.), vec2f(4.6, 46.), vec4f(3., clamp(band(.35 + .065 * k) * gain, .12, 1.) * 9., 9., 0.), vec4f(0.));
+    }
+    if (i < 55u) {
+        let k = i - 47u;
+        var pins = array<vec2f, 8>(vec2f(634.5, 700.), vec2f(798.5, 700.), vec2f(964.5, 700.), vec2f(1131., 700.), vec2f(285., 537.), vec2f(431.5, 537.), vec2f(1335., 557.), vec2f(1489., 557.));
+        let a = mix(-2.2, 2.2, clamp(state(27u + k), 0., 1.));
+        let big = k < 4u;
+        return needle(pins[k], a, select(12., 15., big), select(30., 36., big), 1.8, select(vec3f(.02), vec3f(.85), k > 0u && big), 1.);
+    }
+    if (i < 71u) {
+        let k = i - 55u;
+        var x = array<f32, 4>(262., 328., 393., 459.);
+        var y = array<f32, 4>(660., 731.5, 804., 877.);
+        return button(vec2f(x[k % 4u], y[k / 4u]), 19.5, 0u, select(0., 1., k == step_));
+    }
+    if (i < 79u) {
+        let k = i - 71u;
+        var x = array<f32, 4>(1306.5, 1376., 1445., 1514.);
+        let v = band(f32(k) / 7.) * gain;
+        return button(vec2f(x[k % 4u], select(725., 824., k > 3u)), 19.5, 1u, smoothstep(.55, .70, v));
+    }
+    if (i < 87u) {
+        let k = i - 79u;
+        var x = array<f32, 8>(600., 680.5, 759., 839.5, 959., 1028.5, 1098.5, 1168.);
+        if (k == 0u) { return button(vec2f(x[k], 863.), 21.5, 2u, 1.); }
+        if (k == 2u) { return button(vec2f(x[k], 863.), 21.5, 3u, select(0., 1., step_ % 2u == 0u)); }
+        if (k < 4u) { return none(); }
+        return button(vec2f(x[k], 863.), 20.5, 0u, select(0., 1., step_ / 4u == k - 4u));
+    }
+    if (i == 87u) { return box(vec2f(734., 188.), vec2f(24.), vec4f(8., .25 + .75 * state(0u), 0., 0.), vec4f(0.)); }
+    return box(vec2f(1417., 175.), vec2f(50.), vec4f(9., .16 * min(1., state(1u) * gain) + .05 * state(0u), 0., 0.), vec4f(692., 172., 50., 50.));
+}
+fn piece(c: vec2f, b: vec4f) -> vec4f {
+    let t = fg_tex((b.xy - c * b.zw) / ATLAS);
+    return vec4f(light(t.rgb) * t.a, t.a);
+}
+fn turned(c: vec2f, a: vec4f, b: vec4f) -> vec4f {
+    let q = -c;
+    let t = fg_tex((b.xy + vec2f(q.x * a.y + q.y * a.z, q.y * a.y - q.x * a.z) * b.z) / ATLAS);
+    let v = clamp((1. - length(c)) * b.w, 0., 1.);
+    return vec4f(light(t.rgb) * v, v);
+}
+// A key lit from inside: its own picture in a colour.
+fn key(c: vec2f, half: vec2f, r: f32, middle: vec2f, color: vec3f, on: f32) -> vec4f {
+    let d = max(abs(c) * half - half + r, vec2f(0.));
+    let v = clamp(r - length(d), 0., 1.) * on;
+    return vec4f(light(fg_tex((middle - c * half) / ATLAS).rgb) * color * v, v);
+}
+fn lamp(c: vec2f, size: f32, r: f32, color: vec3f, on: f32) -> vec4f {
+    let d = length(c) * size;
+    let core = clamp(r - d + .5, 0., 1.) * on;
+    let halo = max(0., 1. - d / size);
+    return vec4f((color + vec3f(.45, .30, .10) * clamp(1. - d / r, 0., 1.)) * core + color * halo * halo * .35 * on * (1. - core), core);
+}
+fn sprite_light(c: vec2f, uv: vec2f, a: vec4f, b: vec4f) -> vec4f {
+    if (a.x < 1.5) {
+        let d = max(0., 1. - dot(c, c));
+        return vec4f(b.rgb * d * d, 0.);
+    }
+    if (a.x < 2.5) {
+        let v = clamp(a.y - abs(c.x) * (a.y + 1.) + .5, 0., 1.) * a.z;
+        return vec4f(b.rgb * v, v);
+    }
+    let ink = vec3f(.008, .012, .009);
+    if (a.x < 3.5) {
+        let y = (c.y * .5 + .5) * a.z;
+        let v = clamp((.5 - abs(fract(y) - .5) - .10) * 9., 0., 1.) * step(floor(y) + .5, a.y) * .80;
+        return vec4f(ink * v, v);
+    }
+    if (a.x < 4.5) { let v = fg_tex((b.xy - c * b.zw) / ATLAS).a * .80; return vec4f(ink * v, v); }
+    if (a.x < 5.5) {
+        let t = light(fg_tex((b.xy - c * b.zw) / ATLAS).rgb);
+        let v = clamp(a.z - length(c) * 23. + .5, 0., 1.) * a.y;
+        return vec4f(t * v, v);
+    }
+    if (a.x < 6.5) {
+        let q = floor(vec2f(1. - c.x, 1. - c.y) * 4.);
+        let head = step(abs(q.x - 2.), 1.) * step(abs(q.y - 6.), .5);
+        let stem = step(abs(q.x - 3.), .1) * step(q.y, 6.);
+        let flag = step(abs(q.x - 4.5), .6) * step(abs(q.y - 1.), .1) + step(abs(q.x - 5.), .1) * step(abs(q.y - 2.), .1);
+        let v = min(1., head + stem + flag) * .80;
+        return vec4f(ink * v, v);
+    }
+    if (a.x < 7.5) {
+        let d = min(b.x - abs(c.x) * b.x, b.y - abs(c.y) * b.y);
+        let v = max(a.y, 1. - step(2., d)) * .80;
+        return vec4f(ink * v, v);
+    }
+    if (a.x < 8.5) { return lamp(c, 24., 5., vec3f(1., .16, .02), a.y); }
+    let r = length(c);
+    let t = light(fg_tex((b.xy - c * (1. - a.y * (1. - r * r)) * b.zw) / ATLAS).rgb) * (1. + 2. * a.y * (1. - r));
+    let v = clamp((1. - r) * 25., 0., 1.);
+    return vec4f(t * v, v);
+}
+fn foreground(uv: vec2f) -> vec4f { return vec4f(0.); }
+"""

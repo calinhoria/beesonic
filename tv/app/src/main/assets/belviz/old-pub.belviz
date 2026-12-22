@@ -1,0 +1,496 @@
+name = "Old Pub"
+version = 1
+# The scene is made of pictures that only fit together in this shape.
+aspect = 1.7778
+fragment = "fn visualize(uv: vec2f) -> vec3f { return vec3f(0.); }"
+
+# The lit bottles are the spectrum, the ring round the darts a second one; balls, dice, pinball and lamps follow the beat.
+[script]
+init = "pulse = 0; low = 0; high = 0; b0 = 0; b1 = 0; b2 = 0; b3 = 0; b4 = 0; b5 = 0; b6 = 0; b7 = 0; b8 = 0; b9 = 0; b10 = 0; b11 = 0; b12 = 0; b13 = 0; b14 = 0; b15 = 0; t = 0; loud = 0.6; gain = 1; count = 0; roll = 0; air = 1"
+beat = "air = air * (1 - floor(air)); pulse = 1; count = count + 1; count = count - 4096 * floor(count / 4096)"
+frame = """
+pulse = pulse * pow(0.02, dt)
+low = low + (bass - low) * min(1, dt * 10)
+high = high + (treble - high) * min(1, dt * 8)
+t = min(1, spectrum(0) * 1.10)
+b0 = max(b0 + (t - b0) * min(1, dt * 5), min(t, b0 + dt * 9))
+t = min(1, spectrum(1) * 1.23)
+b1 = max(b1 + (t - b1) * min(1, dt * 5), min(t, b1 + dt * 9))
+t = min(1, spectrum(2) * 1.36)
+b2 = max(b2 + (t - b2) * min(1, dt * 5), min(t, b2 + dt * 9))
+t = min(1, spectrum(4) * 1.49)
+b3 = max(b3 + (t - b3) * min(1, dt * 5), min(t, b3 + dt * 9))
+t = min(1, spectrum(6) * 1.62)
+b4 = max(b4 + (t - b4) * min(1, dt * 5), min(t, b4 + dt * 9))
+t = min(1, spectrum(8) * 1.75)
+b5 = max(b5 + (t - b5) * min(1, dt * 5), min(t, b5 + dt * 9))
+t = min(1, spectrum(11) * 1.88)
+b6 = max(b6 + (t - b6) * min(1, dt * 5), min(t, b6 + dt * 9))
+t = min(1, spectrum(14) * 2.01)
+b7 = max(b7 + (t - b7) * min(1, dt * 5), min(t, b7 + dt * 9))
+t = min(1, spectrum(18) * 2.14)
+b8 = max(b8 + (t - b8) * min(1, dt * 5), min(t, b8 + dt * 9))
+t = min(1, spectrum(22) * 2.27)
+b9 = max(b9 + (t - b9) * min(1, dt * 5), min(t, b9 + dt * 9))
+t = min(1, spectrum(27) * 2.40)
+b10 = max(b10 + (t - b10) * min(1, dt * 5), min(t, b10 + dt * 9))
+t = min(1, spectrum(32) * 2.53)
+b11 = max(b11 + (t - b11) * min(1, dt * 5), min(t, b11 + dt * 9))
+t = min(1, spectrum(38) * 2.66)
+b12 = max(b12 + (t - b12) * min(1, dt * 5), min(t, b12 + dt * 9))
+t = min(1, spectrum(45) * 2.79)
+b13 = max(b13 + (t - b13) * min(1, dt * 5), min(t, b13 + dt * 9))
+t = min(1, spectrum(52) * 2.92)
+b14 = max(b14 + (t - b14) * min(1, dt * 5), min(t, b14 + dt * 9))
+t = min(1, spectrum(60) * 3.05)
+b15 = max(b15 + (t - b15) * min(1, dt * 5), min(t, b15 + dt * 9))
+t = max(max(max(max(max(max(max(max(max(max(max(max(max(max(max(max(max(spectrum(0), spectrum(1)), spectrum(2)), spectrum(3)), spectrum(4)), spectrum(5)), spectrum(6)), spectrum(8)), spectrum(10)), spectrum(12)), spectrum(14)), spectrum(17)), spectrum(20)), spectrum(24)), spectrum(28)), spectrum(34)), spectrum(42)), spectrum(52))
+loud = max(t, loud + (t - loud) * min(1, dt * 0.2))
+gain = 0.9 / max(loud, 0.38)
+roll = roll + dt * (26 + 420 * pulse * min(1, low * gain))
+air = min(1, air + dt / 0.42)
+"""
+
+[[image]]
+id = "back"
+source = "old-pub/back.jpg"
+position = [0.5, 0.5]
+size = 1.0
+max_width = 2
+z = 1
+
+[[text]]
+id = "title-glow0"
+value = "${track.title}"
+fallback = "Song title"
+font = "old-pub/DancingScript-Bold.ttf"
+align = "center"
+position = [0.49844, 0.08704]
+size = 92
+min_size = 52
+reference_height = 1080
+max_width = 0.34
+color = "#FF1F4E"
+opacity = 0.34
+z = 20
+
+[[text]]
+id = "title-glow1"
+value = "${track.title}"
+fallback = "Song title"
+font = "old-pub/DancingScript-Bold.ttf"
+align = "center"
+position = [0.50156, 0.08704]
+size = 92
+min_size = 52
+reference_height = 1080
+max_width = 0.34
+color = "#FF1F4E"
+opacity = 0.34
+z = 20
+
+[[text]]
+id = "title-glow2"
+value = "${track.title}"
+fallback = "Song title"
+font = "old-pub/DancingScript-Bold.ttf"
+align = "center"
+position = [0.50000, 0.08426]
+size = 92
+min_size = 52
+reference_height = 1080
+max_width = 0.34
+color = "#FF1F4E"
+opacity = 0.34
+z = 20
+
+[[text]]
+id = "title-glow3"
+value = "${track.title}"
+fallback = "Song title"
+font = "old-pub/DancingScript-Bold.ttf"
+align = "center"
+position = [0.50000, 0.08981]
+size = 92
+min_size = 52
+reference_height = 1080
+max_width = 0.34
+color = "#FF1F4E"
+opacity = 0.34
+z = 20
+
+[[text]]
+id = "title-glow4"
+value = "${track.title}"
+fallback = "Song title"
+font = "old-pub/DancingScript-Bold.ttf"
+align = "center"
+position = [0.49896, 0.08519]
+size = 92
+min_size = 52
+reference_height = 1080
+max_width = 0.34
+color = "#FF1F4E"
+opacity = 0.34
+z = 20
+
+[[text]]
+id = "title-glow5"
+value = "${track.title}"
+fallback = "Song title"
+font = "old-pub/DancingScript-Bold.ttf"
+align = "center"
+position = [0.50104, 0.08889]
+size = 92
+min_size = 52
+reference_height = 1080
+max_width = 0.34
+color = "#FF1F4E"
+opacity = 0.34
+z = 20
+
+[[text]]
+id = "title-glow6"
+value = "${track.title}"
+fallback = "Song title"
+font = "old-pub/DancingScript-Bold.ttf"
+align = "center"
+position = [0.50104, 0.08519]
+size = 92
+min_size = 52
+reference_height = 1080
+max_width = 0.34
+color = "#FF1F4E"
+opacity = 0.34
+z = 20
+
+[[text]]
+id = "title-glow7"
+value = "${track.title}"
+fallback = "Song title"
+font = "old-pub/DancingScript-Bold.ttf"
+align = "center"
+position = [0.49896, 0.08889]
+size = 92
+min_size = 52
+reference_height = 1080
+max_width = 0.34
+color = "#FF1F4E"
+opacity = 0.34
+z = 20
+
+[[text]]
+id = "title"
+value = "${track.title}"
+fallback = "Song title"
+font = "old-pub/DancingScript-Bold.ttf"
+align = "center"
+position = [0.50000, 0.08704]
+size = 92
+min_size = 52
+reference_height = 1080
+max_width = 0.34
+color = "#FFD3D6"
+opacity = 1
+z = 22
+
+[[text]]
+id = "artist-glow0"
+value = "${track.artist}"
+fallback = "Artist"
+font = "old-pub/DancingScript-Bold.ttf"
+align = "center"
+position = [0.49844, 0.15833]
+size = 42
+min_size = 31
+reference_height = 1080
+max_width = 0.34
+color = "#FF8A14"
+opacity = 0.34
+z = 20
+
+[[text]]
+id = "artist-glow1"
+value = "${track.artist}"
+fallback = "Artist"
+font = "old-pub/DancingScript-Bold.ttf"
+align = "center"
+position = [0.50156, 0.15833]
+size = 42
+min_size = 31
+reference_height = 1080
+max_width = 0.34
+color = "#FF8A14"
+opacity = 0.34
+z = 20
+
+[[text]]
+id = "artist-glow2"
+value = "${track.artist}"
+fallback = "Artist"
+font = "old-pub/DancingScript-Bold.ttf"
+align = "center"
+position = [0.50000, 0.15556]
+size = 42
+min_size = 31
+reference_height = 1080
+max_width = 0.34
+color = "#FF8A14"
+opacity = 0.34
+z = 20
+
+[[text]]
+id = "artist-glow3"
+value = "${track.artist}"
+fallback = "Artist"
+font = "old-pub/DancingScript-Bold.ttf"
+align = "center"
+position = [0.50000, 0.16111]
+size = 42
+min_size = 31
+reference_height = 1080
+max_width = 0.34
+color = "#FF8A14"
+opacity = 0.34
+z = 20
+
+[[text]]
+id = "artist-glow4"
+value = "${track.artist}"
+fallback = "Artist"
+font = "old-pub/DancingScript-Bold.ttf"
+align = "center"
+position = [0.49896, 0.15648]
+size = 42
+min_size = 31
+reference_height = 1080
+max_width = 0.34
+color = "#FF8A14"
+opacity = 0.34
+z = 20
+
+[[text]]
+id = "artist-glow5"
+value = "${track.artist}"
+fallback = "Artist"
+font = "old-pub/DancingScript-Bold.ttf"
+align = "center"
+position = [0.50104, 0.16019]
+size = 42
+min_size = 31
+reference_height = 1080
+max_width = 0.34
+color = "#FF8A14"
+opacity = 0.34
+z = 20
+
+[[text]]
+id = "artist-glow6"
+value = "${track.artist}"
+fallback = "Artist"
+font = "old-pub/DancingScript-Bold.ttf"
+align = "center"
+position = [0.50104, 0.15648]
+size = 42
+min_size = 31
+reference_height = 1080
+max_width = 0.34
+color = "#FF8A14"
+opacity = 0.34
+z = 20
+
+[[text]]
+id = "artist-glow7"
+value = "${track.artist}"
+fallback = "Artist"
+font = "old-pub/DancingScript-Bold.ttf"
+align = "center"
+position = [0.49896, 0.16019]
+size = 42
+min_size = 31
+reference_height = 1080
+max_width = 0.34
+color = "#FF8A14"
+opacity = 0.34
+z = 20
+
+[[text]]
+id = "artist"
+value = "${track.artist}"
+fallback = "Artist"
+font = "old-pub/DancingScript-Bold.ttf"
+align = "center"
+position = [0.50000, 0.15833]
+size = 42
+min_size = 31
+reference_height = 1080
+max_width = 0.34
+color = "#FFF0C8"
+opacity = 1
+z = 22
+
+[foreground]
+z = 5
+areas = [[0.0, 0.0, 0.001, 0.001]]
+texture = "old-pub/parts.webp"
+sprites = 125
+shader = """
+const SCREEN = vec2f(1920., 1080.);
+fn put(p: vec2f, up: vec2f, wide: f32, a: vec4f, b: vec4f) -> Sprite { return Sprite(p / SCREEN, up / 1080., wide / 1080., a, b); }
+fn box(p: vec2f, half: vec2f, a: vec4f, b: vec4f) -> Sprite { return put(p, vec2f(0., -half.y), half.x, a, b); }
+fn glow(p: vec2f, half: vec2f, color: vec3f) -> Sprite { return box(p, half, vec4f(1., 0., 0., 0.), vec4f(color, 0.)); }
+fn band(x: f32) -> f32 {
+    let v = clamp(x, 0., 1.) * 15.;
+    let i = min(u32(v), 14u);
+    return mix(state(3u + i), state(4u + i), fract(v));
+}
+fn level(x: f32) -> f32 { return clamp(band(x) * state(21u), 0., 1.); }
+fn low() -> f32 { return min(1., state(1u) * state(21u)); }
+fn light(c: vec3f) -> vec3f { return c * (c * (c * .305306 + .682171) + .012523); }
+
+// The lit room is the picture above; below it the football table and the dice.
+fn part(p: vec2f) -> vec4f { return fg_tex(p / vec2f(1920., 700.)); }
+const COLS = array<f32, 13>(594., 657., 717.5, 778.5, 840., 901.5, 962.5, 1025., 1086.5, 1148., 1209., 1271., 1333.);
+const ROWS = array<f32, 6>(491., 429., 377.5, 325., 271., 196.);
+const CUTS = array<f32, 23>(.0187, .0667, .1056, .1458, .1854, .2285, .2747, .3156, .3556, .3958, .4257, .4611, .5021, .5514, .6181, .6687, .7188, .7653, .8111, .8569, .8972, .9333, .9773);
+// Colour of each ball and whether it is a striped one; the last is the white one.
+const BALLS = array<vec4f, 7>(vec4f(.90, .50, .02, 0.), vec4f(.015, .06, .55, 1.), vec4f(.72, .02, .02, 0.), vec4f(.012, .012, .014, 0.), vec4f(.95, .20, .01, 1.), vec4f(.14, .02, .38, 0.), vec4f(.92, .88, .78, 2.));
+fn way(x: f32) -> f32 { return 1. - abs(2. * fract(x * .5) - 1.); }
+// Where a ball is on the cloth: x, y, its size and how far it has rolled. Each keeps to its own depth.
+fn ball(i: u32) -> vec4f {
+    let k = f32(i);
+    let y = 686. + 8.2 * k + 1.5 * sin(frame.time * .4 + k);
+    let r = 9.4 + (y - 686.) * .055;
+    let left = 628. - (y - 680.) * .95 + r;
+    let right = 1290. + (y - 680.) * .98 - r;
+    let speed = .75 + .5 * fract(k * .618 + .2);
+    let s = state(23u) * speed / (right - left) + k * .73;
+    let x = mix(left, right, way(s));
+    return vec4f(x, y - r * .8, r, (x - left) / r);
+}
+fn sprite(i: u32) -> Sprite {
+    let hit = state(0u);
+    let t = frame.time;
+    if (i < 60u) {
+        // The bottles behind the bar: twelve notes, five shelves high.
+        var cols = COLS;
+        var rows = ROWS;
+        let c = i % 12u;
+        let r = i / 12u;
+        let on = clamp(level(f32(c) / 11.) * 5.3 - f32(r), 0., 1.);
+        if (on < .01) { return none(); }
+        let a = vec2f(cols[c], rows[r + 1u]);
+        let b = vec2f(cols[c + 1u], rows[r]);
+        return box(.5 * (a + b), .5 * (b - a), vec4f(2., on, 1.05 + .25 * hit, 0.), vec4f(0.));
+    }
+    if (i < 72u) {
+        // Their light on the counter.
+        var tints = array<vec3f, 6>(vec3f(.02, .8, .02), vec3f(.55, .8, .02), vec3f(.9, .6, .02), vec3f(1., .34, .02), vec3f(1., .12, .01), vec3f(1., .02, .05));
+        let c = i - 60u;
+        var tint = tints[min(min(c, 11u - c), 5u)];
+        if (c == 6u || c == 7u) { tint = vec3f(.9, .01, .5); }
+        let v = level(f32(c) / 11.);
+        return glow(vec2f(625. + 61.5 * f32(c), 496.), vec2f(58., 20.), tint * v * v * .42);
+    }
+    switch i {
+        case 72u: { return box(vec2f(177.6, 384.), vec2f(94., 142.), vec4f(3., 0., 0., 0.), vec4f(0.)); }
+        case 73u: { return box(vec2f(1614., 449.), vec2f(108., 124.), vec4f(2., min(1., .22 + .75 * hit + .35 * level(.3)), 1. + .5 * hit, 0.), vec4f(0.)); }
+        case 74u: { return box(vec2f(1788., 449.), vec2f(110., 138.), vec4f(2., min(1., .22 + .75 * hit + .35 * level(.7)), 1. + .5 * hit, 1.), vec4f(0.)); }
+        case 75u: { return glow(vec2f(960., 116.), vec2f(430., 120.), vec3f(1., .05, .10) * (.07 + .10 * hit + .07 * low())); }
+        // The long lamp gives more light with the bass.
+        case 76u, 77u, 78u: { return glow(vec2f(739. + 224. * f32(i - 76u), 316.), vec2f(80., 17.), vec3f(1., .72, .34) * (.05 + .50 * low() + .12 * hit)); }
+        case 79u: { return glow(vec2f(960., 706.), vec2f(440., 58.), vec3f(.30, .36, .10) * (.05 + .55 * low() + .10 * hit)); }
+        case 80u: { return glow(vec2f(155., 196.), vec2f(110., 60.), vec3f(1., .55, .2) * (.03 + .14 * low())); }
+        case 81u: { return glow(vec2f(1820., 200.), vec2f(110., 60.), vec3f(1., .55, .2) * (.03 + .14 * low())); }
+        case 82u: { return box(vec2f(225., 630.), vec2f(185., 30.), vec4f(5., (2.5 + 5. * hit) * sin(t * 4.2), 0., 0.), vec4f(0.)); }
+        default: {}
+    }
+    if (i < 90u) { let b = ball(i - 83u); return box(b.xy + vec2f(b.z * .15, b.z * .82), vec2f(b.z * 1.35, b.z * .55), vec4f(6., .62, 0., 0.), vec4f(0.)); }
+    if (i < 97u) {
+        var balls = BALLS;
+        let b = ball(i - 90u);
+        return box(b.xy, vec2f(b.z + .7), vec4f(7., b.w, b.z, balls[i - 90u].w), vec4f(balls[i - 90u].rgb, 0.));
+    }
+    if (i < 99u) { return box(vec2f(1735. + 28. * f32(i - 97u), 760.), vec2f(15., 5.), vec4f(6., .55, 0., 0.), vec4f(0.)); }
+    if (i < 101u) {
+        // The dice jump on the beat.
+        let k = f32(i - 99u);
+        let s = clamp(state(24u) * 1.1 - .08 * k, 0., 1.);
+        let up = 4. * s * (1. - s);
+        let a = 6.2831853 * s * select(1., -1., k > .5) * .5 * (1. - s) * 2.;
+        return put(vec2f(1735. + 28. * k, 749.5 + 1.5 * k - (44. - 12. * k) * up), vec2f(sin(a), -cos(a)) * 14., 14., vec4f(8., k, 0., 0.), vec4f(0.));
+    }
+    // Bubbles in the beer.
+    let k = i - 101u;
+    let two = k >= 12u;
+    let n = f32(k % 12u);
+    let r = fract(t * (.16 + .10 * fract(n * .37)) + n * .381);
+    let x = select(1677., 1819., two) + (fract(n * .618) - .5) * select(34., 40., two) * (1. - .25 * (1. - r)) + 1.2 * sin(t * 3. + n);
+    let y = select(mix(718., 662., r), mix(728., 670., r), two);
+    return glow(vec2f(x, y), vec2f(2.6), vec3f(1., .66, .25) * (.35 + .5 * state(2u)) * sin(r * 3.14159));
+}
+fn none() -> Sprite { return Sprite(vec2f(-9.), vec2f(0., .0001), .0001, vec4f(0.), vec4f(0.)); }
+fn sprite_light(c: vec2f, uv: vec2f, a: vec4f, b: vec4f) -> vec4f {
+    let p = uv * SCREEN;
+    if (a.x < 1.5) { let d = max(0., 1. - dot(c, c)); return vec4f(b.rgb * d * d, 0.); }
+    if (a.x < 2.5) {
+        // The same place with its light on. The two machines overlap: a slanted line parts them.
+        var v = a.y;
+        if (a.w > .5 || p.x > 1500.) {
+            let side = p.x - select(1728., mix(1728., 1640., clamp((p.y - 490.) / 85., 0., 1.)), p.y > 490.);
+            v *= select(step(side, 0.), step(0., side), a.w > .5);
+        }
+        return vec4f(light(part(p).rgb) * a.z * v, v);
+    }
+    if (a.x < 3.5) {
+        // The ring round the darts: a second spectrum, the bass at the bottom, climbing up both sides.
+        let o = (p - vec2f(177.6, 383.8)) / vec2f(89.3, 138.);
+        let n = (p - vec2f(183.3, 391.)) / vec2f(57.8, 90.);
+        if (dot(o, o) > 1.03 || dot(n, n) < .97) { return vec4f(0.); }
+        let q = (p - vec2f(180.5, 387.4)) / vec2f(73.5, 114.);
+        let t = fract(atan2(q.x, -q.y) / 6.2831853 + 1.);
+        var cuts = CUTS;
+        var from_ = cuts[22];
+        var to = 1. + cuts[0];
+        for (var k = 0u; k < 22u; k++) { if (t >= cuts[k] && t < cuts[k + 1u]) { from_ = cuts[k]; to = cuts[k + 1u]; } }
+        let mid = fract(.5 * (from_ + to));
+        let v = smoothstep(.22, .85, level(1. - abs(1. - 2. * mid))) ;
+        let on = min(1., v + .06);
+        return vec4f(light(part(p).rgb) * on * (1. + .3 * state(0u)), on);
+    }
+    if (a.x < 5.5) {
+        // The rods of the football table slide.
+        let q = vec2f(p.x - 40., p.y - 600.);
+        let inside = smoothstep(0., 9., (p.y - 612.) - max(0., 190. - p.x) * .30) * smoothstep(0., 8., min(664. - p.y, 656. - p.y + max(0., 0.))) * smoothstep(60., 100., p.x) * smoothstep(0., 45., 372. - p.x - max(0., p.y - 618.) * 2.6);
+        let v = inside;
+        return vec4f(light(fg_tex((vec2f(clamp(q.x + a.y * inside, 1., 369.), q.y + 640.)) / vec2f(1920., 700.)).rgb) * v, v);
+    }
+    if (a.x < 6.5) { let d = max(0., 1. - dot(c, c)); return vec4f(0., 0., 0., d * a.y); }
+    if (a.x < 7.5) {
+        // A rolling ball under the lamp.
+        let q = vec2f(-c.x, c.y) * (a.z + .7) / a.z;
+        let r2 = dot(q, q);
+        let edge = clamp((1. - sqrt(r2)) * a.z * frame.size.y / 1080. + .5, 0., 1.);
+        if (edge <= 0.) { return vec4f(0.); }
+        let n = vec3f(q, sqrt(max(0., 1. - r2)));
+        let s = sin(a.y);
+        let o = cos(a.y);
+        let m = vec3f(n.x * o - n.z * s, n.y * .92 + .39 * (n.x * s + n.z * o), (n.x * s + n.z * o) * .92 - .39 * n.y);
+        let white = vec3f(.90, .86, .74);
+        var color = b.rgb;
+        if (a.w > .5 && a.w < 1.5) { color = mix(b.rgb, white, smoothstep(.50, .60, abs(m.y))); }
+        if (a.w < 1.5) {
+            let spot = abs(m.z);
+            color = mix(color, white, smoothstep(.85, .89, spot));
+            color = mix(color, vec3f(.02), smoothstep(.955, .975, spot) * .8);
+        }
+        let lamp = max(0., dot(n, normalize(vec3f(-.1, .85, .45))));
+        color = color * (.10 + 1.05 * lamp) + vec3f(.02, .05, .01) * max(0., -n.y);
+        color += vec3f(1., .92, .75) * (smoothstep(.955, .985, dot(n, normalize(vec3f(-.12, .72, .68)))) * .9 + .05 * pow(1. - n.z, 3.));
+        return vec4f(color * edge, edge);
+    }
+    let s = part(vec2f(430. + 70. * a.y - 29. * c.x, 670. - 29. * c.y));
+    return vec4f(light(s.rgb) * s.a, s.a);
+}
+fn foreground(uv: vec2f) -> vec4f { return vec4f(0.); }
+"""

@@ -1,0 +1,224 @@
+name = "Analog Synth"
+version = 1
+# The scene is made of pictures that only fit together in this shape.
+aspect = 1.7778
+fragment = "fn visualize(uv: vec2f) -> vec3f { return vec3f(0.); }"
+
+# The lit sliders are the spectrum, the screen draws the sound, the keys follow the notes.
+[script]
+init = "pulse = 0; low = 0; high = 0; b0 = 0; b1 = 0; b2 = 0; b3 = 0; b4 = 0; b5 = 0; b6 = 0; b7 = 0; b8 = 0; b9 = 0; b10 = 0; b11 = 0; b12 = 0; b13 = 0; b14 = 0; b15 = 0; t = 0; spin = 0; r1 = 9; r2 = 9; r3 = 9; loud = 0.6; gain = 1; step = 0; s0 = 0.5; s1 = 0.5; s2 = 0.5; s3 = 0.5; s4 = 0.5; s5 = 0.5"
+beat = "pulse = 1; r3 = r2; r2 = r1; r1 = 0; step = step + 1; step = step - 4 * floor(step / 4)"
+frame = """
+pulse = pulse * pow(0.02, dt)
+low = low + (bass - low) * min(1, dt * 12)
+high = high + (treble - high) * min(1, dt * 9)
+spin = spin + dt * 1.9
+r1 = r1 + dt; r2 = r2 + dt; r3 = r3 + dt
+t = min(1, spectrum(0) * 1.10)
+b0 = max(b0 + (t - b0) * min(1, dt * 4), min(t, b0 + dt * 8))
+t = min(1, spectrum(1) * 1.23)
+b1 = max(b1 + (t - b1) * min(1, dt * 4), min(t, b1 + dt * 8))
+t = min(1, spectrum(2) * 1.36)
+b2 = max(b2 + (t - b2) * min(1, dt * 4), min(t, b2 + dt * 8))
+t = min(1, spectrum(4) * 1.49)
+b3 = max(b3 + (t - b3) * min(1, dt * 4), min(t, b3 + dt * 8))
+t = min(1, spectrum(6) * 1.62)
+b4 = max(b4 + (t - b4) * min(1, dt * 4), min(t, b4 + dt * 8))
+t = min(1, spectrum(8) * 1.75)
+b5 = max(b5 + (t - b5) * min(1, dt * 4), min(t, b5 + dt * 8))
+t = min(1, spectrum(11) * 1.88)
+b6 = max(b6 + (t - b6) * min(1, dt * 4), min(t, b6 + dt * 8))
+t = min(1, spectrum(14) * 2.01)
+b7 = max(b7 + (t - b7) * min(1, dt * 4), min(t, b7 + dt * 8))
+t = min(1, spectrum(18) * 2.14)
+b8 = max(b8 + (t - b8) * min(1, dt * 4), min(t, b8 + dt * 8))
+t = min(1, spectrum(22) * 2.27)
+b9 = max(b9 + (t - b9) * min(1, dt * 4), min(t, b9 + dt * 8))
+t = min(1, spectrum(27) * 2.40)
+b10 = max(b10 + (t - b10) * min(1, dt * 4), min(t, b10 + dt * 8))
+t = min(1, spectrum(32) * 2.53)
+b11 = max(b11 + (t - b11) * min(1, dt * 4), min(t, b11 + dt * 8))
+t = min(1, spectrum(38) * 2.66)
+b12 = max(b12 + (t - b12) * min(1, dt * 4), min(t, b12 + dt * 8))
+t = min(1, spectrum(45) * 2.79)
+b13 = max(b13 + (t - b13) * min(1, dt * 4), min(t, b13 + dt * 8))
+t = min(1, spectrum(52) * 2.92)
+b14 = max(b14 + (t - b14) * min(1, dt * 4), min(t, b14 + dt * 8))
+t = min(1, spectrum(60) * 3.05)
+b15 = max(b15 + (t - b15) * min(1, dt * 4), min(t, b15 + dt * 8))
+t = max(max(max(max(max(max(max(max(max(max(max(max(max(max(max(max(max(spectrum(0), spectrum(1)), spectrum(2)), spectrum(3)), spectrum(4)), spectrum(5)), spectrum(6)), spectrum(8)), spectrum(10)), spectrum(12)), spectrum(14)), spectrum(17)), spectrum(20)), spectrum(24)), spectrum(28)), spectrum(34)), spectrum(42)), spectrum(52))
+loud = max(t, loud + (t - loud) * min(1, dt * 0.2))
+gain = 0.88 / max(loud, 0.38)
+s0 = s0 + (0.1 + 0.85 * gain * b0 - s0) * min(1, dt * 1.6)
+s1 = s1 + (0.1 + 0.85 * gain * b3 - s1) * min(1, dt * 1.6)
+s2 = s2 + (0.1 + 0.85 * gain * b6 - s2) * min(1, dt * 1.6)
+s3 = s3 + (0.1 + 0.85 * gain * b8 - s3) * min(1, dt * 1.6)
+s4 = s4 + (0.1 + 0.85 * gain * b10 - s4) * min(1, dt * 1.6)
+s5 = s5 + (0.1 + 0.85 * gain * b13 - s5) * min(1, dt * 1.6)
+"""
+
+[[image]]
+id = "back"
+source = "keys-analog/back.jpg"
+position = [0.5, 0.5]
+size = 1.0
+max_width = 2
+z = 1
+
+[[waveform]]
+id = "scope-glow"
+type = "linear"
+data = "trace"
+bars = 200
+position = [0.82083, 0.15556]
+width = 0.13125
+amplitude = 0.04815
+thickness = 9
+color = "#FF8A00"
+opacity = 0.28
+z = 3
+
+[[waveform]]
+id = "scope"
+type = "linear"
+data = "trace"
+bars = 200
+position = [0.82083, 0.15556]
+width = 0.13125
+amplitude = 0.04815
+thickness = 3
+color = "#FFC02E"
+opacity = 1.0
+z = 4
+
+[[text]]
+id = "title"
+value = "${track.title}"
+fallback = "Song title"
+font = "keys-analog/Doto-Black.ttf"
+align = "center"
+position = [0.48438, 0.53519]
+size = 80
+reference_height = 1080
+max_width = 0.385
+min_size = 54
+color = "#FFB624"
+z = 20
+
+[[text]]
+id = "artist"
+value = "${track.artist}"
+fallback = "Artist"
+font = "keys-analog/Doto-Black.ttf"
+align = "center"
+position = [0.48438, 0.60741]
+size = 64
+reference_height = 1080
+max_width = 0.385
+min_size = 46
+color = "#FFB624"
+z = 20
+
+# Slider caps and their light, small red lamps and keys: nothing else is drawn.
+[foreground]
+z = 5
+areas = [[0.0, 0.0, 0.001, 0.001]]
+texture = "keys-analog/caps.png"
+sprites = 137
+shader = """
+const SCREEN = vec2f(1920., 1080.);
+fn put(p: vec2f, up: vec2f, wide: f32, a: vec4f, b: vec4f) -> Sprite { return Sprite(p / SCREEN, up / 1080., wide / 1080., a, b); }
+fn none() -> Sprite { return Sprite(vec2f(-9.), vec2f(0., .0001), .0001, vec4f(0.), vec4f(0.)); }
+fn box(p: vec2f, half: vec2f, a: vec4f, b: vec4f) -> Sprite { return put(p, vec2f(0., -half.y), half.x, a, b); }
+fn hash(n: u32) -> f32 {
+    var h = n * 747796405u + 2891336453u;
+    h = ((h >> ((h >> 28u) + 4u)) ^ h) * 277803737u;
+    return f32((h >> 22u) ^ h) / 4294967296.;
+}
+fn band(x: f32) -> f32 {
+    let v = clamp(x, 0., 1.) * 15.;
+    let i = min(u32(v), 14u);
+    return mix(state(3u + i), state(4u + i), fract(v));
+}
+fn light(c: vec3f) -> vec3f { return c * (c * (c * .305306 + .682171) + .012523); }
+// Soft light added to the picture.
+fn glow(p: vec2f, half: vec2f, color: vec3f) -> Sprite { return box(p, half, vec4f(1., 0., 0., 0.), vec4f(color, 0.)); }
+// A needle from `near` to `far` from its pin, `a` from straight up.
+fn needle(pin: vec2f, a: f32, near: f32, far: f32, wide: f32, color: vec3f, alpha: f32) -> Sprite {
+    let d = vec2f(sin(a), -cos(a));
+    return put(pin + d * .5 * (near + far), d * .5 * (far - near), wide + 1., vec4f(2., wide, alpha, 0.), vec4f(color, 0.));
+}
+
+const ATLAS = vec2f(96., 40.);
+const LOWER = array<f32, 13>(141., 223., 490., 573., 716., 802., 886., 1132., 1219., 1305., 1391., 1538., 1631.);
+const LEDS = array<vec2f, 17>(vec2f(342., 366.), vec2f(342., 420.), vec2f(342., 473.), vec2f(1002., 385.), vec2f(1002., 457.), vec2f(1759., 367.), vec2f(1759., 420.), vec2f(1759., 473.), vec2f(1446., 588.), vec2f(1526., 588.), vec2f(1606., 588.), vec2f(1718., 588.), vec2f(1798., 588.), vec2f(160., 588.), vec2f(247., 588.), vec2f(332., 588.), vec2f(417., 588.));
+const KEYS = array<f32, 31>(57., 118., 179., 239., 299., 358., 418., 477., 537., 596., 656., 716., 776., 835., 892., 952., 1013., 1072., 1132., 1192., 1252., 1313., 1371., 1433., 1494., 1556., 1617., 1679., 1740., 1802., 1867.);
+fn down(k: u32, count: u32) -> f32 {
+    // Two neighbouring keys share a note; every beat may choose the other one.
+    let n = k / 2u;
+    let last = f32(count / 2u - 1u);
+    let x = min(f32(n) / last, 1.);
+    let v = band(x) * state(25u);
+    let around = .5 * (band(x - 1. / last) + band(x + 1. / last)) * state(25u);
+    let mine = select(0., 1., (hash(n + 37u * u32(state(26u) + .5)) < .5) == (k % 2u == 0u));
+    return mine * smoothstep(-.015, .035, v - around) * smoothstep(.28, .42, v);
+}
+
+fn sprite(i: u32) -> Sprite {
+    if (i < 64u) {
+        let k = i % 32u;
+        let v = clamp(band(f32(k) / 31.) * state(25u), 0., 1.);
+        let p = vec2f(186.2 + 38.17 * f32(k), 226. - 122. * v);
+        if (i < 32u) { return glow(p, vec2f(30., 28.), vec3f(1., .42, .03) * (.10 + .40 * v)); }
+        return box(p, vec2f(13.), vec4f(4., .85 + .35 * v, 0., 0.), vec4f(15., 15., 13., 13.));
+    }
+    if (i < 90u) {
+        var lower = LOWER;
+        let k = (i - 64u) % 13u;
+        let v = clamp(state(27u + k * 5u % 6u), 0., 1.);
+        let p = vec2f(lower[k], 482. - 106. * v);
+        if (i < 77u) { return glow(p, vec2f(38., 30.), vec3f(1., .42, .03) * .28); }
+        return box(p, vec2f(19., 14.), vec4f(4., 1., 0., 0.), vec4f(59., 16., 19., 14.));
+    }
+    if (i < 107u) {
+        var leds = LEDS;
+        let k = i - 90u;
+        // The four lamps at the left count the beats.
+        let on = select(smoothstep(.35, .6, band(f32(k) / 12.) * state(25u)), select(0., 1., u32(state(26u) + .5) == k - 13u), k > 12u);
+        return box(leds[k], vec2f(20.), vec4f(5., on, 0., 0.), vec4f(0.));
+    }
+    var keys = KEYS;
+    let k = i - 107u;
+    let half = .5 * (keys[k + 1u] - keys[k]);
+    return box(vec2f(keys[k] + half, 902.), vec2f(half - 1., 155.), vec4f(3., down(k, 30u), 0., 0.), vec4f(half - 1., 155., 0., 0.));
+}
+fn sprite_light(c: vec2f, uv: vec2f, a: vec4f, b: vec4f) -> vec4f {
+    if (a.x < 1.5) {
+        let d = max(0., 1. - dot(c, c));
+        return vec4f(b.rgb * d * d, 0.);
+    }
+    if (a.x < 2.5) {
+        let v = clamp(a.y - abs(c.x) * (a.y + 1.) + .5, 0., 1.) * a.z;
+        return vec4f(b.rgb * v, v);
+    }
+    if (a.x < 3.5) {
+        // A key that is down: the shadow of its neighbours falls on it and its front edge comes nearer.
+        let x = (1. - c.x) * b.x;
+        let x2 = (1. + c.x) * b.x;
+        let y = (1. - c.y) * b.y;
+        let front = (1. + c.y) * b.y;
+        let side = .62 * max(clamp(1. - x / 13., 0., 1.), .7 * clamp(1. - x2 / 6., 0., 1.));
+        let v = a.y * clamp(max(side, max(.20, max(.62 * clamp(1. - abs(front - 15.) / 2., 0., 1.), .40 * step(front, 13.)))), 0., 1.) * clamp(y / 4., 0., 1.);
+        return vec4f(vec3f(.10, .055, .025) * v, v);
+    }
+    if (a.x < 4.5) {
+        let t = fg_tex((b.xy - c * b.zw) / ATLAS);
+        return vec4f(light(t.rgb) * a.y * t.a, t.a);
+    }
+    let r = length(c) * 20.;
+    let core = clamp(7. - r, 0., 1.) * a.y;
+    let halo = max(0., 1. - r / 20.);
+    return vec4f(vec3f(1., .05 + .5 * clamp(1. - r / 5., 0., 1.), .03) * core + vec3f(.9, .03, .01) * halo * halo * .6 * a.y, core);
+}
+fn foreground(uv: vec2f) -> vec4f { return vec4f(0.); }
+"""

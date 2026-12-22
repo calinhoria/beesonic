@@ -1,0 +1,326 @@
+name = "Snowy Mountain Cabin"
+version = 1
+# The scene is made of pictures that only fit together in this shape.
+aspect = 1.7778
+# The northern lights are soft: they are drawn small and enlarged. The stars are pictures.
+coarse = 3
+fragment = """
+fn hash(p: vec2f) -> f32 {
+    var q = fract(p.xyx * .1031);
+    q += dot(q, q.yzx + 33.33);
+    return fract((q.x + q.y) * q.z);
+}
+fn noise(p: vec2f) -> f32 {
+    let i = floor(p);
+    let f = fract(p);
+    let u = f * f * (3. - 2. * f);
+    return mix(mix(hash(i), hash(i + vec2f(1., 0.)), u.x),
+        mix(hash(i + vec2f(0., 1.)), hash(i + 1.), u.x), u.y);
+}
+
+// Loudness of one part of the sound: 0 is the deepest, 1 the highest.
+fn band(at: f32) -> f32 {
+    let x = clamp(at, 0., 1.) * 15.;
+    let i = min(u32(x), 14u);
+    return mix(state(3u + i), state(4u + i), smoothstep(0., 1., fract(x)));
+}
+fn folds(x: f32) -> f32 {
+    let i = floor(x);
+    return mix(hash(vec2f(i, 3.)), hash(vec2f(i + 1., 3.)), smoothstep(0., 1., fract(x)));
+}
+// A curtain of northern light. Each part of it follows its own part of the sound.
+fn curtain(p: vec2f, k: f32) -> vec3f {
+    let t = frame.time;
+    let x = p.x + .02 * sin(p.y * 9. + t * .35 + k * 2.);
+    let foot = .375 - .075 * k + .040 * sin(x * 5.1 + t * .17 + k * 2.1) + .022 * sin(x * 11.7 - t * .26 + k * 4.);
+    let up = foot - p.y;
+    if (up < -.05 || up > .9) { return vec3f(0.); }
+    let along = select(x, 1. - x, k == 1.) + .04 * sin(t * .13 + k);
+    let loud = band(along);
+    let tall = .06 + .30 * loud;
+    let shape = smoothstep(-.014, .012, up) * exp(-max(up, 0.) / tall * 1.5);
+    if (shape < .008) { return vec3f(0.); }
+    let rays = .35 + .65 * folds(x * 46. + k * 9. + .8 * sin(t * .21 + x * 7.)) + .5 * folds(x * 130. + t * .9 + k * 5.) - .25;
+    let h = clamp(up / .32, 0., 1.);
+    let color = mix(mix(vec3f(.10, 1., .42), vec3f(.05, .62, .80), smoothstep(0., .45, h)), vec3f(.62, .16, .95), smoothstep(.3, 1., h));
+    let rim = vec3f(1., .25, .55) * exp(-abs(up) * 120.) * loud * .35;
+    return (color * (.16 + 1.15 * loud) + rim) * shape * rays;
+}
+fn visualize(uv: vec2f) -> vec3f {
+    // The mountains hide the rest.
+    if (uv.y > .46) { return vec3f(0.); }
+    let aspect = frame.size.x / frame.size.y;
+    let p = vec2f(uv.x * aspect, uv.y);
+    var c = mix(vec3f(.003, .007, .022), vec3f(.012, .034, .062), smoothstep(0., .5, uv.y));
+    let cloud = noise(p * 3. + 4.);
+    let milky = cloud * cloud;
+    c += vec3f(.025, .022, .05) * milky;
+    var light = vec3f(0.);
+    for (var i = 0; i < 3; i++) { light += curtain(uv, f32(i)) * (1. - .22 * f32(i)); }
+    // The light spills over a little, and the corners are darker.
+    let corner = uv * 2. - 1.;
+    return (c + light * (1.08 + .22 * state(1u))) * (1. - .3 * smoothstep(.15, 1.8, dot(corner, corner)));
+}
+"""
+
+# Sixteen parts of the sound, from deep to high; they rise fast and fall slowly.
+[script]
+init = "pulse = 0; low = 0; high = 0; b0 = 0; b1 = 0; b2 = 0; b3 = 0; b4 = 0; b5 = 0; b6 = 0; b7 = 0; b8 = 0; b9 = 0; b10 = 0; b11 = 0; b12 = 0; b13 = 0; b14 = 0; b15 = 0; t = 0"
+beat = "pulse = 1"
+frame = """
+pulse = pulse * pow(0.03, dt)
+low = low + (bass - low) * min(1, dt * 7)
+high = high + (treble - high) * min(1, dt * 9)
+t = min(1, spectrum(0) * 1.10)
+b0 = max(b0 + (t - b0) * min(1, dt * 3), min(t, b0 + dt * 7))
+t = min(1, spectrum(1) * 1.23)
+b1 = max(b1 + (t - b1) * min(1, dt * 3), min(t, b1 + dt * 7))
+t = min(1, spectrum(2) * 1.36)
+b2 = max(b2 + (t - b2) * min(1, dt * 3), min(t, b2 + dt * 7))
+t = min(1, spectrum(4) * 1.49)
+b3 = max(b3 + (t - b3) * min(1, dt * 3), min(t, b3 + dt * 7))
+t = min(1, spectrum(6) * 1.62)
+b4 = max(b4 + (t - b4) * min(1, dt * 3), min(t, b4 + dt * 7))
+t = min(1, spectrum(8) * 1.75)
+b5 = max(b5 + (t - b5) * min(1, dt * 3), min(t, b5 + dt * 7))
+t = min(1, spectrum(11) * 1.88)
+b6 = max(b6 + (t - b6) * min(1, dt * 3), min(t, b6 + dt * 7))
+t = min(1, spectrum(14) * 2.01)
+b7 = max(b7 + (t - b7) * min(1, dt * 3), min(t, b7 + dt * 7))
+t = min(1, spectrum(18) * 2.14)
+b8 = max(b8 + (t - b8) * min(1, dt * 3), min(t, b8 + dt * 7))
+t = min(1, spectrum(22) * 2.27)
+b9 = max(b9 + (t - b9) * min(1, dt * 3), min(t, b9 + dt * 7))
+t = min(1, spectrum(27) * 2.40)
+b10 = max(b10 + (t - b10) * min(1, dt * 3), min(t, b10 + dt * 7))
+t = min(1, spectrum(32) * 2.53)
+b11 = max(b11 + (t - b11) * min(1, dt * 3), min(t, b11 + dt * 7))
+t = min(1, spectrum(38) * 2.66)
+b12 = max(b12 + (t - b12) * min(1, dt * 3), min(t, b12 + dt * 7))
+t = min(1, spectrum(45) * 2.79)
+b13 = max(b13 + (t - b13) * min(1, dt * 3), min(t, b13 + dt * 7))
+t = min(1, spectrum(52) * 2.92)
+b14 = max(b14 + (t - b14) * min(1, dt * 3), min(t, b14 + dt * 7))
+t = min(1, spectrum(60) * 3.05)
+b15 = max(b15 + (t - b15) * min(1, dt * 3), min(t, b15 + dt * 7))
+"""
+
+# --- Mountains and the cabin, in front of the sky ---
+[[image]]
+id = "stars"
+source = "cabin/stars.png"
+position = [0.5, 0.5]
+size = 1.0
+max_width = 2
+opacity = "0.8+0.2*high"
+z = 0
+
+[[image]]
+id = "scene"
+source = "cabin/scene.png"
+position = [0.5, 0.5]
+size = 1.0
+max_width = 2
+z = 1
+
+[[image]]
+id = "shadow"
+source = "cabin/shadow.png"
+position = [0.191, 0.582]
+size = 0.816
+opacity = 0.75
+z = 2
+
+[[image]]
+id = "cover"
+source = "${track.cover}"
+fallback = "fire-cover.png"
+position = [0.1847, 0.5606]
+size = 0.3916
+aspect = 1
+z = 3
+
+[[image]]
+id = "frame"
+source = "cabin/frame.png"
+position = [0.185, 0.56]
+size = 0.7433
+z = 4
+
+[[text]]
+id = "title-shadow"
+value = "${track.title}"
+fallback = "Song title"
+font = "cabin/Milonga-Regular.ttf"
+align = "left"
+position = [0.3766, 0.85]
+size = 112
+reference_height = 1080
+color = "#000000"
+opacity = 0.7
+max_width = 0.58
+z = 5
+
+[[text]]
+id = "title"
+value = "${track.title}"
+fallback = "Song title"
+font = "cabin/Milonga-Regular.ttf"
+align = "left"
+position = [0.375, 0.845]
+size = 112
+reference_height = 1080
+color = "#FFF3DC"
+max_width = 0.58
+z = 6
+
+[[text]]
+id = "artist-shadow"
+value = "${track.artist}"
+fallback = "Artist"
+font = "cabin/Milonga-Regular.ttf"
+align = "left"
+position = [0.3786, 0.94]
+size = 50
+reference_height = 1080
+color = "#000000"
+opacity = 0.6
+max_width = 0.5
+z = 7
+
+[[text]]
+id = "artist"
+value = "${track.artist}"
+fallback = "Artist"
+font = "cabin/Milonga-Regular.ttf"
+align = "left"
+position = [0.377, 0.935]
+size = 50
+reference_height = 1080
+color = "#A9D8F2"
+max_width = 0.5
+z = 8
+
+# --- Branches and snow near the viewer ---
+[[image]]
+id = "front"
+source = "cabin/front.png"
+position = ["0.5-0.005*sin(time*0.21)", 0.5]
+size = 1.03
+max_width = 2
+z = 9
+
+[[effect]]
+type = "snow"
+exclude = ["title", "artist", "title-shadow", "artist-shadow"]
+flakes = "0.7+0.4*low"
+ground = 0.0
+depth = 0
+frost = 0
+wind = "0.12*sin(time*0.17)"
+
+[foreground]
+# Everything here is either soft, and drawn four times smaller, or one of the sprites.
+areas = [[0.0, 0.0, 0.001, 0.001]]
+# The chimney smoke, the windows, and the snow on the ground.
+soft_areas = [[0.72, 0.0, 1.0, 0.44], [0.42, 0.44, 0.9, 0.74], [0.0, 0.74, 1.0, 1.0]]
+# The 26 parts of the wire, then the 27 bulbs.
+sprites = 53
+shader = """
+fn hash(p: vec2f) -> f32 {
+    var q = fract(p.xyx * .1031);
+    q += dot(q, q.yzx + 33.33);
+    return fract((q.x + q.y) * q.z);
+}
+fn noise(p: vec2f) -> f32 {
+    let i = floor(p);
+    let f = fract(p);
+    let u = f * f * (3. - 2. * f);
+    return mix(mix(hash(i), hash(i + vec2f(1., 0.)), u.x),
+        mix(hash(i + vec2f(0., 1.)), hash(i + 1.), u.x), u.y);
+}
+
+const BULBS: i32 = 27;
+// The string hangs from a tree to the cabin, then follows the roof.
+fn bulb(i: i32) -> vec2f {
+    let k = f32(i);
+    let wind = .0015 * sin(frame.time * 1.3 + k * .6);
+    if (i < 11) {
+        let s = k / 11.;
+        return vec2f(mix(.352, .514, s) + wind, mix(.535, .667, s) + .16 * s * (1. - s) + wind);
+    }
+    if (i < 19) { return mix(vec2f(.514, .667), vec2f(.647, .487), (k - 11.) / 8.); }
+    return mix(vec2f(.647, .487), vec2f(.765, .652), (k - 19.) / 7.);
+}
+fn tint(i: i32) -> vec3f {
+    let h = f32(i % 5) * .2;
+    let c = .5 + .5 * cos(6.28318 * (h + vec3f(0., .36, .68)));
+    return mix(c * c, vec3f(1., .62, .22), .22);
+}
+// Every bulb has its own note.
+fn sprite(i: u32) -> Sprite {
+    let aspect = vec2f(frame.size.x / frame.size.y, 1.);
+    if (i < 26u) {
+        let a = bulb(i32(i));
+        let way = (bulb(i32(i) + 1) - a) * aspect * .5;
+        let wide = max(.0018, .8 / frame.size.y);
+        return Sprite(a + way / aspect, way, wide, vec4f(0., 0., 0., 1.), vec4f(0.));
+    }
+    let n = i32(i) - 26;
+    let k = f32(n) / f32(BULBS - 1) * 15.;
+    let j = min(u32(k), 14u);
+    let loud = mix(state(3u + j), state(4u + j), fract(k));
+    return Sprite(bulb(n) + vec2f(0., .006), vec2f(0., .045), .045, vec4f(tint(n), 0.), vec4f(loud, 0., 0., 0.));
+}
+fn sprite_light(c: vec2f, uv: vec2f, a: vec4f, b: vec4f) -> vec4f {
+    if (a.w > 0.) { return vec4f(0., 0., 0., .85 * smoothstep(1., .4, abs(c.x))); }
+    let r = dot(c, c);
+    if (r > 1.) { return vec4f(0.); }
+    let d = r * .002025;
+    let loud = b.x;
+    let glass = smoothstep(.000025, .000013, d);
+    let light = a.rgb * (glass * (.10 + 1.3 * loud) + exp(-d * 9000.) * loud * .8 + exp(-d * 1300.) * (1. - r) * loud * loud * .30)
+        + vec3f(1.) * smoothstep(.0000078, 0., d) * loud * .7;
+    return vec4f(light, glass * .5);
+}
+fn foreground(uv: vec2f) -> vec4f { return vec4f(0.); }
+// Smoke and light without edges.
+fn foreground_soft(uv: vec2f) -> vec4f {
+    let aspect = vec2f(frame.size.x / frame.size.y, 1.);
+    let t = frame.time;
+    let bass = state(1u);
+    var light = vec3f(0.);
+    var cover = 0.;
+    // Smoke from the chimney, thicker with the bass.
+    let rise = (.435 - uv.y) / .42;
+    if (rise > 0. && rise < 1. && uv.x > .70) {
+        let drift = .09 * rise * rise + .03 * rise * sin(t * .5 + rise * 5.);
+        let q = vec2f((uv.x - .828 - drift) / (.011 + .060 * rise), rise);
+        if (abs(q.x) < 2.4) {
+        let puff = noise(vec2f(uv.x * 34. - drift * 30., uv.y * 22. + t * 1.25)) * .65 + .35 * noise(vec2f(uv.x * 90., uv.y * 55. + t * 2.3));
+        let smoke = exp(-q.x * q.x) * smoothstep(.12, .62, puff) * smoothstep(0., .05, rise) * (1. - rise) * (.75 + .5 * bass);
+        cover = min(smoke * .85, .9);
+        light += vec3f(.40, .46, .54) * smoke * .75;
+        light += vec3f(1., .45, .12) * smoke * exp(-rise * 14.) * bass * .6;
+        }
+    }
+    // The fire inside, seen in the windows and on the snow.
+    if (uv.x > .42 && uv.x < .9 && uv.y > .42) {
+    let flicker = .85 + .15 * sin(t * 8. + 2. * sin(t * 4.7));
+    let left = length((uv - vec2f(.609, .69)) * aspect);
+    let right = length((uv - vec2f(.720, .685)) * aspect);
+    let attic = length((uv - vec2f(.659, .58)) * aspect);
+    let glow = exp(-left * left * 260.) + exp(-right * right * 260.) + .6 * exp(-attic * attic * 420.);
+    let path = (uv - vec2f(.66, .80)) * vec2f(5.2, 17.);
+    light += vec3f(1., .52, .15) * flicker * (glow * (.02 + .50 * bass) + exp(-dot(path, path)) * (.01 + .20 * bass));
+    }
+    // Northern light on the snow below.
+    if (uv.y > .74) {
+    let x = clamp(uv.x, 0., 1.) * 15.;
+    let n = min(u32(x), 14u);
+    let above = mix(state(3u + n), state(4u + n), fract(x));
+    light += vec3f(.04, .55, .30) * above * .10 * smoothstep(.74, .84, uv.y) * smoothstep(1.02, .86, uv.y);
+    }
+    return vec4f(light, cover);
+}
+"""

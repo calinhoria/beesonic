@@ -1,0 +1,475 @@
+name = "Hi-Fi 1970s"
+version = 1
+# A spectrum analyzer of its era: the LEDs are parts on the board, the display shows the song.
+aspect = 1.7778
+fragment = "fn visualize(uv: vec2f) -> vec3f { return vec3f(0.); }"
+
+[script]
+init = "b0 = 0; b1 = 0; b2 = 0; b3 = 0; b4 = 0; b5 = 0; b6 = 0; b7 = 0; b8 = 0; b9 = 0; b10 = 0; b11 = 0; b12 = 0; b13 = 0; b14 = 0; b15 = 0; b16 = 0; b17 = 0; b18 = 0; b19 = 0; b20 = 0; b21 = 0; b22 = 0; b23 = 0; b24 = 0; b25 = 0; b26 = 0; b27 = 0; p0 = 0; p1 = 0; p2 = 0; p3 = 0; p4 = 0; p5 = 0; p6 = 0; p7 = 0; p8 = 0; p9 = 0; p10 = 0; p11 = 0; p12 = 0; p13 = 0; p14 = 0; p15 = 0; p16 = 0; p17 = 0; p18 = 0; p19 = 0; p20 = 0; p21 = 0; p22 = 0; p23 = 0; p24 = 0; p25 = 0; p26 = 0; p27 = 0; h0 = 0; h1 = 0; h2 = 0; h3 = 0; h4 = 0; h5 = 0; h6 = 0; h7 = 0; h8 = 0; h9 = 0; h10 = 0; h11 = 0; h12 = 0; h13 = 0; h14 = 0; h15 = 0; h16 = 0; h17 = 0; h18 = 0; h19 = 0; h20 = 0; h21 = 0; h22 = 0; h23 = 0; h24 = 0; h25 = 0; h26 = 0; h27 = 0; lv = 0; rv = 0; clip = 0; pos = 0; t = 0"
+beat = "clip = 1"
+frame = """
+t = min(1, max(spectrum(2), spectrum(3)) * 1.150)
+b0 = max(t, b0 - dt * 1.5)
+h0 = (b0 >= p0) * 0.7 + (b0 < p0) * (h0 - dt)
+p0 = max(b0, p0 - (h0 < 0) * dt * 0.8)
+t = min(1, max(spectrum(4), spectrum(5)) * 1.215)
+b1 = max(t, b1 - dt * 1.5)
+h1 = (b1 >= p1) * 0.7 + (b1 < p1) * (h1 - dt)
+p1 = max(b1, p1 - (h1 < 0) * dt * 0.8)
+t = min(1, max(spectrum(6), spectrum(7)) * 1.280)
+b2 = max(t, b2 - dt * 1.5)
+h2 = (b2 >= p2) * 0.7 + (b2 < p2) * (h2 - dt)
+p2 = max(b2, p2 - (h2 < 0) * dt * 0.8)
+t = min(1, max(spectrum(8), spectrum(9)) * 1.344)
+b3 = max(t, b3 - dt * 1.5)
+h3 = (b3 >= p3) * 0.7 + (b3 < p3) * (h3 - dt)
+p3 = max(b3, p3 - (h3 < 0) * dt * 0.8)
+t = min(1, max(spectrum(10), spectrum(11)) * 1.409)
+b4 = max(t, b4 - dt * 1.5)
+h4 = (b4 >= p4) * 0.7 + (b4 < p4) * (h4 - dt)
+p4 = max(b4, p4 - (h4 < 0) * dt * 0.8)
+t = min(1, max(spectrum(13), spectrum(14)) * 1.474)
+b5 = max(t, b5 - dt * 1.5)
+h5 = (b5 >= p5) * 0.7 + (b5 < p5) * (h5 - dt)
+p5 = max(b5, p5 - (h5 < 0) * dt * 0.8)
+t = min(1, max(spectrum(15), spectrum(16)) * 1.539)
+b6 = max(t, b6 - dt * 1.5)
+h6 = (b6 >= p6) * 0.7 + (b6 < p6) * (h6 - dt)
+p6 = max(b6, p6 - (h6 < 0) * dt * 0.8)
+t = min(1, max(spectrum(17), spectrum(18)) * 1.604)
+b7 = max(t, b7 - dt * 1.5)
+h7 = (b7 >= p7) * 0.7 + (b7 < p7) * (h7 - dt)
+p7 = max(b7, p7 - (h7 < 0) * dt * 0.8)
+t = min(1, max(spectrum(19), spectrum(20)) * 1.669)
+b8 = max(t, b8 - dt * 1.5)
+h8 = (b8 >= p8) * 0.7 + (b8 < p8) * (h8 - dt)
+p8 = max(b8, p8 - (h8 < 0) * dt * 0.8)
+t = min(1, max(spectrum(22), spectrum(23)) * 1.733)
+b9 = max(t, b9 - dt * 1.5)
+h9 = (b9 >= p9) * 0.7 + (b9 < p9) * (h9 - dt)
+p9 = max(b9, p9 - (h9 < 0) * dt * 0.8)
+t = min(1, max(spectrum(24), spectrum(25)) * 1.798)
+b10 = max(t, b10 - dt * 1.5)
+h10 = (b10 >= p10) * 0.7 + (b10 < p10) * (h10 - dt)
+p10 = max(b10, p10 - (h10 < 0) * dt * 0.8)
+t = min(1, max(spectrum(26), spectrum(27)) * 1.863)
+b11 = max(t, b11 - dt * 1.5)
+h11 = (b11 >= p11) * 0.7 + (b11 < p11) * (h11 - dt)
+p11 = max(b11, p11 - (h11 < 0) * dt * 0.8)
+t = min(1, max(spectrum(28), spectrum(29)) * 1.928)
+b12 = max(t, b12 - dt * 1.5)
+h12 = (b12 >= p12) * 0.7 + (b12 < p12) * (h12 - dt)
+p12 = max(b12, p12 - (h12 < 0) * dt * 0.8)
+t = min(1, max(spectrum(30), spectrum(31)) * 1.993)
+b13 = max(t, b13 - dt * 1.5)
+h13 = (b13 >= p13) * 0.7 + (b13 < p13) * (h13 - dt)
+p13 = max(b13, p13 - (h13 < 0) * dt * 0.8)
+t = min(1, max(spectrum(33), spectrum(34)) * 2.057)
+b14 = max(t, b14 - dt * 1.5)
+h14 = (b14 >= p14) * 0.7 + (b14 < p14) * (h14 - dt)
+p14 = max(b14, p14 - (h14 < 0) * dt * 0.8)
+t = min(1, max(spectrum(35), spectrum(36)) * 2.122)
+b15 = max(t, b15 - dt * 1.5)
+h15 = (b15 >= p15) * 0.7 + (b15 < p15) * (h15 - dt)
+p15 = max(b15, p15 - (h15 < 0) * dt * 0.8)
+t = min(1, max(spectrum(37), spectrum(38)) * 2.187)
+b16 = max(t, b16 - dt * 1.5)
+h16 = (b16 >= p16) * 0.7 + (b16 < p16) * (h16 - dt)
+p16 = max(b16, p16 - (h16 < 0) * dt * 0.8)
+t = min(1, max(spectrum(39), spectrum(40)) * 2.252)
+b17 = max(t, b17 - dt * 1.5)
+h17 = (b17 >= p17) * 0.7 + (b17 < p17) * (h17 - dt)
+p17 = max(b17, p17 - (h17 < 0) * dt * 0.8)
+t = min(1, max(spectrum(41), spectrum(42)) * 2.317)
+b18 = max(t, b18 - dt * 1.5)
+h18 = (b18 >= p18) * 0.7 + (b18 < p18) * (h18 - dt)
+p18 = max(b18, p18 - (h18 < 0) * dt * 0.8)
+t = min(1, max(spectrum(44), spectrum(45)) * 2.381)
+b19 = max(t, b19 - dt * 1.5)
+h19 = (b19 >= p19) * 0.7 + (b19 < p19) * (h19 - dt)
+p19 = max(b19, p19 - (h19 < 0) * dt * 0.8)
+t = min(1, max(spectrum(46), spectrum(47)) * 2.446)
+b20 = max(t, b20 - dt * 1.5)
+h20 = (b20 >= p20) * 0.7 + (b20 < p20) * (h20 - dt)
+p20 = max(b20, p20 - (h20 < 0) * dt * 0.8)
+t = min(1, max(spectrum(48), spectrum(49)) * 2.511)
+b21 = max(t, b21 - dt * 1.5)
+h21 = (b21 >= p21) * 0.7 + (b21 < p21) * (h21 - dt)
+p21 = max(b21, p21 - (h21 < 0) * dt * 0.8)
+t = min(1, max(spectrum(50), spectrum(51)) * 2.576)
+b22 = max(t, b22 - dt * 1.5)
+h22 = (b22 >= p22) * 0.7 + (b22 < p22) * (h22 - dt)
+p22 = max(b22, p22 - (h22 < 0) * dt * 0.8)
+t = min(1, max(spectrum(53), spectrum(54)) * 2.641)
+b23 = max(t, b23 - dt * 1.5)
+h23 = (b23 >= p23) * 0.7 + (b23 < p23) * (h23 - dt)
+p23 = max(b23, p23 - (h23 < 0) * dt * 0.8)
+t = min(1, max(spectrum(55), spectrum(56)) * 2.706)
+b24 = max(t, b24 - dt * 1.5)
+h24 = (b24 >= p24) * 0.7 + (b24 < p24) * (h24 - dt)
+p24 = max(b24, p24 - (h24 < 0) * dt * 0.8)
+t = min(1, max(spectrum(57), spectrum(58)) * 2.770)
+b25 = max(t, b25 - dt * 1.5)
+h25 = (b25 >= p25) * 0.7 + (b25 < p25) * (h25 - dt)
+p25 = max(b25, p25 - (h25 < 0) * dt * 0.8)
+t = min(1, max(spectrum(59), spectrum(60)) * 2.835)
+b26 = max(t, b26 - dt * 1.5)
+h26 = (b26 >= p26) * 0.7 + (b26 < p26) * (h26 - dt)
+p26 = max(b26, p26 - (h26 < 0) * dt * 0.8)
+t = min(1, max(spectrum(61), spectrum(62)) * 2.900)
+b27 = max(t, b27 - dt * 1.5)
+h27 = (b27 >= p27) * 0.7 + (b27 < p27) * (h27 - dt)
+p27 = max(b27, p27 - (h27 < 0) * dt * 0.8)
+lv = max(min(1, 0.62 * bass + 0.45 * mid), lv - dt * 1.4)
+rv = max(min(1, 0.45 * bass + 0.42 * mid + 0.3 * treble), rv - dt * 1.4)
+clip = max(0, clip - dt * 5)
+pos = min(1, song_position / max(1, song_duration))
+"""
+
+[[image]]
+id = "back"
+source = "hifi-1970s/back.jpg"
+position = [0.5, 0.5]
+size = 1.0
+max_width = 2
+z = 1
+
+[[text]]
+id = "slots_title"
+value = "████████████████████████████"
+font = "hifi-1970s/BelVizLED.ttf"
+align = "left"
+position = [0.34167, 0.79120]
+size = 36
+reference_height = 1080
+color = "#ff4a30"
+opacity = 0.022
+z = 29
+
+[[text]]
+id = "title"
+value = "${track.title}"
+fallback = "Song title"
+font = "hifi-1970s/BelVizLED.ttf"
+align = "left"
+position = [0.34167, 0.79120]
+size = 36
+reference_height = 1080
+max_width = 0.3167
+min_size = 36
+scroll_step = 0.6
+color = "#ff4a30"
+z = 30
+
+[[text]]
+id = "slots_artist"
+value = "█████████████████████████████████"
+font = "hifi-1970s/BelVizLED.ttf"
+align = "left"
+position = [0.34167, 0.83009]
+size = 30
+reference_height = 1080
+color = "#ff4a30"
+opacity = 0.022
+z = 29
+
+[[text]]
+id = "artist"
+value = "${track.artist}"
+fallback = "Artist"
+font = "hifi-1970s/BelVizLED.ttf"
+align = "left"
+position = [0.34167, 0.83009]
+size = 30
+reference_height = 1080
+max_width = 0.3167
+min_size = 30
+scroll_step = 0.6
+color = "#ff4a30"
+z = 31
+
+[[text]]
+id = "slots_time"
+value = "███████████"
+font = "hifi-1970s/BelVizLED.ttf"
+align = "left"
+position = [0.34167, 0.87454]
+size = 30
+reference_height = 1080
+color = "#ff4a30"
+opacity = 0.022
+z = 29
+
+[[text]]
+id = "time"
+value = "${track.position} / ${track.duration}"
+fallback = "0:00 / 0:00"
+font = "hifi-1970s/BelVizLED.ttf"
+align = "left"
+position = [0.34167, 0.87454]
+size = 30
+reference_height = 1080
+color = "#ff4a30"
+z = 32
+
+[[text]]
+id = "hz31"
+value = "31"
+font = "hifi-1970s/BarlowCondensed-Bold.ttf"
+align = "center"
+position = [0.11941, 0.61481]
+size = 30
+reference_height = 1080
+color = "#1b1b1b"
+z = 22
+
+[[text]]
+id = "hz63"
+value = "63"
+font = "hifi-1970s/BarlowCondensed-Bold.ttf"
+align = "center"
+position = [0.20891, 0.61481]
+size = 30
+reference_height = 1080
+color = "#1b1b1b"
+z = 22
+
+[[text]]
+id = "hz125"
+value = "125"
+font = "hifi-1970s/BarlowCondensed-Bold.ttf"
+align = "center"
+position = [0.29538, 0.61481]
+size = 30
+reference_height = 1080
+color = "#1b1b1b"
+z = 22
+
+[[text]]
+id = "hz250"
+value = "250"
+font = "hifi-1970s/BarlowCondensed-Bold.ttf"
+align = "center"
+position = [0.38286, 0.61481]
+size = 30
+reference_height = 1080
+color = "#1b1b1b"
+z = 22
+
+[[text]]
+id = "hz500"
+value = "500"
+font = "hifi-1970s/BarlowCondensed-Bold.ttf"
+align = "center"
+position = [0.47034, 0.61481]
+size = 30
+reference_height = 1080
+color = "#1b1b1b"
+z = 22
+
+[[text]]
+id = "hz1K"
+value = "1K"
+font = "hifi-1970s/BarlowCondensed-Bold.ttf"
+align = "center"
+position = [0.55782, 0.61481]
+size = 30
+reference_height = 1080
+color = "#1b1b1b"
+z = 22
+
+[[text]]
+id = "hz2K"
+value = "2K"
+font = "hifi-1970s/BarlowCondensed-Bold.ttf"
+align = "center"
+position = [0.64530, 0.61481]
+size = 30
+reference_height = 1080
+color = "#1b1b1b"
+z = 22
+
+[[text]]
+id = "hz4K"
+value = "4K"
+font = "hifi-1970s/BarlowCondensed-Bold.ttf"
+align = "center"
+position = [0.73278, 0.61481]
+size = 30
+reference_height = 1080
+color = "#1b1b1b"
+z = 22
+
+[[text]]
+id = "hz8K"
+value = "8K"
+font = "hifi-1970s/BarlowCondensed-Bold.ttf"
+align = "center"
+position = [0.82026, 0.61481]
+size = 30
+reference_height = 1080
+color = "#1b1b1b"
+z = 22
+
+[[text]]
+id = "hz16K"
+value = "16K"
+font = "hifi-1970s/BarlowCondensed-Bold.ttf"
+align = "center"
+position = [0.90729, 0.61481]
+size = 30
+reference_height = 1080
+color = "#1b1b1b"
+z = 22
+
+[[text]]
+id = "l"
+value = "L"
+font = "hifi-1970s/BarlowCondensed-Bold.ttf"
+align = "center"
+position = [0.10312, 0.80602]
+size = 30
+reference_height = 1080
+color = "#1b1b1b"
+z = 22
+
+[[text]]
+id = "r"
+value = "R"
+font = "hifi-1970s/BarlowCondensed-Bold.ttf"
+align = "center"
+position = [0.10312, 0.86157]
+size = 30
+reference_height = 1080
+color = "#1b1b1b"
+z = 22
+
+[[text]]
+id = "power"
+value = "POWER"
+font = "hifi-1970s/BarlowCondensed-Bold.ttf"
+align = "left"
+position = [0.74062, 0.83380]
+size = 26
+reference_height = 1080
+color = "#1b1b1b"
+z = 22
+
+[[text]]
+id = "peak"
+value = "PEAK"
+font = "hifi-1970s/BarlowCondensed-Bold.ttf"
+align = "left"
+position = [0.84479, 0.83380]
+size = 26
+reference_height = 1080
+color = "#1b1b1b"
+z = 22
+
+[foreground]
+z = 5
+areas = [[0.0, 0.0, 0.001, 0.001]]
+sprites = 476
+shader = """
+const SCREEN = vec2f(1920., 1080.);
+const ROWS_C = array<vec3f, 16>(vec3f(1.0000, 0.0423, 0.0160), vec3f(1.0000, 0.0423, 0.0160), vec3f(1.0000, 0.0423, 0.0160), vec3f(1.0000, 0.0423, 0.0160), vec3f(1.0000, 0.0423, 0.0160), vec3f(1.0000, 0.0423, 0.0160), vec3f(1.0000, 0.0423, 0.0160), vec3f(1.0000, 0.0423, 0.0160), vec3f(1.0000, 0.0423, 0.0160), vec3f(1.0000, 0.0423, 0.0160), vec3f(1.0000, 0.0423, 0.0160), vec3f(1.0000, 0.0423, 0.0160), vec3f(1.0000, 0.0423, 0.0160), vec3f(1.0000, 0.0423, 0.0160), vec3f(1.0000, 0.0103, 0.0060), vec3f(1.0000, 0.0103, 0.0060));
+const METER_C = array<vec3f, 12>(vec3f(1.0000, 0.0423, 0.0160), vec3f(1.0000, 0.0423, 0.0160), vec3f(1.0000, 0.0423, 0.0160), vec3f(1.0000, 0.0423, 0.0160), vec3f(1.0000, 0.0423, 0.0160), vec3f(1.0000, 0.0423, 0.0160), vec3f(1.0000, 0.0423, 0.0160), vec3f(1.0000, 0.0423, 0.0160), vec3f(1.0000, 0.0423, 0.0160), vec3f(1.0000, 0.0423, 0.0160), vec3f(1.0000, 0.0103, 0.0060), vec3f(1.0000, 0.0103, 0.0060));
+fn put(p: vec2f, up: vec2f, wide: f32, a: vec4f, b: vec4f) -> Sprite { return Sprite(p / SCREEN, up / 1080., wide / 1080., a, b); }
+fn box(p: vec2f, half: vec2f, a: vec4f, b: vec4f) -> Sprite { return put(p, vec2f(0., -half.y), half.x, a, b); }
+fn hash(p: vec2f) -> f32 { return fract(sin(dot(p, vec2f(12.9898, 78.233))) * 43758.5453); }
+// Every part is a little different, as real LEDs are.
+fn tolerance(i: u32) -> f32 { return .86 + .22 * hash(vec2f(f32(i), 7.)); }
+// A flat LED lens: half its size, the margin around it for its shadow and its light on the board.
+fn lens(p: vec2f, half: vec2f, lit: f32, color: vec3f, i: u32) -> Sprite {
+    let m = vec2f(4., 13.);
+    return box(p, half + m, vec4f(1., lit, tolerance(i), half.x), vec4f(color, half.y));
+}
+fn sprite(i: u32) -> Sprite {
+    if (i < 448u) {
+        let col = i / 16u;
+        let row = i % 16u;
+        let v = state(col) * 16.;
+        let pk = state(28u + col) * 16.;
+        let r = f32(row);
+        var lit = clamp((v - r) * 2.5, 0., 1.);
+        var rows = ROWS_C;
+        var color = rows[row];
+        // The peak LED: the one the peak is in, when the bar is below it.
+        if (pk > .35 && floor(min(pk, 15.999)) == r && v < r + .6) { lit = 1.; }
+        return lens(vec2f(178.0 + 57.9259 * f32(col), 626.0 - 31.0 * r), vec2f(19.0, 9.5), lit, color, i);
+    }
+    if (i < 472u) {
+        let k = (i - 448u) % 12u;
+        let right = i >= 460u;
+        let v = state(select(84u, 85u, right)) * 12.;
+        var c = METER_C;
+        return lens(vec2f(232.0 + 29.0 * f32(k), select(870.5, 930.5, right)), vec2f(10.0, 6.0), clamp((v - f32(k)) * 2., 0., 1.), c[k], i);
+    }
+    if (i == 472u) { return lens(vec2f(1400.0, 900.5), vec2f(10.0, 6.0), 1., vec3f(1.0000, 0.0423, 0.0160), i); }
+    if (i == 473u) { return lens(vec2f(1600.0, 900.5), vec2f(10.0, 6.0), step(.01, state(86u)), vec3f(1.0000, 0.0103, 0.0060), i); }
+    if (i == 474u) { return box(vec2f(960., 900.5), vec2f(330.0, 84.0), vec4f(2., 0., 0., 0.), vec4f(0.)); }
+    return box(vec2f(1080.0, 946.5), vec2f(190.0, 9.0), vec4f(3., state(87u), 24., 0.), vec4f(0.));
+}
+fn sprite_light(c: vec2f, uv: vec2f, a: vec4f, b: vec4f) -> vec4f {
+    if (a.x < 1.5) {
+        let half = vec2f(a.w, b.w);
+        let q = c * (half + vec2f(4., 13.));
+        let d = abs(q) - half;
+        let out_ = max(d.x, d.y);
+        let lit = a.y;
+        if (out_ > 0.) {
+            // Its shadow on the board, and below it a little of its light.
+            let shade = .5 * exp(-out_ / 1.8) * (1. - lit * .5);
+            var spill = vec3f(0.);
+            if (q.y < -half.y && abs(q.x) < half.x + 1.) { spill = b.rgb * lit * a.z * .07 * exp((q.y + half.y) / 5.); }
+            return vec4f(spill, shade);
+        }
+        // Frosted plastic: its grain shows in the light; brighter in the middle, a dark rim, light from the top.
+        let grain = .86 + .28 * hash(floor(uv * SCREEN));
+        let r = q / half;
+        let core = 1. - .28 * dot(r * vec2f(.6, 1.), r * vec2f(.6, 1.));
+        let rim = smoothstep(0., 1.8, -out_);
+        // Unlit: dark smoked plastic with a hint of its colour. Lit: the LED behind it, a little whiter in the middle.
+        var col = b.rgb * .005 * grain + vec3f(.007) * grain;
+        let led = b.rgb * .8 + vec3f(.05) * core * core;
+        col += led * lit * a.z * core * grain * mix(.45, 1., rim);
+        col += vec3f(.05) * (1. - smoothstep(0., 1.4, half.y - q.y));
+        col *= mix(.55, 1., smoothstep(0., 1.4, q.y + half.y));
+        return vec4f(col, 1.);
+    }
+    if (a.x < 2.5) {
+        // The display: a bezel and the glass behind it.
+        let half = vec2f(330.0, 84.0);
+        let q = c * half;
+        let d = abs(q) - (half - vec2f(7.));
+        let inside = max(d.x, d.y) < 0.;
+        if (!inside) {
+            let e = 1. - smoothstep(0., 7., max(d.x, d.y));
+            return vec4f(vec3f(0.0037, 0.0037, 0.0037) * (.6 + .8 * e), 1.);
+        }
+        var g = vec3f(0.0070, 0.0015, 0.0012);
+        g = g + vec3f(.006) * (1. - abs(c.y));
+        // A soft reflection of the room across the glass.
+        let refl = .018 * smoothstep(.2, .9, c.y) * (1. - abs(c.x) * .5);
+        let edge = smoothstep(0., 6., -max(d.x, d.y));
+        return vec4f((g + vec3f(refl)) * mix(.35, 1., edge), 1.);
+    }
+    // The progress bar on the display, filling from the left (the sprite's c.x grows to the left).
+    let x = .5 - c.x * .5;
+    let on = vec3f(1.0000, 0.0685, 0.0296);
+    if (a.z < .5) {
+        // One even line.
+        let h = abs(c.y);
+        if (h > .6) { return vec4f(0.); }
+        let full = step(x, a.y);
+        return vec4f(on * mix(0.06, .75, full), 0.);
+    }
+    let s = x * a.z;
+    let gap = step(.16, fract(s)) * step(fract(s), .9) * step(abs(c.y), .78);
+    let full = step(floor(s) + .5, a.y * a.z);
+    var light = on * gap * mix(0.06, .8, full);
+    
+    return vec4f(light, 0.);
+}
+fn foreground(uv: vec2f) -> vec4f { return vec4f(0.); }
+"""

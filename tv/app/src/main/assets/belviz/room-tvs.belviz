@@ -1,0 +1,230 @@
+name = "Wall of Televisions"
+version = 1
+# The scene is made of pictures that only fit together in this shape.
+aspect = 1.7778
+fragment = "fn visualize(uv: vec2f) -> vec3f { return vec3f(0.); }"
+
+# Every television shows another part of the sound. The cover is on the biggest one.
+[script]
+init = "pulse = 0; low = 0; high = 0; b0 = 0; b1 = 0; b2 = 0; b3 = 0; b4 = 0; b5 = 0; b6 = 0; b7 = 0; b8 = 0; b9 = 0; b10 = 0; b11 = 0; b12 = 0; b13 = 0; b14 = 0; b15 = 0; t = 0; spin = 0; r1 = 9; r2 = 9; r3 = 9; p0 = 0; p1 = 0; p2 = 0; p3 = 0; p4 = 0; p5 = 0; p6 = 0; p7 = 0; p8 = 0; p9 = 0; p10 = 0; p11 = 0; p12 = 0; p13 = 0; p14 = 0; p15 = 0"
+beat = "pulse = 1; r3 = r2; r2 = r1; r1 = 0"
+frame = """
+pulse = pulse * pow(0.02, dt)
+low = low + (bass - low) * min(1, dt * 12)
+high = high + (treble - high) * min(1, dt * 9)
+spin = spin + dt * 1.9
+r1 = r1 + dt; r2 = r2 + dt; r3 = r3 + dt
+t = min(1, spectrum(0) * 1.10)
+b0 = max(b0 + (t - b0) * min(1, dt * 4), min(t, b0 + dt * 8))
+t = min(1, spectrum(1) * 1.23)
+b1 = max(b1 + (t - b1) * min(1, dt * 4), min(t, b1 + dt * 8))
+t = min(1, spectrum(2) * 1.36)
+b2 = max(b2 + (t - b2) * min(1, dt * 4), min(t, b2 + dt * 8))
+t = min(1, spectrum(4) * 1.49)
+b3 = max(b3 + (t - b3) * min(1, dt * 4), min(t, b3 + dt * 8))
+t = min(1, spectrum(6) * 1.62)
+b4 = max(b4 + (t - b4) * min(1, dt * 4), min(t, b4 + dt * 8))
+t = min(1, spectrum(8) * 1.75)
+b5 = max(b5 + (t - b5) * min(1, dt * 4), min(t, b5 + dt * 8))
+t = min(1, spectrum(11) * 1.88)
+b6 = max(b6 + (t - b6) * min(1, dt * 4), min(t, b6 + dt * 8))
+t = min(1, spectrum(14) * 2.01)
+b7 = max(b7 + (t - b7) * min(1, dt * 4), min(t, b7 + dt * 8))
+t = min(1, spectrum(18) * 2.14)
+b8 = max(b8 + (t - b8) * min(1, dt * 4), min(t, b8 + dt * 8))
+t = min(1, spectrum(22) * 2.27)
+b9 = max(b9 + (t - b9) * min(1, dt * 4), min(t, b9 + dt * 8))
+t = min(1, spectrum(27) * 2.40)
+b10 = max(b10 + (t - b10) * min(1, dt * 4), min(t, b10 + dt * 8))
+t = min(1, spectrum(32) * 2.53)
+b11 = max(b11 + (t - b11) * min(1, dt * 4), min(t, b11 + dt * 8))
+t = min(1, spectrum(38) * 2.66)
+b12 = max(b12 + (t - b12) * min(1, dt * 4), min(t, b12 + dt * 8))
+t = min(1, spectrum(45) * 2.79)
+b13 = max(b13 + (t - b13) * min(1, dt * 4), min(t, b13 + dt * 8))
+t = min(1, spectrum(52) * 2.92)
+b14 = max(b14 + (t - b14) * min(1, dt * 4), min(t, b14 + dt * 8))
+t = min(1, spectrum(60) * 3.05)
+b15 = max(b15 + (t - b15) * min(1, dt * 4), min(t, b15 + dt * 8))
+p0 = max(b0, p0 - dt * 0.4)
+p1 = max(b1, p1 - dt * 0.4)
+p2 = max(b2, p2 - dt * 0.4)
+p3 = max(b3, p3 - dt * 0.4)
+p4 = max(b4, p4 - dt * 0.4)
+p5 = max(b5, p5 - dt * 0.4)
+p6 = max(b6, p6 - dt * 0.4)
+p7 = max(b7, p7 - dt * 0.4)
+p8 = max(b8, p8 - dt * 0.4)
+p9 = max(b9, p9 - dt * 0.4)
+p10 = max(b10, p10 - dt * 0.4)
+p11 = max(b11, p11 - dt * 0.4)
+p12 = max(b12, p12 - dt * 0.4)
+p13 = max(b13, p13 - dt * 0.4)
+p14 = max(b14, p14 - dt * 0.4)
+p15 = max(b15, p15 - dt * 0.4)
+"""
+
+[[image]]
+id = "back"
+source = "room-tvs/back.jpg"
+position = [0.5, 0.5]
+size = 1.0
+max_width = 2
+z = 1
+
+[[image]]
+id = "cover"
+source = "${track.cover}"
+position = [0.49167, 0.29491]
+size = 0.3537
+aspect = 1.2
+z = 2
+
+[[image]]
+id = "screen"
+source = "room-tvs/screen.png"
+position = [0.49167, 0.29444]
+size = 0.39259
+z = 3
+
+[[image]]
+id = "spokes"
+source = "room-tvs/spokes.png"
+position = [0.75104, 0.59444]
+size = 0.11481
+rotation = "spin*0.5"
+z = 4
+
+[[text]]
+id = "title-glow"
+value = "${track.title}"
+fallback = "Song title"
+font = "room-tvs/BarlowCondensed-ExtraBoldItalic.ttf"
+align = "center"
+position = [0.49531, 0.60278]
+size = 104
+reference_height = 1080
+color = "#E22BFF"
+max_width = 0.25
+opacity = 0.8
+min_size = 58
+z = 5
+
+[[text]]
+id = "title"
+value = "${track.title}"
+fallback = "Song title"
+font = "room-tvs/BarlowCondensed-ExtraBoldItalic.ttf"
+align = "center"
+position = [0.49271, 0.59907]
+size = 104
+reference_height = 1080
+color = "#8FF1FF"
+max_width = 0.25
+min_size = 58
+z = 6
+
+[[text]]
+id = "artist-glow"
+value = "${track.artist}"
+fallback = "Artist"
+font = "room-tvs/BarlowCondensed-ExtraBoldItalic.ttf"
+align = "center"
+position = [0.49896, 0.77315]
+size = 92
+reference_height = 1080
+color = "#5B2BFF"
+max_width = 0.25
+opacity = 0.8
+min_size = 64
+z = 7
+
+[[text]]
+id = "artist"
+value = "${track.artist}"
+fallback = "Artist"
+font = "room-tvs/BarlowCondensed-ExtraBoldItalic.ttf"
+align = "center"
+position = [0.49635, 0.76944]
+size = 92
+reference_height = 1080
+color = "#FF5FD8"
+max_width = 0.25
+min_size = 64
+z = 8
+
+[foreground]
+# One small picture for each television; nothing else is drawn.
+areas = [[0.0, 0.0, 0.001, 0.001]]
+sprites = 12
+shader = """
+const SCREENS = array<vec4f, 12>(vec4f(543.0, 103.5, 59.3, 45.2), vec4f(381.0, 250.5, 81.7, 52.4), vec4f(183.5, 442.0, 70.1, 48.8), vec4f(191.0, 609.0, 78.3, 55.2), vec4f(190.0, 814.0, 103.2, 76.8), vec4f(514.0, 849.0, 75.7, 48.8), vec4f(1418.0, 149.0, 64.5, 54.4), vec4f(1653.5, 211.0, 61.5, 51.2), vec4f(1462.0, 405.0, 98.9, 75.2), vec4f(1718.5, 623.0, 87.3, 61.6), vec4f(1418.5, 843.5, 71.8, 53.2), vec4f(1716.5, 830.5, 104.5, 67.6));
+const KINDS = array<f32, 12>(0., 1., 0., 1., 0., 1., 1., 0., 0., 1., 0., 1.);
+const FROM = array<vec3f, 12>(vec3f(.05,.95,.80), vec3f(1.,.08,.75), vec3f(.75,.10,1.), vec3f(.03,.80,.80), vec3f(1.,.12,.80), vec3f(1.,.75,.03), vec3f(.18,.18,1.), vec3f(.10,1.,.12), vec3f(1.,.10,.80), vec3f(.20,1.,.05), vec3f(.03,1.,.60), vec3f(.03,.50,1.));
+const TO = array<vec3f, 12>(vec3f(.10,.75,1.), vec3f(.25,1.,.12), vec3f(1.,.20,.80), vec3f(.08,1.,.85), vec3f(.02,.70,1.), vec3f(1.,.10,.03), vec3f(1.,.08,.75), vec3f(.40,1.,.10), vec3f(.03,.75,1.), vec3f(1.,.18,.03), vec3f(.10,.90,1.), vec3f(1.,.12,.85));
+fn sprite(i: u32) -> Sprite {
+    var screens = SCREENS;
+    var kinds = KINDS;
+    let s = screens[i];
+    return Sprite(s.xy / vec2f(1920., 1080.), vec2f(0., s.w / 1080.), s.z / 1080., vec4f(f32(i), kinds[i], s.zw), vec4f(0.));
+}
+fn sound(x: f32, shift: u32) -> f32 {
+    let i = shift + u32(clamp(x, 0., 1.) * 700.);
+    return clamp((wave(i) + wave(i + 6u) + wave(i + 12u)) * .55, -.95, .95);
+}
+// A glowing line through the sound.
+fn line(c: vec2f, size: vec2f, shift: u32, much: f32) -> f32 {
+    let x = c.x * .5 + .5;
+    let y = sound(x, shift) * much;
+    let step = 1.5 / size.x;
+    let slope = (sound(x + step, shift) * much - y) * size.y / 3.;
+    let d = abs(c.y - y) * size.y / sqrt(1. + slope * slope);
+    let ends = smoothstep(1., .9, abs(c.x));
+    return (smoothstep(2.6, .8, d) + .10 * exp(-abs(c.y - y) * size.y * .16)) * ends;
+}
+fn sprite_light(at: vec2f, uv: vec2f, a: vec4f, b: vec4f) -> vec4f {
+    let c = vec2f(at.x, -at.y); // up is positive
+    var from_ = FROM;
+    var to_ = TO;
+    let n = u32(a.x + .5);
+    let size = a.zw;
+    let x = c.x * .5 + .5;
+    let y = c.y * .5 + .5;
+    if a.y > .5 {
+        // Ten bars of ten pieces, each television from another frequency.
+        let k = x * 10.;
+        let i = u32(clamp(k, 0., 9.));
+        let level = state(3u + (i + n) % 16u);
+        let piece = y * 12.;
+        let cell = vec2f(abs(fract(k) - .5), abs(fract(piece) - .5));
+        let on = step(floor(piece) + .5, max(level * 12., .6));
+        let body = step(cell.x, .40) * step(cell.y, .36);
+        let peak = step(abs(floor(piece) - floor(min(state(24u + (i + n) % 16u), .99) * 12.)), .1);
+        let way = select(y, x, n == 1u || n == 11u);
+        let color = mix(from_[n], to_[n], way);
+        return vec4f(color * (body * max(on, peak * .8) + .10 * on), 0.);
+    }
+    if n == 8u {
+        // Upright lines, as tall as the sound.
+        let k = x * 44.;
+        let tall = .05 + abs(sound((floor(k) + .5) / 44., 300u)) * .95 * smoothstep(1., .6, abs(c.x));
+        let on = step(abs(fract(k) - .5), .30) * step(abs(c.y), tall);
+        return vec4f(mix(from_[n], to_[n], smoothstep(.35, .65, x)) * on, 0.);
+    }
+    if n == 4u {
+        // Six lines that follow each other.
+        var light = vec3f(0.);
+        let swing = state(1u);
+        for (var i = 0; i < 6; i++) {
+            let k = f32(i);
+            let way = .5 - k * .17 + (.10 + .34 * swing) * sin(c.x * 4. + frame.time * 1.3 + k * .16) + .14 * sound(x, 100u);
+            let d = abs(c.y - way * .9) * size.y;
+            light += mix(from_[n], to_[n], k / 5.) * (smoothstep(2.4, .7, d) + .10 * exp(-d * .2));
+        }
+        return vec4f(light * smoothstep(1., .93, abs(c.x)), 0.);
+    }
+    let light = line(c, size, n * 90u, select(.8, 1., n == 7u));
+    return vec4f(mix(from_[n], to_[n], x) * light, 0.);
+}
+fn foreground(uv: vec2f) -> vec4f { return vec4f(0.); }
+"""

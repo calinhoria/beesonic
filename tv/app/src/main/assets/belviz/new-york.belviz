@@ -1,0 +1,338 @@
+name = "New York, Times Square"
+version = 1
+# The scene is made of pictures that only fit together in this shape.
+aspect = 1.7778
+fragment = "fn visualize(uv: vec2f) -> vec3f { return vec3f(0.); }"
+
+# Every screen shows the music its own way; the wet street mirrors them, the steps climb with the bass, car lights flash on the beat.
+[script]
+init = "pulse = 0; low = 0; high = 0; b0 = 0; b1 = 0; b2 = 0; b3 = 0; b4 = 0; b5 = 0; b6 = 0; b7 = 0; b8 = 0; b9 = 0; b10 = 0; b11 = 0; b12 = 0; b13 = 0; b14 = 0; b15 = 0; t = 0; loud = 0.6; gain = 1; count = 0"
+beat = "pulse = 1; count = count + 1; count = count - 4096 * floor(count / 4096)"
+frame = """
+pulse = pulse * pow(0.02, dt)
+low = low + (bass - low) * min(1, dt * 10)
+high = high + (treble - high) * min(1, dt * 8)
+t = min(1, spectrum(0) * 1.10)
+b0 = max(b0 + (t - b0) * min(1, dt * 5), min(t, b0 + dt * 9))
+t = min(1, spectrum(1) * 1.23)
+b1 = max(b1 + (t - b1) * min(1, dt * 5), min(t, b1 + dt * 9))
+t = min(1, spectrum(2) * 1.36)
+b2 = max(b2 + (t - b2) * min(1, dt * 5), min(t, b2 + dt * 9))
+t = min(1, spectrum(4) * 1.49)
+b3 = max(b3 + (t - b3) * min(1, dt * 5), min(t, b3 + dt * 9))
+t = min(1, spectrum(6) * 1.62)
+b4 = max(b4 + (t - b4) * min(1, dt * 5), min(t, b4 + dt * 9))
+t = min(1, spectrum(8) * 1.75)
+b5 = max(b5 + (t - b5) * min(1, dt * 5), min(t, b5 + dt * 9))
+t = min(1, spectrum(11) * 1.88)
+b6 = max(b6 + (t - b6) * min(1, dt * 5), min(t, b6 + dt * 9))
+t = min(1, spectrum(14) * 2.01)
+b7 = max(b7 + (t - b7) * min(1, dt * 5), min(t, b7 + dt * 9))
+t = min(1, spectrum(18) * 2.14)
+b8 = max(b8 + (t - b8) * min(1, dt * 5), min(t, b8 + dt * 9))
+t = min(1, spectrum(22) * 2.27)
+b9 = max(b9 + (t - b9) * min(1, dt * 5), min(t, b9 + dt * 9))
+t = min(1, spectrum(27) * 2.40)
+b10 = max(b10 + (t - b10) * min(1, dt * 5), min(t, b10 + dt * 9))
+t = min(1, spectrum(32) * 2.53)
+b11 = max(b11 + (t - b11) * min(1, dt * 5), min(t, b11 + dt * 9))
+t = min(1, spectrum(38) * 2.66)
+b12 = max(b12 + (t - b12) * min(1, dt * 5), min(t, b12 + dt * 9))
+t = min(1, spectrum(45) * 2.79)
+b13 = max(b13 + (t - b13) * min(1, dt * 5), min(t, b13 + dt * 9))
+t = min(1, spectrum(52) * 2.92)
+b14 = max(b14 + (t - b14) * min(1, dt * 5), min(t, b14 + dt * 9))
+t = min(1, spectrum(60) * 3.05)
+b15 = max(b15 + (t - b15) * min(1, dt * 5), min(t, b15 + dt * 9))
+t = max(max(max(max(max(max(max(max(max(max(max(max(max(max(max(max(max(spectrum(0), spectrum(1)), spectrum(2)), spectrum(3)), spectrum(4)), spectrum(5)), spectrum(6)), spectrum(8)), spectrum(10)), spectrum(12)), spectrum(14)), spectrum(17)), spectrum(20)), spectrum(24)), spectrum(28)), spectrum(34)), spectrum(42)), spectrum(52))
+loud = max(t, loud + (t - loud) * min(1, dt * 0.2))
+gain = 0.9 / max(loud, 0.38)
+"""
+
+[[image]]
+id = "back"
+source = "new-york/back.jpg"
+position = [0.5, 0.5]
+size = 1.0
+max_width = 2
+z = 1
+
+[[text]]
+id = "title"
+value = "${track.title}"
+fallback = "Song title"
+font = "new-york/Poppins-ExtraBold.ttf"
+align = "center"
+position = [0.50365, 0.35926]
+size = 56
+min_size = 25
+reference_height = 1080
+max_width = 0.124
+color = "#FFFFFF"
+opacity = 1
+z = 22
+
+[[text]]
+id = "artist"
+value = "${track.artist}"
+fallback = "Artist"
+font = "new-york/Poppins-SemiBold.ttf"
+align = "center"
+position = [0.50365, 0.41667]
+size = 32
+min_size = 20
+reference_height = 1080
+max_width = 0.124
+color = "#FFD34A"
+opacity = 1
+z = 22
+
+[foreground]
+z = 5
+areas = [[0.0, 0.0, 0.001, 0.001]]
+texture = "new-york/parts.webp"
+sprites = 30
+shader = """
+const SCREEN = vec2f(1920., 1080.);
+fn put(p: vec2f, up: vec2f, wide: f32, a: vec4f, b: vec4f) -> Sprite { return Sprite(p / SCREEN, up / 1080., wide / 1080., a, b); }
+fn box(p: vec2f, half: vec2f, a: vec4f, b: vec4f) -> Sprite { return put(p, vec2f(0., -half.y), half.x, a, b); }
+fn glow(p: vec2f, half: vec2f, color: vec3f) -> Sprite { return box(p, half, vec4f(1., 0., 0., 0.), vec4f(color, 0.)); }
+fn band(x: f32) -> f32 {
+    let v = clamp(x, 0., 1.) * 15.;
+    let i = min(u32(v), 14u);
+    return mix(state(3u + i), state(4u + i), fract(v));
+}
+fn level(x: f32) -> f32 { return clamp(band(x) * state(21u), 0., 1.); }
+fn low() -> f32 { return min(1., state(1u) * state(21u)); }
+fn light(c: vec3f) -> vec3f { return c * (c * (c * .305306 + .682171) + .012523); }
+
+// Red, green and blue: steam and the shine of the wet street. Alpha: where the screens are.
+fn part(p: vec2f) -> vec4f { return fg_tex(p / vec2f(1920., 1060.)); }
+const BOX = array<vec4f, 13>(vec4f(0.000000, 0.000000, 408.000000, 502.000000), vec4f(0.000000, 338.000000, 350.000000, 693.000000), vec4f(400.000000, 84.000000, 556.000000, 500.000000), vec4f(417.000000, 446.000000, 591.000000, 736.000000), vec4f(562.000000, 398.000000, 652.000000, 585.000000), vec4f(870.000000, 54.000000, 1060.000000, 203.000000), vec4f(845.000000, 212.000000, 1088.000000, 303.000000), vec4f(829.000000, 312.000000, 1106.000000, 596.000000), vec4f(839.000000, 605.000000, 1094.000000, 699.000000), vec4f(1357.000000, 374.000000, 1450.000000, 606.000000), vec4f(1347.000000, 612.000000, 1474.000000, 752.000000), vec4f(1477.000000, 0.000000, 1920.000000, 546.000000), vec4f(1560.000000, 332.000000, 1920.000000, 703.000000));
+const HX = array<vec3f, 13>(vec3f(1.466558, 0.000000, 0.000000), vec3f(1.798684, 0.000000, 0.000000), vec3f(6.588903, 0.205320, -2.725286), vec3f(2.766007, 0.106796, -1.228716), vec3f(3.394462, 0.082124, -1.950557), vec3f(5.263158, -0.000000, -4.578947), vec3f(4.115226, -0.000000, -3.477366), vec3f(3.722930, 0.026218, -3.101935), vec3f(3.921569, -0.000000, -3.290196), vec3f(-38.885184, 0.198394, 52.685853), vec3f(-29.142384, 0.260200, 39.088263), vec3f(-2.235098, 0.106045, 3.272396), vec3f(-2.124888, 0.024999, 3.301501));
+const HY = array<vec3f, 13>(vec3f(-1.838866, 1.623933, 0.490428), vec3f(-1.480071, 3.158687, -1.067636), vec3f(-1.241540, 2.727626, 0.281152), vec3f(-1.380744, 2.408958, -0.484817), vec3f(-3.308978, 3.129143, 0.624174), vec3f(-0.000000, 6.711409, -0.362416), vec3f(-0.000000, 10.989011, -2.329670), vec3f(-0.000000, 3.631168, -1.132924), vec3f(-0.000000, 10.638298, -6.436170), vec3f(-7.042330, -17.018963, 16.534216), vec3f(-6.563587, -29.301730, 27.594259), vec3f(-2.155274, -1.755122, 3.660732), vec3f(-1.400213, -2.507845, 3.521014));
+const HZ = array<vec3f, 13>(vec3f(-0.948423, -0.091798, 1.000000), vec3f(-0.896544, -0.112889, 1.000000), vec3f(-0.054919, -0.003486, 1.000000), vec3f(-0.953073, 0.049871, 1.000000), vec3f(-1.060447, -0.011663, 1.000000), vec3f(0.000000, -0.000000, 1.000000), vec3f(-0.000000, -0.000000, 1.000000), vec3f(-0.000000, 0.052436, 1.000000), vec3f(-0.000000, -0.000000, 1.000000), vec3f(-2.822222, -0.841884, 1.000000), vec3f(-3.093926, -0.156575, 1.000000), vec3f(-1.051559, 0.106045, 1.000000), vec3f(-0.926190, 0.024999, 1.000000));
+fn rainbow(x: f32) -> vec3f {
+    let v = fract(x) * 6.;
+    var c = array<vec3f, 7>(vec3f(1., .03, .03), vec3f(1., .28, .01), vec3f(1., .72, .02), vec3f(.08, .85, .06), vec3f(.0, .75, .75), vec3f(.03, .18, 1.), vec3f(1., .03, .03));
+    let i = min(u32(v), 5u);
+    return mix(c[i], c[i + 1u], fract(v));
+}
+fn sound(x: f32) -> f32 {
+    let i = 200. + clamp(x, 0., 1.) * 1100.;
+    let k = u32(i);
+    return mix(wave(k) + wave(k + 3u) + wave(k + 6u), wave(k + 1u) + wave(k + 4u) + wave(k + 7u), fract(i)) * .33;
+}
+// A bright line `d` away, `w` thick, with its glow.
+fn line(d: f32, w: f32) -> f32 { return smoothstep(w, w * .35, d) + .30 * exp(-d / (w * 3.5)); }
+fn bars(u: vec2f, many: f32, cells: f32) -> vec3f {
+    // Which bar, how much of it is lit here, and the mark on its top.
+    let k = floor(u.x * many);
+    let v = level((k + .5) / many);
+    let y = 1. - u.y;
+    let col = smoothstep(.46, .38, abs(fract(u.x * many) - .5));
+    let cut = smoothstep(.04, .14, fract(y * cells)) * smoothstep(.96, .86, fract(y * cells));
+    return vec3f(v, col * mix(1., cut, step(1., cells)) * step(floor(y * cells) / cells, v * .94), col * cut);
+}
+fn screen(n: u32, u: vec2f) -> vec3f {
+    let t = frame.time;
+    let hit = state(0u);
+    let y = 1. - u.y;
+    var north = array<vec3f, 3>(vec3f(.02, .75, .35), vec3f(.0, .55, .75), vec3f(.55, .9, .12));
+    var four = array<vec3f, 4>(vec3f(1., .06, .03), vec3f(1., .62, .02), vec3f(.05, .85, .12), vec3f(.03, .35, 1.));
+    switch n {
+        // The biggest one: a classic equalizer, green, yellow, red.
+        case 0u: {
+            let b = bars(vec2f(u.x, (u.y - .04) / .90), 14., 20.);
+            let c = mix(mix(vec3f(.02, .85, .10), vec3f(1., .75, .02), smoothstep(.30, .55, y)), vec3f(1., .05, .02), smoothstep(.62, .78, y));
+            return c * b.y * 1.15 + vec3f(.010, .022, .012) * b.z;
+        }
+        // Oscilloscope.
+        case 1u: {
+            let a = abs(u.y - .5 - .42 * sound(u.x));
+            let g = max(smoothstep(.02, .0, abs(fract(u.x * 10.) - .5) * .1), smoothstep(.02, .0, abs(fract(u.y * 4.) - .5) * .2));
+            return vec3f(.12, 1., .22) * line(a, .035) * 1.2 + vec3f(.0, .035, .012) * g + vec3f(.002, .012, .005);
+        }
+        // Golden rings run out from the middle.
+        case 2u: {
+            let p = (u - .5) * vec2f(.75, 1.7);
+            let r = length(p);
+            let q = r * 7. - t * 1.6 - low() * 1.2;
+            let ring = smoothstep(.34, .10, abs(fract(q) - .5)) * exp(-r * 1.0);
+            return mix(vec3f(1., .22, .01), vec3f(1., .78, .18), fract(floor(q) * .5) * 2.) * ring * (.35 + .9 * low() + .5 * hit) + vec3f(1., .55, .12) * exp(-r * 9.) * (low() + hit);
+        }
+        // Northern lights.
+        case 3u: {
+            var c = vec3f(.0, .012, .03);
+            for (var k = 0u; k < 3u; k++) {
+                let f = f32(k);
+                let top = .62 - .16 * f + .12 * sin(u.x * (3. + f) + t * (.7 + .2 * f)) + .06 * sin(u.x * 9. - t * 1.3 + f);
+                let d = u.y - top;
+                let v = level(.15 + .3 * f);
+                let e = select(exp(d * 5.), exp(-d * 22.), d > 0.) * (.7 + .3 * sin(u.x * 42. + t * 2. + f * 2.));
+                c += north[k] * e * (.15 + .85 * v);
+            }
+            return c;
+        }
+        // White and red bars from the middle line.
+        case 4u: {
+            let k = floor(u.x * 12.);
+            let v = level((k + .5) / 12.) * .46 + .01;
+            let d = abs(u.y - .5);
+            return mix(vec3f(1., .95, .9), vec3f(1., .03, .02), smoothstep(.0, .30, d)) * smoothstep(.42, .30, abs(fract(u.x * 12.) - .5)) * smoothstep(v + .02, v - .02, d);
+        }
+        // Round spectrum like a sun.
+        case 5u: {
+            let p = (u - .5) * vec2f(1.28, 1.);
+            let r = length(p);
+            let a = atan2(p.x, -p.y) / 6.2831853;
+            let k = floor(a * 64.);
+            let v = level(abs(k + .5) / 32.);
+            let ray = smoothstep(.45, .25, abs(fract(a * 64.) - .5)) * step(.245, r) * smoothstep(.01, -.01, r - .25 - .22 * v);
+            let c = mix(vec3f(1., .82, .15), vec3f(1., .12, .01), smoothstep(.25, .46, r));
+            return c * ray * 1.1 + vec3f(1., .60, .10) * (line(abs(r - .22 - .012 * hit), .012) * .8 + smoothstep(.2, .0, r) * (.04 + .55 * low()));
+        }
+        // Filled waveform, ice blue.
+        case 6u: {
+            let v = abs(sound(floor(u.x * 80.) / 80.)) * .46 + .015;
+            let d = abs(u.y - .5);
+            return mix(vec3f(.85, .97, 1.), vec3f(.0, .35, .9), smoothstep(.0, .35, d)) * smoothstep(v + .02, v - .02, d) * smoothstep(.48, .34, abs(fract(u.x * 80.) - .5));
+        }
+        // Under the title: four ribbons, one for each part of the sound.
+        case 7u: {
+            var c = vec3f(.004, .005, .010);
+            let into = smoothstep(.56, .70, u.y);
+            if (into > 0.) {
+                for (var k = 0u; k < 4u; k++) {
+                    let f = f32(k);
+                    let v = level(.05 + .28 * f);
+                    let s = .80 + (.03 + .13 * v) * sin(u.x * (5. + 1.5 * f) + t * (1.4 + .3 * f) + f * 1.7) * sin(3.14159 * u.x);
+                    c += four[k] * line(abs(u.y - s), .012) * (.35 + .75 * v) * into;
+                }
+            }
+            return c;
+        }
+        // Rainbow equalizer.
+        case 8u: {
+            let b = bars(vec2f(u.x * 1.04 - .02, (u.y - .08) / .86), 24., 9.);
+            return rainbow(floor(u.x * 24.) / 28.) * b.y * 1.1 * step(.02, u.x) * step(u.x, .98);
+        }
+        // Radar.
+        case 9u: {
+            let p = (u - .5) * vec2f(1., 2.2) * 1.05;
+            let r = length(p);
+            let a = fract(atan2(p.x, -p.y) / 6.2831853 + 1. - t * .30);
+            let v = level(fract(a + t * .30));
+            var c = vec3f(.0, .8, .85) * (line(abs(r - .44), .018) + .4 * line(abs(r - .28), .010) + .3 * line(abs(r - .13), .008));
+            c += vec3f(.05, .9, .8) * pow(a, 5.) * step(r, .44) * .55;
+            c += vec3f(1., .95, .35) * smoothstep(.05, .0, abs(r - .14 - .27 * v)) * step(r, .44) * (.25 + .75 * a);
+            return c;
+        }
+        // Dots that swell.
+        case 10u: {
+            let g = vec2f(u.x * 10., u.y * 7.);
+            let k = floor(g);
+            let v = level(fract((k.x + k.y * 3.) * .097)) * (.55 + .45 * sin(k.x * 1.3 + k.y * 2.1 + t * 2.));
+            let d = length(fract(g) - .5);
+            return mix(vec3f(1., .30, .02), vec3f(.75, 1., .08), k.y / 6.) * smoothstep(.10 + .38 * v, .02 + .30 * v, d) * (.18 + 1.0 * v);
+        }
+        // The big one at the right: threads of light, the wave of the music itself.
+        case 11u: {
+            var c = vec3f(.001, .003, .007);
+            let w = sound(u.x * .7 + .1);
+            for (var k = 0u; k < 9u; k++) {
+                let f = f32(k) / 8.;
+                let s = .52 + (.10 + .26 * low()) * sin(u.x * 5.2 + t * .9 + f * 1.5) * (1. - .55 * f) + .10 * sin(u.x * 11. - t * 1.3 + f * 2.) + w * .24 * (1. - f);
+                c += rainbow(.02 + .31 * (1. - cos(u.x * 4. + f * 1.3 + t * .3))) * line(abs(u.y - s), .008) * (.40 + .45 * (1. - f));
+            }
+            return c;
+        }
+        // Fire.
+        default: {
+            let b = bars(vec2f(u.x, (u.y - .06) / .88), 18., 16.);
+            let c = mix(mix(vec3f(.03, .10, 1.), vec3f(.0, .75, 1.), smoothstep(.0, .35, y)), vec3f(.92, 1., 1.), smoothstep(.40, .85, y));
+            return c * b.y * 1.1 + vec3f(.006, .012, .025) * b.z;
+        }
+    }
+}
+fn sprite(i: u32) -> Sprite {
+    let hit = state(0u);
+    let high = min(1., state(2u) * state(21u) * 1.6);
+    if (i < 13u) {
+        var b = BOX;
+        let r = b[i];
+        return box(.5 * (r.xy + r.zw), .5 * (r.zw - r.xy), vec4f(2., f32(i), 0., 0.), vec4f(0.));
+    }
+    if (i == 13u) { return box(vec2f(960., 955.), vec2f(960., 125.), vec4f(3., 0., 0., 0.), vec4f(0.)); }
+    // The red steps light up from below.
+    if (i == 14u) { return box(vec2f(970., 796.), vec2f(126., 46.), vec4f(4., .1 + low(), 0., 0.), vec4f(0.)); }
+    if (i < 21u) {
+        var p = array<vec4f, 6>(vec4f(146., 848., 46., 1.), vec4f(262., 848., 46., 1.), vec4f(416., 828., 26., 1.), vec4f(496., 828., 26., 1.), vec4f(580., 818., 18., 1.), vec4f(665., 815., 18., 1.));
+        let q = p[i - 15u];
+        return glow(q.xy, vec2f(q.z * 1.5, q.z), vec3f(1., .80, .50) * (.10 + .75 * hit));
+    }
+    if (i < 27u) {
+        var p = array<vec3f, 6>(vec3f(1712., 824., 40.), vec3f(1822., 826., 34.), vec3f(1450., 817., 22.), vec3f(1508., 817., 22.), vec3f(1267., 809., 16.), vec3f(1310., 809., 16.));
+        let q = p[i - 21u];
+        return glow(q.xy, vec2f(q.z * 1.5, q.z), vec3f(1., .04, .02) * (.10 + .85 * hit));
+    }
+    if (i < 29u) { return glow(vec2f(select(200., 1715., i == 28u), 745.), vec2f(330., 90.), vec3f(1., .75, .45) * (.01 + .05 * high)); }
+    return box(vec2f(560., 735.), vec2f(150., 190.), vec4f(5., .62 + .25 * low(), 0., 0.), vec4f(0.));
+}
+fn street(x: f32) -> vec3f {
+    // The colour that the screens above throw on the street here.
+    let v = level(fract(x * 3.1));
+    let a = mix(vec3f(.05, .9, .12), vec3f(1., .65, .04), smoothstep(.02, .15, x)) * level(x * 3.) ;
+    let b = vec3f(1., .45, .05) * (.2 + .8 * low());
+    let c = rainbow((x - .42) * 4.2) * level(clamp((x - .42) * 6., 0., 1.));
+    let d = rainbow(.25 + (x - .7) * 1.3) * (.2 + .8 * level(clamp((x - .65) * 2.8, 0., 1.)));
+    let e = mix(vec3f(.05, .30, 1.), vec3f(.1, .85, 1.), v) * v;
+    var s = mix(a, b, smoothstep(.17, .24, x));
+    s = mix(s, c, smoothstep(.36, .44, x));
+    s = mix(s, d, smoothstep(.60, .68, x));
+    return mix(s, e, smoothstep(.80, .90, x));
+}
+fn sprite_light(c: vec2f, uv: vec2f, a: vec4f, b: vec4f) -> vec4f {
+    let p = uv * SCREEN;
+    if (a.x < 1.5) { let d = max(0., 1. - length(c)); return vec4f(b.rgb * d * d * (.5 + 1.6 * d * d), 0.); }
+    if (a.x < 2.5) {
+        let v = part(p).a;
+        if (v < .01) { return vec4f(0.); }
+        let n = u32(a.y + .5);
+        var hx = HX;
+        var hy = HY;
+        var hz = HZ;
+        let h = vec3f(p / 1000., 1.);
+        let u = vec2f(dot(hx[n], h), dot(hy[n], h)) / dot(hz[n], h);
+        if (any(u < vec2f(0.)) || any(u > vec2f(1.))) { return vec4f(0.); }
+        let s = screen(n, u) * (1. + .18 * state(0u));
+        // Very bright colours lean to white, like real light.
+        let over = max(0., max(s.r, max(s.g, s.b)) - 1.);
+        return vec4f((s + over * .12) * v, 0.);
+    }
+    if (a.x < 3.5) {
+        let ripple = 1.6 * sin(p.y * .55 + frame.time * 1.4) * smoothstep(850., 1000., p.y);
+        let w = part(vec2f(p.x + ripple, p.y - 20.)).r;
+        return vec4f(street(uv.x) * w * w * 1.55, 0.);
+    }
+    if (a.x < 4.5) {
+        let y = (842. - p.y) / 92.;
+        let slant = abs(p.x - 970.) - (108. + 18. * (1. - y));
+        let step_ = floor(y * 12.) / 12.;
+        let v = smoothstep(4., -4., slant) * step(0., y) * step(step_, a.y) * step(y, 1.) * (.35 + .65 * smoothstep(.1, .5, fract(y * 12.)));
+        return vec4f(vec3f(1., .02, .015) * v * .42 * (.4 + step_), 0.);
+    }
+    // Steam from the vent, painted, in two copies that rise in turns.
+    let y = .5 - .5 * c.y;
+    let one = fract(frame.time * .13);
+    let two = fract(one + .5);
+    let x = 260. - 240. * c.x + 10. * sin(y * 6. + frame.time) * (1. - y);
+    let z1 = 1.08 - .30 * one;
+    let z2 = 1.08 - .30 * two;
+    let w = mix(part(vec2f(260. + (x - 260.) * z1, 758. - 748. * clamp((1. - y) * z1, 0., 1.))).r, part(vec2f(260. + (x - 260.) * z2, 758. - 748. * clamp((1. - y) * z2, 0., 1.))).r, abs(2. * one - 1.));
+    let v = w * a.y * smoothstep(0., .45, y) * smoothstep(1., .75, abs(c.x));
+    let tint = mix(vec3f(.80, .78, .74), vec3f(1., .55, .20), .35 * low());
+    return vec4f(tint * v * .62, v * .72);
+}
+fn foreground(uv: vec2f) -> vec4f { return vec4f(0.); }
+"""

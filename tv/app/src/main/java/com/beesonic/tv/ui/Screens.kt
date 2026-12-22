@@ -162,8 +162,8 @@ fun SettingsScreen(
     cast: Boolean, onCast: (Boolean) -> Unit,
     viz: Boolean, onViz: (Boolean) -> Unit,
     vizFull: Boolean, onVizFull: (Boolean) -> Unit,
-    vizPack: com.beesonic.tv.viz.PresetPack, onVizPack: (com.beesonic.tv.viz.PresetPack) -> Unit,
     vizFps: Boolean, onVizFps: (Boolean) -> Unit,
+    vizLimit: Boolean, onVizLimit: (Boolean) -> Unit,
     vizQuality: com.beesonic.tv.viz.VizQuality, onVizQuality: (com.beesonic.tv.viz.VizQuality) -> Unit,
     setup: @Composable () -> Unit, onLeave: () -> Unit,
 ) {
@@ -187,20 +187,13 @@ fun SettingsScreen(
             Pill(if (fullStart) "Full-screen video: on" else "Full-screen video: off", Modifier.remembered("settings", "fullstart"), active = fullStart) { onFullStart(!fullStart) }
             Text("Each song that starts shows its video over the whole screen. Back shows the player until the next one.", color = Dim, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
             Spacer(Modifier.height(12.dp))
-            if (com.beesonic.tv.viz.Milkdrop.available) {
+            if (com.beesonic.tv.viz.Belviz.available) {
                 Pill(if (viz) "Visualizer: on" else "Visualizer: off", Modifier.remembered("settings", "viz"), active = viz) { onViz(!viz) }
-                Text("In audio mode, MilkDrop pictures move with the music in the cover's place. Up and down change the picture in full screen.", color = Dim, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
+                Text("In audio mode, animated scenes move with the music in the cover's place. Up and down change the scene in full screen; this TV's settings page in a browser lists them all.", color = Dim, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
                 Spacer(Modifier.height(12.dp))
                 if (viz) {
                     Pill(if (vizFull) "Full-screen visualizer: on" else "Full-screen visualizer: off", Modifier.remembered("settings", "vizfull"), active = vizFull) { onVizFull(!vizFull) }
                     Text("In audio mode, each song that starts shows the visualizer over the whole screen.", color = Dim, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
-                    Spacer(Modifier.height(12.dp))
-                    Text("Visualizer presets", color = Dim, fontSize = 12.sp, modifier = Modifier.padding(bottom = 6.dp))
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        for (pack in com.beesonic.tv.viz.PresetPack.entries) {
-                            Pill(pack.label, Modifier.remembered("settings", "vizpack-${pack.key}"), active = pack == vizPack) { onVizPack(pack) }
-                        }
-                    }
                     Spacer(Modifier.height(12.dp))
                     Text("Visualizer quality", color = Dim, fontSize = 12.sp, modifier = Modifier.padding(bottom = 6.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -209,6 +202,9 @@ fun SettingsScreen(
                         }
                     }
                     Text("How fine the picture is. Finer pictures may move less smoothly on a small box.", color = Dim, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
+                    Spacer(Modifier.height(12.dp))
+                    Pill(if (vizLimit) "Limit to 30 fps: on" else "Limit to 30 fps: off", Modifier.remembered("settings", "vizlimit"), active = vizLimit) { onVizLimit(!vizLimit) }
+                    Text("At most 30 frames a second. Evener on a small box that cannot hold 60, and it stays cooler.", color = Dim, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
                     Spacer(Modifier.height(12.dp))
                     Pill(if (vizFps) "Frame rate: shown" else "Frame rate: hidden", Modifier.remembered("settings", "vizfps"), active = vizFps) { onVizFps(!vizFps) }
                     Text("Frames a second and milliseconds of work for each, in a corner, to see how this TV copes.", color = Dim, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))

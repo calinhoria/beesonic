@@ -2,10 +2,19 @@ package com.beesonic.tv
 
 import androidx.media3.common.C
 import com.beesonic.tv.playback.AudioTap
+import com.beesonic.tv.viz.CYCLE_AUTO
+import com.beesonic.tv.viz.CYCLE_OFF
+import com.beesonic.tv.viz.Preset
 import com.beesonic.tv.viz.PresetBag
-import com.beesonic.tv.viz.VizConfig
+import com.beesonic.tv.viz.PresetOrder
+import com.beesonic.tv.viz.PresetPicker
+import com.beesonic.tv.viz.Presets
 import com.beesonic.tv.viz.VizQuality
+import com.beesonic.tv.viz.frameGapNs
+import com.beesonic.tv.viz.VizPlan
+import com.beesonic.tv.viz.VizPack
 import com.beesonic.tv.viz.renderSize
+import com.beesonic.tv.viz.secondsFor
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.random.Random
@@ -72,27 +81,88 @@ class VisualizerTest {
             assertTrue(round.first() != last)
             last = round.last()
         }
-        val a = bag.next()
-        val b = bag.next()
-        assertEquals(a, bag.previous())
-        assertEquals(b, bag.next())
     }
 
     @Test
-    fun packs() {
-        assertEquals(com.beesonic.tv.viz.PresetPack.FULL, com.beesonic.tv.viz.PresetPack.of("full"))
-        assertEquals(com.beesonic.tv.viz.PresetPack.CLASSIC, com.beesonic.tv.viz.PresetPack.of(null))
-        assertEquals(com.beesonic.tv.viz.PresetPack.CLASSIC, com.beesonic.tv.viz.PresetPack.of("other"))
+    fun picksByTheOrder() {
+        val all = listOf("a", "b", "c", "d").map { Preset("file-$it", it) }
+        val inOrder = PresetPicker(all, VizPlan(PresetOrder.SEQUENCE))
+        assertEquals(listOf("a", "b", "c", "d", "a"), List(5) { inOrder.next()!!.name })
+        assertEquals("d", inOrder.previous()!!.name)
+        // One asked for by name: the list goes on from it.
+        inOrder.jump(all[1])
+        assertEquals("c", inOrder.next()!!.name)
+
+        val random = PresetPicker(all, VizPlan(), Random(3))
+        val first = random.next()
+        val second = random.next()
+        assertTrue(first != second)
+        assertEquals(first, random.previous())
+        assertEquals(null, random.kept)
+
+        val starred = PresetPicker(all, VizPlan(PresetOrder.FAVORITES, favorites = setOf("b", "d", "gone")))
+        assertEquals(setOf("b", "d"), List(6) { starred.next()!!.name }.toSet())
+        // No favorites yet: any.
+        assertEquals(4, PresetPicker(all, VizPlan(PresetOrder.FAVORITES)).let { p -> List(4) { p.next() } }.toSet().size)
+        assertEquals("c", PresetPicker(all, VizPlan(PresetOrder.ONE, "c")).kept!!.name)
+        assertEquals(null, PresetPicker(emptyList(), VizPlan()).next())
+    }
+
+    @Test
+    fun picksFromThePack() {
+        val themes = listOf("a", "b").map { Preset("file-$it", it) }
+        val classic = listOf("m1", "m2").map { Preset(it, it, setOf(VizPack.CLASSIC, VizPack.FULL)) }
+        val full = Preset("m3", "m3", setOf(VizPack.FULL))
+        val all = themes + classic + full
+        assertEquals("milkdrop/m1.milk", classic[0].asset)
+        assertEquals("milkdrop-full/m3.milk", full.asset)
+        assertEquals("belviz/file-a.belviz", themes[0].asset)
+        assertEquals(setOf("a", "b"), PresetPicker(all, VizPlan()).let { p -> List(6) { p.next()!!.name } }.toSet())
+        assertEquals(setOf("m1", "m2"), PresetPicker(all, VizPlan(pack = VizPack.CLASSIC)).let { p -> List(6) { p.next()!!.name } }.toSet())
+        assertEquals(setOf("m1", "m2", "m3"), PresetPicker(all, VizPlan(pack = VizPack.FULL)).let { p -> List(3) { p.next()!!.name } }.toSet())
+        // Starred ones count only inside the pack; one asked for by name comes from any pack of the same engine.
+        val starred = PresetPicker(all, VizPlan(PresetOrder.FAVORITES, favorites = setOf("a", "m2"), pack = VizPack.CLASSIC))
+        assertEquals(setOf("m2"), List(3) { starred.next()!!.name }.toSet())
+        assertEquals("m3", PresetPicker(all, VizPlan(PresetOrder.ONE, "m3", pack = VizPack.CLASSIC)).kept!!.name)
+        assertEquals(null, PresetPicker(all, VizPlan(PresetOrder.ONE, "a", pack = VizPack.CLASSIC)).kept)
+        assertEquals(VizPack.THEMES, VizPack.of("milkdrop"))
+    }
+
+    @Test
+    fun orderAndCycleFromTheSettings() {
+        assertEquals(PresetOrder.RANDOM, PresetOrder.of("pack"))
+        // Kept by an older version, whose packs are gone.
+        assertEquals(PresetOrder.RANDOM, PresetOrder.of("all"))
+        assertEquals(listOf(45, 0, 0, 30), listOf(CYCLE_AUTO, CYCLE_OFF, 0, 30).map(::secondsFor))
+    }
+
+    @Test
+    fun everyPresetOfTheAppHasItsOwnName() {
+        val folder = java.io.File("src/main/assets/belviz")
+        val names = folder.listFiles { f -> f.name.endsWith(".belviz") }!!.map { f -> f.bufferedReader().use(Presets::nameIn) }
+        assertTrue(names.isNotEmpty() && null !in names)
+        assertEquals(names.size, names.toSet().size)
     }
 
     @Test
     fun qualityScalesThePicture() {
-        assertEquals(640 to 360, renderSize(1920, 1080, VizQuality.LOW.side(VizConfig.LONG_SIDE)))
-        assertEquals(960 to 540, renderSize(1920, 1080, VizQuality.NORMAL.side(VizConfig.LONG_SIDE)))
-        assertEquals(1920 to 1080, renderSize(1920, 1080, VizQuality.FULL.side(VizConfig.LONG_SIDE)))
+        assertEquals(640 to 360, renderSize(1920, 1080, VizQuality.LOW.longSide))
+        assertEquals(960 to 540, renderSize(1920, 1080, VizQuality.NORMAL.longSide))
+        assertEquals(1920 to 1080, renderSize(1920, 1080, VizQuality.FULL.longSide))
         // Never more than the view.
-        assertEquals(800 to 450, renderSize(800, 450, VizQuality.FULL.side(VizConfig.LONG_SIDE)))
+        assertEquals(800 to 450, renderSize(800, 450, VizQuality.FULL.longSide))
         assertEquals(VizQuality.NORMAL, VizQuality.of("nonsense"))
+    }
+
+    @Test
+    fun theLimitKeepsWholeRefreshesOfTheScreen() {
+        fun rate(hz: Float) = 1e9 / frameGapNs(true, hz)
+        assertEquals(0L, frameGapNs(false, 60f))
+        assertEquals(30.0, rate(60f), 0.01)
+        assertEquals(29.97, rate(59.94f), 0.01)
+        assertEquals(25.0, rate(50f), 0.01)
+        assertEquals(30.0, rate(120f), 0.01)
+        assertEquals(0L, frameGapNs(true, 24f))
     }
 
     @Test

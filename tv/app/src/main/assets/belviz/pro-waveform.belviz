@@ -1,0 +1,229 @@
+name = "Pro Waveform"
+version = 1
+fragment = "fn visualize(uv: vec2f) -> vec3f { return vec3f(0.); }"
+
+# The live wave, held still, in three strands: bass, middle and treble. The strip below shows the last seconds.
+[script]
+init = "pulse = 0; low = 0; loud = 0.6; gain = 1; d = 0; tick = 0; adv = 0; part = 0; t = 0"
+beat = "pulse = 1"
+frame = """
+d = min(dt, 0.05)
+pulse = pulse * pow(0.02, dt)
+low = low + (bass - low) * min(1, dt * 12)
+t = max(max(spectrum(8), spectrum(14)), max(spectrum(20), max(spectrum(28), spectrum(38))))
+loud = max(t, loud + (t - loud) * min(1, dt * 0.15))
+gain = 0.92 / max(loud, 0.35)
+adv = floor(time * 60) - tick
+tick = floor(time * 60)
+part = time * 60 - tick
+"""
+
+[[text]]
+id = "title"
+value = "${track.title}"
+fallback = "Song title"
+font = "pro-waveform/Inter-Bold.ttf"
+align = "left"
+position = [0.07000, 0.12200]
+size = 60
+min_size = 34
+reference_height = 1080
+max_width = 0.6
+color = "#F4F5F7"
+opacity = 1
+z = 20
+
+[[text]]
+id = "artist"
+value = "${track.artist}"
+fallback = "Artist"
+font = "pro-waveform/Inter-Medium.ttf"
+align = "left"
+position = [0.07000, 0.18100]
+size = 32
+min_size = 24
+reference_height = 1080
+max_width = 0.6
+color = "#8D93A1"
+opacity = 1
+z = 20
+
+[[text]]
+id = "time"
+value = "${track.position}"
+font = "pro-waveform/Inter-Medium.ttf"
+align = "right"
+position = [0.93000, 0.12200]
+size = 34
+min_size = 24
+reference_height = 1080
+max_width = 0.1
+color = "#F4F5F7"
+opacity = 1
+z = 20
+
+[[text]]
+id = "length"
+value = "${track.duration}"
+font = "pro-waveform/Inter-Medium.ttf"
+align = "right"
+position = [0.93000, 0.18100]
+size = 26
+min_size = 20
+reference_height = 1080
+max_width = 0.1
+color = "#8D93A1"
+opacity = 1
+z = 20
+
+[foreground]
+z = 5
+coarse = 3
+shader = """
+// The stored picture is small and holds numbers, not colours: foreground() writes it and
+// foreground_present() draws the screen from it.
+fn stored(x: i32, y: i32) -> vec4f { return textureLoad(fg_prev_tex, vec2i(x, y), 0); }
+fn hash(p: vec2f) -> f32 { return fract(sin(dot(p, vec2f(12.9898, 78.233))) * 43758.5453); }
+// The corner where the player shows its frames per second stays free.
+fn counter(uv: vec2f) -> bool { let p = uv * frame.size; let s = frame.hud_scale; return all(p >= vec2f(4. * s)) && all(p < vec2f(43., 13.) * s); }
+// Bright light turns white instead of clipping; a little grain hides the steps of dark tones.
+fn film(c: vec3f, uv: vec2f) -> vec3f {
+    let over = max(0., max(c.r, max(c.g, c.b)) - 1.);
+    let v = c + vec3f(over * .40);
+    return 1. - exp(-v * 1.35) + (hash(uv * frame.size + fract(frame.time) * 61.) - .5) * .0016;
+}
+
+const AXIS = .445;
+const HALF = .235;
+const LANE = .845;
+const LANE_HALF = .075;
+const LEFT = .07;
+const WIDE = .86;
+// A soft average of the samples around a place: `n` on each side, `gap` apart.
+fn soft(i: f32, n: i32, gap: i32) -> f32 {
+    var sum = 0.;
+    var all = 0.;
+    let m = i32(i);
+    let part = fract(i) / f32(gap);
+    for (var k = -n; k <= n; k++) {
+        let w = .5 + .5 * cos(3.14159 * clamp((f32(k) - part) / f32(n + 1), -1., 1.));
+        sum += w * wave(u32(max(m + k * gap, 0)));
+        all += w;
+    }
+    return sum / all;
+}
+// Where to start drawing so the wave stands still: the steepest rise through zero.
+fn start() -> f32 {
+    var best = 0.;
+    var at = 200.;
+    var a = wave(120u) + wave(130u) + wave(140u) + wave(150u);
+    for (var j = 16u; j < 96u; j++) {
+        let b = a + wave(j * 10u) - wave(j * 10u - 40u);
+        if (a <= 0. && b > 0. && b - a > best) { best = b - a; at = f32(j) * 10. - 20.; }
+        a = b;
+    }
+    return at;
+}
+fn strands(x: f32) -> vec3f { let s = vec2f(textureDimensions(fg_prev_tex)); return textureSampleLevel(fg_prev_tex, fg_sampler, vec2f(clamp(x, .5 / s.x, 1. - .5 / s.x), .5 / s.y), 0.).xyz; }
+const BASS = vec3f(.05, .20, 1.);
+const MID = vec3f(1., .42, .07);
+const HIGH = vec3f(1., .88, .74);
+// How far a place is from each strand, in heights of the screen, measured across the line.
+fn away(uv: vec2f, step_: f32) -> vec3f {
+    let slope = (strands(uv.x + step_) - strands(uv.x - step_)) * HALF / (2. * step_ * frame.size.x / frame.size.y);
+    return abs(vec3f(uv.y - AXIS) + strands(uv.x) * HALF) / sqrt(1. + slope * slope);
+}
+fn ends(x: f32) -> f32 { return smoothstep(0., .22, x) * smoothstep(1., .78, x); }
+// Row 0: the three strands across the screen. Row 1: bass, middle, treble and peak of the past,
+// the newest at the right. Row 2: the loudest sample lately. Lower down: the trails of light.
+fn foreground(uv: vec2f) -> vec4f {
+    let size = vec2f(textureDimensions(fg_prev_tex));
+    let p = vec2i(uv * size);
+    let dt = state(4u);
+    if (p.y == 0) {
+        let i = start() + uv.x * 900.;
+        let deep = soft(i, 42, 2);
+        let mid = soft(i, 15, 1);
+        let high = soft(i, 1, 1);
+        // Each band is drawn alone; the higher ones are quieter, so they are lifted.
+        let now = vec3f(deep * 1.25, (mid - deep) * 1.5, (high - mid) * 1.7) * .95 / max(stored(0, 2).x, .06) * (.06 + .94 * ends(uv.x));
+        let was = stored(p.x, 0).xyz;
+        return vec4f(mix(was, clamp(now, vec3f(-1.1), vec3f(1.1)), min(1., dt * 24.)), 0.);
+    }
+    if (p.y == 1) {
+        let n = i32(clamp(state(6u), 0., 8.));
+        if (p.x < i32(size.x) - n) { return stored(p.x + n, 1); }
+        var s = vec3f(0.);
+        for (var k = 0u; k < 14u; k++) { s = max(s, vec3f(spectrum(6u + k), spectrum(21u + k), spectrum(40u + k) * 1.5)); }
+        return vec4f(min(s * state(3u), vec3f(1.)), 1.);
+    }
+    if (p.y == 2) {
+        if (p.x > 0) { return vec4f(0.); }
+        var top = 0.;
+        for (var k = 0u; k < 256u; k++) { top = max(top, abs(wave(k * 8u))); }
+        let was = stored(0, 2).x;
+        return vec4f(max(top, was + (top - was) * min(1., dt * 1.1)));
+    }
+    if (uv.y < .13 || uv.y > .755) { return vec4f(0.); }
+    // Trails drift away from the axis and die out.
+    let from_ = vec2f(.5 + (uv.x - .5) * (1. - .10 * dt), AXIS + (uv.y - AXIS) * (1. - .42 * dt));
+    let old = fg_prev(vec2f(from_.x, clamp(from_.y, .14, .75))).rgb * exp(-dt * 2.0);
+    let d = away(uv, 1.5 / size.x) * size.y;
+    let lit = exp(-d * d * .9) * vec3f(1., .60, .22);
+    return vec4f(old + (BASS * lit.x + MID * lit.y + HIGH * lit.z) * dt * 8. * ends(uv.x), 1.);
+}
+fn foreground_present(unused: vec4f, uv: vec2f) -> vec4f {
+    if (counter(uv)) { return vec4f(0.); }
+    let size = vec2f(textureDimensions(fg_prev_tex));
+    let pixel = 1. / frame.size.y;
+    var c = vec3f(.0024, .0025, .0036) * (1.3 - .9 * length((uv - vec2f(.5, .45)) * vec2f(1., 1.3)));
+    if (uv.y > .13 && uv.y < .755) {
+        let fade = ends(uv.x);
+        // Where many trails meet they keep their colour instead of burning out.
+        let trail = fg_prev(uv).rgb;
+        c += trail / (1. + 1.6 * max(trail.r, max(trail.g, trail.b))) * 1.15 * smoothstep(.13, .20, uv.y) * smoothstep(.755, .69, uv.y);
+        // Axis with marks.
+        let mark = smoothstep(1.2 * pixel, .3 * pixel, abs(uv.y - AXIS));
+        c += vec3f(.020, .021, .026) * mark * fade;
+        let s = strands(uv.x) * HALF;
+        let y = AXIS - uv.y;
+        // Each strand is a sheet of light between the axis and its line.
+        let sheet = clamp(vec3f(y) / (s + select(vec3f(-.0001), vec3f(.0001), s >= vec3f(0.))), vec3f(0.), vec3f(1.));
+        let within = step(vec3f(.0005), sheet) * step(sheet, vec3f(.9999));
+        let fill = within * sheet * sheet * vec3f(.42, .22, .0);
+        c += (BASS * fill.x + MID * fill.y) * fade;
+        let d = away(uv, 1.5 / size.x) * 1080.;
+        let core = smoothstep(vec3f(3.2, 2.3, 1.7), vec3f(1.6, .9, .3), d);
+        let halo = exp(-d * vec3f(.13, .16, .20));
+        c += (BASS * (core.x * 1.5 + halo.x * .26) + vec3f(.03, .14, .10) * core.x) * fade;
+        c += (MID * (core.y * 1.2 + halo.y * .16) + vec3f(.08, .10, .03) * core.y) * fade;
+        c += HIGH * (core.z * .60 + halo.z * .04) * fade;
+    }
+    let y = abs(uv.y - LANE) / LANE_HALF;
+    let x = (uv.x - LEFT) / WIDE;
+    if (y < 1.15 && x > 0. && x < 1.) {
+        // The timeline: four stored moments make one bar, and bars travel with the sound.
+        let col = x * (size.x - 8.) + 4. + state(7u);
+        let tick = state(5u) % 4.;
+        let g = (col + tick) / 4.;
+        let first = i32(floor(g) * 4. - tick);
+        var v = vec3f(0.);
+        for (var k = 0; k < 4; k++) { v = max(v, stored(clamp(first + k, 0, i32(size.x) - 1), 1).xyz); }
+        let edge = (size.x - 8.) / 4. / (WIDE * frame.size.x);
+        let bar = smoothstep(.34 + edge, .34 - edge, abs(fract(g) - .5));
+        let aa = pixel / LANE_HALF;
+        let h = max(v * v * vec3f(1., .76, .44), vec3f(.012));
+        let on = smoothstep(vec3f(-aa), vec3f(aa), h - y) * bar;
+        let old = .30 + .70 * x * x;
+        var t = BASS * .80 * on.x * (.55 + .45 * y / h.x);
+        t = mix(t, MID * .85, on.y);
+        t = mix(t, HIGH * .95, on.z);
+        c += t * old * smoothstep(0., .06, x);
+    }
+    // Now.
+    let head = abs(uv.x - LEFT - WIDE) * frame.size.x / frame.size.y;
+    let tall = smoothstep(1.25, 1.15, y);
+    c += vec3f(1., .88, .74) * tall * (smoothstep(1.6 * pixel, .6 * pixel, head) * .8 + exp(-head * 120.) * (.04 + .12 * state(0u)) * max(0., 1. - y * y * .75));
+    return vec4f(film(c, uv), 1.);
+}
+"""

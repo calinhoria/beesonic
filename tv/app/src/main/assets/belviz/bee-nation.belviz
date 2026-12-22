@@ -1,0 +1,222 @@
+name = "Bee Nation"
+version = 1
+# The scene is made of pictures that only fit together in this shape.
+aspect = 1.7778
+# spectrum() and wave() carry the motion of js.nation, worked out by the engine.
+nation = true
+fragment = "fn visualize(uv: vec2f) -> vec3f { return vec3f(0.); }"
+
+[[image]]
+id = "back"
+source = "bee-nation/back.jpg"
+position = [0.5, 0.5]
+size = 1.0
+max_width = 2
+z = 1
+
+# The song's title and artist under the emblem, over the layers, with a soft shadow.
+[[text]]
+id = "title-shadow"
+value = "${track.title}"
+fallback = "Song title"
+font = "bee-nation/Poppins-SemiBold.ttf"
+align = "center"
+position = [0.5, 0.8885]
+size = 64
+reference_height = 1080
+max_width = 0.8
+min_size = 42
+color = "#000000"
+opacity = 0.5
+z = 6
+
+[[text]]
+id = "title"
+value = "${track.title}"
+fallback = "Song title"
+font = "bee-nation/Poppins-SemiBold.ttf"
+align = "center"
+position = [0.5, 0.885]
+size = 64
+reference_height = 1080
+max_width = 0.8
+min_size = 42
+color = "#FFFFFF"
+opacity = 1
+z = 7
+
+[[text]]
+id = "artist-shadow"
+value = "${track.artist}"
+fallback = "Artist"
+font = "bee-nation/Poppins-SemiBold.ttf"
+align = "center"
+position = [0.5, 0.9485]
+size = 40
+reference_height = 1080
+max_width = 0.8
+min_size = 26
+color = "#000000"
+opacity = 0.5
+z = 8
+
+[[text]]
+id = "artist"
+value = "${track.artist}"
+fallback = "Artist"
+font = "bee-nation/Poppins-SemiBold.ttf"
+align = "center"
+position = [0.5, 0.945]
+size = 40
+reference_height = 1080
+max_width = 0.8
+min_size = 26
+color = "#FFFFFF"
+opacity = 0.92
+z = 9
+
+# Dust, the coloured layers and the emblem: nothing else is drawn.
+[foreground]
+z = 5
+areas = [[0.0, 0.0, 0.001, 0.001]]
+texture = "bee-nation/logo.png"
+sprites = 3279
+shader = """
+const SCREEN = vec2f(1920., 1080.);
+fn put(p: vec2f, up: vec2f, wide: f32, a: vec4f, b: vec4f) -> Sprite { return Sprite(p / SCREEN, up / 1080., wide / 1080., a, b); }
+fn none() -> Sprite { return Sprite(vec2f(-9.), vec2f(0., .0001), .0001, vec4f(0.), vec4f(0.)); }
+fn box(p: vec2f, half: vec2f, a: vec4f, b: vec4f) -> Sprite { return put(p, vec2f(0., -half.y), half.x, a, b); }
+
+// The emblem, its eight coloured layers and the dust, moved as js.nation moves them
+// (Max Roncace and Nathan Cook, LGPL 2.1). The engine computes the motion (nation = true).
+const MIDDLE = vec2f(960., 540.);
+const FOCAL = 1303.7;
+fn hash(n: u32) -> f32 {
+    var h = n * 747796405u + 2891336453u;
+    h = ((h >> ((h >> 28u) + 4u)) ^ h) * 277803737u;
+    return f32((h >> 22u) ^ h) / 4294967296.;
+}
+fn light(c: vec3f) -> vec3f { return c * (c * (c * .305306 + .682171) + .012523); }
+fn loud() -> f32 { return spectrum(40u); }
+// The emblem size and shake come from the engine, fitted to a channel video.
+fn emblem() -> f32 { return 245. * spectrum(45u); }
+fn sprite(i: u32) -> Sprite {
+    if (i < 1998u) {
+        // A cone of dust towards the camera, the same on both sides.
+        let k = i / 2u;
+        let side = select(-1., 1., i % 2u == 0u);
+        let speed = 1.1 + .35 * hash(k * 9u + 1u);
+        let way = hash(k * 9u + 2u) + spectrum(43u) * speed / 1.275 / 200.;
+        let lap = u32(floor(way));
+        let z = fract(way) * 200.;
+        let a = 3.1415927 * hash(k * 7919u + lap * 104729u) - 1.5707963;
+        let r = (10. + 110. * hash(k * 7907u + lap * 104723u + 5u)) / 200.;
+        let amp = vec2f(.05 + .35 * hash(k * 9u + 4u), .05 + .35 * hash(k * 9u + 5u));
+        let rate = vec2f(.1 + .15 * hash(k * 9u + 6u), .1 + .15 * hash(k * 9u + 7u));
+        let l = loud();
+        let phase = vec2f(hash(k * 9u + 8u)) + rate * spectrum(44u);
+        let wobble = -cos(6.2831853 * phase) * amp * (.1 + .9 * l) / (6.2831853 * rate * (.025 + .375 * l));
+        let p = vec2f(cos(a), sin(a)) * r * z + wobble * min(1., z / 20.);
+        let far = 200. - z;
+        let q = MIDDLE + vec2f(side * p.x, -p.y) * FOCAL / far;
+        let size = 100. * (8. + 5. * hash(k * 9u + 3u)) / length(vec3f(p, far));
+        if (q.x < -size || q.x > 1920. + size || q.y < -size || q.y > 1080. + size) { return none(); }
+        return box(q, vec2f(.5 * size), vec4f(1., hash(k * 9u + 9u), 0., 0.), vec4f(0.));
+    }
+    let rim = emblem();
+    let centre = MIDDLE + shake();
+    if (i >= 1998u + 8u * SEGS) {
+        // The emblem, on top of everything.
+        let half = rim + 2. + length(shake());
+        return box(centre, vec2f(half), vec4f(3., rim, 0., 0.), vec4f(half, 0., 0., 0.));
+    }
+    // The eight layers as MilkDrop draws its shapes: each one a fan of SEGS thin wedges
+    // whose corners are worked out once per frame. The green layer first, the white last.
+    let n = i - 1998u;
+    let k = 7u - n / SEGS;
+    let a0 = f32(n % SEGS) * TURN;
+    let h0 = out(k, along(a0));
+    let h1 = out(k, along(a0 + TURN));
+    // Only from where the next layer in, drawn over this one, stops covering it.
+    var near = rim - 4.;
+    if (k > 0u) { near = rim + min(out(k - 1u, along(a0)), out(k - 1u, along(a0 + TURN))) - 6.; }
+    let far = rim + max(h0, h1) + select(4., 24., k == 0u);
+    if (far <= near) { return none(); }
+    let mid = a0 + .5 * TURN;
+    let dir = vec2f(sin(mid), -cos(mid));
+    return put(centre + dir * (.5 * (near + far)), dir * (.5 * (far - near)), far * tan(.5 * TURN) + 1., vec4f(4., rim, f32(k), a0), vec4f(h0, h1, 0., 0.));
+}
+const SEGS = 160u;
+const TURN = 6.2831853 / 160.;
+fn shake() -> vec2f { return vec2f(spectrum(41u), spectrum(42u)); }
+// Place along the outline for an angle clockwise from the top: the lowest notes at the
+// top, the highest at the bottom, the same on both sides.
+fn along(a: f32) -> f32 { return min(a, 6.2831853 - a) / 3.1415927 * 39.; }
+// How far layer k stands out at place s (0 at the top, 39 at the bottom): the After
+// Effects outline, a smooth curve through the 40 bass amplitudes, mirrored at both ends.
+const GAIN = 1459.;
+fn amp(k: u32, i: i32) -> f32 { let j = abs(i); return wave(k * 40u + u32(select(j, 78 - j, j > 39))); }
+fn out(k: u32, s: f32) -> f32 {
+    let i = i32(floor(s)); let t = s - f32(i);
+    let a = amp(k, i - 1); let b = amp(k, i); let c = amp(k, i + 1); let d = amp(k, i + 2);
+    let v = b + .5 * t * (c - a + t * (2. * a - 5. * b + 4. * c - d + t * (3. * (b - c) + d - a)));
+    // Fitted frame by frame to the outline of a channel video: the height along the
+    // outline, the curve of the height and its limit, and a band that is always there
+    // (7 px here, as the emblem has its own white ring of 14).
+    let along = mix(mix(.51, .49, clamp(s / 9.75, 0., 1.)), mix(.48, .47, clamp((s - 19.5) / 9.75, 0., 1.)), step(19.5, s));
+    let curve = select(along, mix(.47, 1.12, (s - 29.25) / 9.75), s > 29.25);
+    let h = GAIN * (1. + .25 * f32(k)) * curve * pow(max(v - .008, 0.), 1.21);
+    return 7. + h / (1. + h / 425.);
+}
+// The share of a shadow blurred by 25 pixels at this distance outside its edge.
+fn shadow(d: f32) -> f32 { return 1. / (1. + exp(d * .136)); }
+fn over(o: vec4f, color: vec3f, a: f32) -> vec4f { return vec4f(color * a, a) + o * (1. - a); }
+fn sprite_light(c: vec2f, uv: vec2f, a: vec4f, b: vec4f) -> vec4f {
+    if (a.x < 1.5) {
+        // The dust picture of js.nation: a solid middle and a long soft edge.
+        let r = length(c);
+        let v = select(.49 * exp(-(r - .375) * 6.2), mix(1., .49, smoothstep(.25, .375, r)), r < .375) * step(r, 1.) * a.y * .55;
+        return vec4f(vec3f(v), v);
+    }
+    if (a.x > 3.5) {
+        // One wedge of a layer. Each pixel belongs to exactly one wedge, found from its
+        // place on the screen, so neighbours meet without seams or double edges.
+        let p = uv * SCREEN - MIDDLE - shake();
+        let d = length(p);
+        let angle = atan2(p.x, -p.y);
+        let t = (select(angle, angle + 6.2831853, angle < 0.) - a.w) / TURN;
+        if (t < 0. || t >= 1.) { return vec4f(0.); }
+        let edge = d - a.y - mix(b.x, b.y, t);
+        let k = u32(a.z);
+        if (k == 0u) {
+            // The white, with its faint glow over the colours.
+            let w = clamp(.5 - edge * .13, 0., 1.);
+            let v = w + .10 * shadow(edge * 1.6) * (1. - w);
+            return vec4f(v);
+        }
+        var colors = array<vec3f, 8>(vec3f(1.), vec3f(1., 1., 0.), vec3f(1., 0., 0.), vec3f(1., .133, 1.), vec3f(.033, .033, .319), vec3f(0., 0., 1.), vec3f(.033, .604, 1.), vec3f(0., 1., 0.));
+        let v = clamp(.5 - edge * .22, 0., 1.);
+        return vec4f(colors[k] * v, v);
+    }
+    // The emblem, blurred along the shake on hard beats, like a moving camera.
+    let half = b.x;
+    let rim = a.y;
+    let p = vec2f(-c.x, c.y) * half;
+    let s = vec2f(-spectrum(41u), spectrum(42u)) * .5;
+    if (length(p) > rim + 1. + length(s)) { return vec4f(0.); }
+    let at = vec2f(.5) + vec2f(-c.x, -c.y) * half / (2. * rim);
+    if (dot(s, s) > 4.) {
+        let blur = s / (2. * rim);
+        var t = vec4f(0.);
+        for (var j = -3; j <= 3; j++) {
+            let x = fg_tex(at + f32(j) / 3. * blur);
+            t += vec4f(light(x.rgb) * x.a, x.a) / 7.;
+        }
+        return t;
+    }
+    let x = fg_tex(at);
+    return vec4f(light(x.rgb) * x.a, x.a);
+}
+
+fn foreground(uv: vec2f) -> vec4f { return vec4f(0.); }
+"""

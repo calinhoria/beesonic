@@ -1,0 +1,326 @@
+name = "Inventor's Turntable"
+version = 1
+# The scene is made of pictures that only fit together in this shape.
+aspect = 1.7778
+fragment = "fn visualize(uv: vec2f) -> vec3f { return vec3f(0.); }"
+
+# The round screen draws the sound, the organ pipes are the spectrum, the glowing tubes show the time.
+[script]
+init = "pulse = 0; low = 0; high = 0; b0 = 0; b1 = 0; b2 = 0; b3 = 0; b4 = 0; b5 = 0; b6 = 0; b7 = 0; b8 = 0; b9 = 0; b10 = 0; b11 = 0; b12 = 0; b13 = 0; b14 = 0; b15 = 0; t = 0; spin = 0; r1 = 9; r2 = 9; r3 = 9; tod = 0; vl = 0; vm = 0; vh = 0; e0 = 0.3; e1 = 0.3; e2 = 0.3; e3 = 0.3; e4 = 0.3; e5 = 0.3; e6 = 0.3; e7 = 0.3; loud = 0.6; gain = 1"
+beat = "pulse = 1; r3 = r2; r2 = r1; r1 = 0"
+frame = """
+pulse = pulse * pow(0.02, dt)
+low = low + (bass - low) * min(1, dt * 12)
+high = high + (treble - high) * min(1, dt * 9)
+spin = spin + dt * 1.9
+r1 = r1 + dt; r2 = r2 + dt; r3 = r3 + dt
+t = min(1, spectrum(0) * 1.10)
+b0 = max(b0 + (t - b0) * min(1, dt * 4), min(t, b0 + dt * 8))
+t = min(1, spectrum(1) * 1.23)
+b1 = max(b1 + (t - b1) * min(1, dt * 4), min(t, b1 + dt * 8))
+t = min(1, spectrum(2) * 1.36)
+b2 = max(b2 + (t - b2) * min(1, dt * 4), min(t, b2 + dt * 8))
+t = min(1, spectrum(4) * 1.49)
+b3 = max(b3 + (t - b3) * min(1, dt * 4), min(t, b3 + dt * 8))
+t = min(1, spectrum(6) * 1.62)
+b4 = max(b4 + (t - b4) * min(1, dt * 4), min(t, b4 + dt * 8))
+t = min(1, spectrum(8) * 1.75)
+b5 = max(b5 + (t - b5) * min(1, dt * 4), min(t, b5 + dt * 8))
+t = min(1, spectrum(11) * 1.88)
+b6 = max(b6 + (t - b6) * min(1, dt * 4), min(t, b6 + dt * 8))
+t = min(1, spectrum(14) * 2.01)
+b7 = max(b7 + (t - b7) * min(1, dt * 4), min(t, b7 + dt * 8))
+t = min(1, spectrum(18) * 2.14)
+b8 = max(b8 + (t - b8) * min(1, dt * 4), min(t, b8 + dt * 8))
+t = min(1, spectrum(22) * 2.27)
+b9 = max(b9 + (t - b9) * min(1, dt * 4), min(t, b9 + dt * 8))
+t = min(1, spectrum(27) * 2.40)
+b10 = max(b10 + (t - b10) * min(1, dt * 4), min(t, b10 + dt * 8))
+t = min(1, spectrum(32) * 2.53)
+b11 = max(b11 + (t - b11) * min(1, dt * 4), min(t, b11 + dt * 8))
+t = min(1, spectrum(38) * 2.66)
+b12 = max(b12 + (t - b12) * min(1, dt * 4), min(t, b12 + dt * 8))
+t = min(1, spectrum(45) * 2.79)
+b13 = max(b13 + (t - b13) * min(1, dt * 4), min(t, b13 + dt * 8))
+t = min(1, spectrum(52) * 2.92)
+b14 = max(b14 + (t - b14) * min(1, dt * 4), min(t, b14 + dt * 8))
+t = min(1, spectrum(60) * 3.05)
+b15 = max(b15 + (t - b15) * min(1, dt * 4), min(t, b15 + dt * 8))
+tod = time_of_day
+t = max(max(max(max(max(max(max(max(max(max(max(max(max(max(max(max(max(spectrum(0), spectrum(1)), spectrum(2)), spectrum(3)), spectrum(4)), spectrum(5)), spectrum(6)), spectrum(8)), spectrum(10)), spectrum(12)), spectrum(14)), spectrum(17)), spectrum(20)), spectrum(24)), spectrum(28)), spectrum(34)), spectrum(42)), spectrum(52))
+loud = max(t, loud + (t - loud) * min(1, dt * 0.2))
+gain = 0.88 / max(loud, 0.38)
+vl = vl + (min(1, gain * (0.5 * bass + 0.32 * mid)) - vl) * min(1, dt * 9)
+vm = vm + (min(1, 0.8 * gain * mid) - vm) * min(1, dt * 7)
+vh = vh + (min(1, gain * treble) - vh) * min(1, dt * 7)
+e0 = e0 + (0.12 + 0.8 * b0 - e0) * min(1, dt * 5)
+e1 = e1 + (0.12 + 0.8 * b2 - e1) * min(1, dt * 5)
+e2 = e2 + (0.12 + 0.8 * b4 - e2) * min(1, dt * 5)
+e3 = e3 + (0.12 + 0.8 * b6 - e3) * min(1, dt * 5)
+e4 = e4 + (0.12 + 0.8 * b8 - e4) * min(1, dt * 5)
+e5 = e5 + (0.12 + 0.8 * b10 - e5) * min(1, dt * 5)
+e6 = e6 + (0.12 + 0.8 * b12 - e6) * min(1, dt * 5)
+e7 = e7 + (0.12 + 0.8 * b14 - e7) * min(1, dt * 5)
+"""
+
+[[image]]
+id = "back"
+source = "rig-steam/back.jpg"
+position = [0.5, 0.5]
+size = 1.0
+max_width = 2
+z = 1
+
+[[waveform]]
+id = "strokes-glow"
+type = "spectrum"
+data = "envelope"
+direction = "both"
+bars = 44
+position = [0.5026, 0.43333]
+width = 0.19479
+corner_radius = 1
+smoothing = 0.07
+amplitude = 0.07593
+thickness = 6.6
+color = "#12E82A"
+opacity = 0.2
+z = 3
+
+[[waveform]]
+id = "strokes"
+type = "spectrum"
+data = "envelope"
+direction = "both"
+bars = 44
+position = [0.5026, 0.43333]
+width = 0.19479
+corner_radius = 1
+smoothing = 0.07
+amplitude = 0.07407
+thickness = 3
+color = "#6CFF62"
+opacity = 1.0
+z = 4
+
+[[text]]
+id = "title-edge"
+value = "${track.title}"
+fallback = "Song title"
+font = "rig-steam/CrimsonText-BoldItalic.ttf"
+align = "center"
+position = [0.50078, 0.79630]
+size = 104
+reference_height = 1080
+max_width = 0.3
+min_size = 62
+color = "#FFF6DC"
+opacity = 0.8
+z = 20
+
+[[text]]
+id = "title"
+value = "${track.title}"
+fallback = "Song title"
+font = "rig-steam/CrimsonText-BoldItalic.ttf"
+align = "center"
+position = [0.50000, 0.79444]
+size = 104
+reference_height = 1080
+max_width = 0.3
+min_size = 62
+color = "#2B190D"
+z = 21
+
+[[text]]
+id = "artist-edge"
+value = "${track.artist}"
+fallback = "Artist"
+font = "rig-steam/CrimsonText-BoldItalic.ttf"
+align = "center"
+position = [0.50078, 0.87593]
+size = 56
+reference_height = 1080
+max_width = 0.3
+min_size = 42
+color = "#FFF6DC"
+opacity = 0.8
+z = 20
+
+[[text]]
+id = "artist"
+value = "${track.artist}"
+fallback = "Artist"
+font = "rig-steam/CrimsonText-BoldItalic.ttf"
+align = "center"
+position = [0.50000, 0.87407]
+size = 56
+reference_height = 1080
+max_width = 0.3
+min_size = 42
+color = "#2B190D"
+z = 21
+
+# Gears, the turning record, its arm, needles, sliders, digits, lamp light and steam: nothing else is drawn.
+[foreground]
+z = 5
+areas = [[0.0, 0.0, 0.001, 0.001]]
+texture = "rig-steam/parts.png"
+sprites = 103
+shader = """
+const SCREEN = vec2f(1920., 1080.);
+fn put(p: vec2f, up: vec2f, wide: f32, a: vec4f, b: vec4f) -> Sprite { return Sprite(p / SCREEN, up / 1080., wide / 1080., a, b); }
+fn none() -> Sprite { return Sprite(vec2f(-9.), vec2f(0., .0001), .0001, vec4f(0.), vec4f(0.)); }
+fn box(p: vec2f, half: vec2f, a: vec4f, b: vec4f) -> Sprite { return put(p, vec2f(0., -half.y), half.x, a, b); }
+fn hash(n: u32) -> f32 {
+    var h = n * 747796405u + 2891336453u;
+    h = ((h >> ((h >> 28u) + 4u)) ^ h) * 277803737u;
+    return f32((h >> 22u) ^ h) / 4294967296.;
+}
+fn band(x: f32) -> f32 {
+    let v = clamp(x, 0., 1.) * 15.;
+    let i = min(u32(v), 14u);
+    return mix(state(3u + i), state(4u + i), fract(v));
+}
+fn light(c: vec3f) -> vec3f { return c * (c * (c * .305306 + .682171) + .012523); }
+// Soft light added to the picture.
+fn glow(p: vec2f, half: vec2f, color: vec3f) -> Sprite { return box(p, half, vec4f(1., 0., 0., 0.), vec4f(color, 0.)); }
+// A needle from `near` to `far` from its pin, `a` from straight up.
+fn needle(pin: vec2f, a: f32, near: f32, far: f32, wide: f32, color: vec3f, alpha: f32) -> Sprite {
+    let d = vec2f(sin(a), -cos(a));
+    return put(pin + d * .5 * (near + far), d * .5 * (far - near), wide + 1., vec4f(2., wide, alpha, 0.), vec4f(color, 0.));
+}
+
+const ATLAS = vec2f(1134., 900.);
+// The middle of the record; everything on it turns around this point, 33 times a minute.
+const MIDDLE = vec2f(362.7, 474.3);
+const AMBER = vec3f(1., .40, .08);
+const PIPES = array<vec2f, 20>(vec2f(613., 186.), vec2f(642., 182.), vec2f(678., 178.), vec2f(715., 171.), vec2f(756., 159.), vec2f(800., 150.), vec2f(847., 145.), vec2f(897., 127.), vec2f(949., 122.), vec2f(1006., 122.), vec2f(1058., 133.), vec2f(1107., 145.), vec2f(1154., 155.), vec2f(1199., 162.), vec2f(1240., 172.), vec2f(1280., 182.), vec2f(1313., 185.), vec2f(1340., 188.), vec2f(1365., 188.), vec2f(1393., 188.));
+const FLAMES = array<vec4f, 4>(vec4f(103., 125., 150., 150.), vec4f(1822., 145., 150., 150.), vec4f(675., 540., 70., 110.), vec4f(1261., 540., 70., 110.));
+const PINS = array<vec4f, 3>(vec4f(1384., 410., 58., 27.), vec4f(1572., 394., 76., 26.), vec4f(1767., 411., 58., 27.));
+const VENTS = array<vec2f, 4>(vec2f(455., 106.), vec2f(571., 140.), vec2f(1364., 142.), vec2f(1446., 104.));
+fn piece(p: vec2f, half: vec2f, from_: vec2f, size: vec2f) -> Sprite { return box(p, half, vec4f(3., 0., 0., 0.), vec4f(from_, size)); }
+// Turning part; hide = 1 for what is partly behind the record.
+fn wheel(p: vec2f, r: f32, from_: vec2f, size: f32, turn: f32, hide: f32) -> Sprite { return box(p, vec2f(r), vec4f(4., cos(turn), sin(turn), hide), vec4f(from_, size, r)); }
+fn sprite(i: u32) -> Sprite {
+    let low = state(1u);
+    let turn = state(20u);
+    if (i == 0u) { return wheel(vec2f(168., 713.), 118., vec2f(128.), 128., turn * .25, 1.); }
+    if (i == 1u) { return wheel(vec2f(160., 746.), 59., vec2f(390., 128.), 128., -turn * .5, 0.); }
+    if (i == 2u) { return wheel(vec2f(334., 782.), 38., vec2f(652., 128.), 128., turn * .8, 1.); }
+    if (i == 3u) { return wheel(vec2f(479., 772.), 40., vec2f(652., 128.), 128., -turn * .76, 1.); }
+    if (i == 4u) { return box(MIDDLE, vec2f(262.), vec4f(7., cos(turn * 1.837), sin(turn * 1.837), 0.), vec4f(180., 664., 180., 0.)); }
+    if (i == 97u) { return wheel(MIDDLE, 88.5, vec2f(454., 574.), 89., turn * 1.837, -1.); }
+    if (i == 98u) { return box(MIDDLE, vec2f(20.), vec4f(9., 0., 0., 0.), vec4f(568., 504., 20., 20.)); }
+    if (i < 101u && i > 98u) {
+        // The arm and, below it, its shadow. It follows the groove a little.
+        let a = .0022 * sin(turn * 1.837);
+        let pivot = vec2f(652., 320.);
+        let d = vec2f(545., 452.) - pivot;
+        return put(pivot + vec2f(d.x * cos(a) - d.y * sin(a), d.x * sin(a) + d.y * cos(a)) + select(vec2f(9., 13.), vec2f(0.), i == 100u), vec2f(sin(a), -cos(a)) * 198., 167., vec4f(select(8., 9., i == 100u), 0., 0., 0.), vec4f(967., 198., 167., 198.));
+    }
+    if (i == 101u) { return box(vec2f(965., 468.), vec2f(197., 1.8), vec4f(10., .95, 0., 0.), vec4f(0.)); }
+    if (i == 102u) { return box(vec2f(965., 468.), vec2f(197., 7.), vec4f(10., .22, 0., 0.), vec4f(0.)); }
+    if (i < 9u) {
+        var flames = FLAMES;
+        let k = i - 5u;
+        let f = flames[k];
+        let t = frame.time + f32(k) * 3.7;
+        return glow(f.xy, f.zw, AMBER * (.12 + .42 * low + .05 * sin(t * 11.) + .04 * sin(t * 17.3)));
+    }
+    if (i < 29u) {
+        // The low notes are the tall pipes in the middle.
+        var pipes = PIPES;
+        let k = i - 9u;
+        let on = band(abs(f32(k) - 9.5) / 10.5);
+        return glow(pipes[k] + vec2f(0., 4.), vec2f(26., 62.), vec3f(1., .46, .10) * 1.1 * on * on);
+    }
+    if (i < 35u) {
+        var pins = PINS;
+        let k = (i - 29u) / 2u;
+        let p = pins[k];
+        let a = mix(-2., 2., clamp(state(25u + k), 0., 1.));
+        if (i % 2u == 1u) { return needle(p.xy + vec2f(2., 4.), a, -16., p.z, 1.6, vec3f(0.), .22); }
+        return needle(p.xy, a, -16., p.z, 1.5, vec3f(.012, .009, .007), 1.);
+    }
+    if (i < 37u) {
+        let a = mix(-.90, .90, clamp(state(25u), 0., 1.));
+        if (i == 35u) { return needle(vec2f(223., 1008.), a, 50., 100., 1.5, vec3f(0.), .22); }
+        return needle(vec2f(219., 1005.), a, 50., 102., 1.4, vec3f(.012, .009, .007), 1.);
+    }
+    if (i < 45u) { return piece(vec2f(1567.6 + 36.25 * f32(i - 37u), 968. - 92. * clamp(state(28u + i - 37u), 0., 1.)), vec2f(13.), vec2f(203., 283.), vec2f(13.)); }
+    if (i < 49u) { return glow(vec2f(1434. + 106.7 * f32(i - 45u), 628.), vec2f(62., 105.), vec3f(1., .20, .02) * (.16 + .22 * low)); }
+    if (i < 53u) {
+        // Hours and minutes.
+        let k = i - 49u;
+        let minutes = u32(state(24u) / 60.);
+        var n = array<u32, 4>(minutes / 600u, minutes / 60u % 10u, minutes % 60u / 10u, minutes % 10u);
+        let d = n[k];
+        return box(vec2f(1434. + 106.7 * f32(k), 627.), vec2f(33., 51.), vec4f(5., 0., 0., 0.), vec4f(262. + 68. * f32(d % 8u), 320. + 104. * f32(d / 8u), 32., 50.));
+    }
+    if (i < 97u) {
+        // Steam from four valves, stronger right after a beat.
+        let k = i - 53u;
+        var vents = VENTS;
+        let way = frame.time * .30 + f32(k / 4u) / 11.;
+        let up = fract(way);
+        let n = u32(way) % 64u * 64u + k;
+        let r = mix(8., 46., up);
+        let side = 16. * sin(up * 4. + f32(k % 4u) * 2. + frame.time * .5) * up + 22. * (hash(n) - .5) * up;
+        return put(vents[k % 4u] + vec2f(side, -150. * up), vec2f(0., -r * 1.2), r, vec4f(6., (.30 + .35 * low) * smoothstep(0., .12, up) * (1. - up), 0., 0.), vec4f(0.));
+    }
+    return none();
+}
+fn sprite_light(c: vec2f, uv: vec2f, a: vec4f, b: vec4f) -> vec4f {
+    if (a.x < 1.5) {
+        let d = max(0., 1. - dot(c, c));
+        return vec4f(b.rgb * d * d, 0.);
+    }
+    if (a.x < 2.5) {
+        let v = clamp(a.y - abs(c.x) * (a.y + 1.) + .5, 0., 1.) * a.z;
+        return vec4f(b.rgb * v, v);
+    }
+    if (a.x < 3.5) { return vec4f(light(fg_tex((b.xy - c * b.zw) / ATLAS).rgb), 1.); }
+    if (a.x < 4.5) {
+        let q = -c;
+        let t = fg_tex((b.xy + vec2f(q.x * a.y + q.y * a.z, q.y * a.y - q.x * a.z) * b.z) / ATLAS);
+        var v = t.a * clamp((1. - length(c)) * b.w, 0., 1.);
+        let p = uv * SCREEN;
+        if (a.w > .5) {
+            // Behind the record, the brass edge below and the bracket at the left.
+            v *= clamp(length(p - vec2f(364., 473.)) - 273., 0., 1.) * clamp(817. - p.y, 0., 1.);
+            v *= max(step(126., p.x), clamp(750. + (124. - p.x) * .74 - p.y, 0., 1.));
+        }
+        // The light stays where it is while the metal turns; paper does not shine.
+        let d = dot(q, vec2f(-.5, -.86)) * step(0., a.w) + .2 * step(a.w, -.5);
+        return vec4f(light(t.rgb) * (.92 + .4 * d) * v, v);
+    }
+    if (a.x < 5.5) {
+        let t = fg_tex((b.xy - c * b.zw) / ATLAS);
+        return vec4f(vec3f(1., .40, .08) * t.r * 1.9 + vec3f(1., .16, .01) * t.g * 1.5, t.r);
+    }
+    if (a.x < 6.5) {
+        let v = max(0., 1. - dot(c, c));
+        return vec4f(vec3f(.80, .76, .70), 1.) * (v * v * a.y);
+    }
+    if (a.x < 7.5) {
+        // The grooves turn, the reflections of the lamps on them do not.
+        let q = -c;
+        let t = fg_tex((b.xy + vec2f(q.x * a.y + q.y * a.z, q.y * a.y - q.x * a.z) * b.z) / ATLAS);
+        let r = max(length(c), .01);
+        let up = abs(q.y) / r;
+        let left_ = max(0., dot(q, vec2f(-.71, -.71)) / r) * step(q.y, 0.);
+        let shine = .16 + .84 * up * up * up * up * up * up + .7 * pow(left_, 8.);
+        let n = (t.r - .5) * t.a * step(r, 1.);
+        return vec4f(vec3f(.30, .20, .13) * max(n, 0.) * shine, max(-n, 0.) * .75);
+    }
+    if (a.x < 9.5) {
+        let t = fg_tex((b.xy - c * b.zw) / ATLAS);
+        if (a.x < 8.5) { return vec4f(0., 0., 0., t.a * .42); }
+        return vec4f(light(t.rgb) * t.a, t.a);
+    }
+    let v = a.y * clamp((1. - abs(c.y)) * 1.6, 0., 1.) * clamp((1. - abs(c.x)) * 14., 0., 1.);
+    return vec4f(vec3f(.16, 1., .14) * v, v);
+}
+fn foreground(uv: vec2f) -> vec4f { return vec4f(0.); }
+"""

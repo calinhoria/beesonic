@@ -27,10 +27,11 @@ class LanServerTest {
             current = { TvSettings("Living <room>", "http://10.0.0.2:5082", account = account) },
             save = { saved = it; null },
             host = "127.0.0.1",
-            play = { pack, name -> asked += "play $pack $name" },
+            play = { name -> asked += "play $name" },
             favorite = { name, on -> asked += "star $name $on" },
-            playlist = { asked += "viz ${it.vizPack} ${it.vizOrder} ${it.vizCycle} ${it.vizPreset}" },
-            presets = mapOf("classic" to listOf("Old <one>"), "song" to listOf("BeeSonic - Tiled Floor")),
+            playlist = { asked += "viz ${it.vizOrder} ${it.vizCycle} ${it.vizPreset} ${it.vizPack}" },
+            presets = listOf("Old <one>", "Crab DJ", "Geiss - Drift"),
+            packs = mapOf("classic" to setOf("Geiss - Drift")),
         )!!
         server.use {
             val page = URL(it.address + "/").readText()
@@ -65,34 +66,37 @@ class LanServerTest {
             assertTrue(saved!!.viz && saved!!.vizFull)
             post(it.address + "/", "name=x&viz=on", origin = it.address)
             assertTrue(saved!!.viz && !saved!!.vizFull)
-            assertTrue("<option value=\"full\">Full (277)</option>" in page)
-            post(it.address + "/", "name=x&vizPack=full&vizFps=on&vizQuality=high", origin = it.address)
-            assertEquals("full", saved!!.vizPack)
+            // The packs: BeeSonic's own themes, and projectM's two.
+            assertTrue(listOf("themes", "classic", "full").all { "<option value=\"$it\"" in page })
+            post(it.address + "/", "name=x&vizFps=on&vizQuality=high", origin = it.address)
             assertTrue(saved!!.vizFps)
             assertEquals("high", saved!!.vizQuality)
-            // An unknown pack keeps the one set.
-            post(it.address + "/", "name=x&vizPack=nope", origin = it.address)
-            assertEquals("classic", saved!!.vizPack)
+            assertTrue("name=\"vizLimit\"" in page && !saved!!.vizLimit)
+            post(it.address + "/", "name=x&vizLimit=on", origin = it.address)
+            assertTrue(saved!!.vizLimit)
+            // Every preset, and the ways to play them.
+            assertTrue("Only the chosen preset" in page && "\"Crab DJ\"" in page && "Random from favorites" in page && "\"Old \\u003cone>\"" in page)
+            post(it.address + "/", "name=x&vizOrder=order", origin = it.address)
+            assertEquals("order", saved!!.vizOrder)
 
-            // One preset of the chosen pack, or any: never one of another pack.
-            assertTrue("Random from the pack" in page && "Random from favorites" in page && "\"Old \\u003cone>\"" in page)
-            post(it.address + "/", "name=x&vizOrder=all", origin = it.address)
-            assertEquals("all", saved!!.vizOrder)
-
-            // The list's buttons: a preset of the pack starts, any can be starred, nothing unknown, nothing from elsewhere.
+            // The list's buttons: a preset starts, any can be starred, nothing unknown, nothing from elsewhere.
             fun press(path: String, body: String, origin: String = it.address) = Socket(URL(it.address).host, URL(it.address).port).use { s ->
                 s.getOutputStream().write("POST $path HTTP/1.1\r\nHost: ${URL(it.address).authority}\r\nOrigin: $origin\r\nContent-Length: ${body.length}\r\n\r\n$body".toByteArray())
                 s.getInputStream().readBytes().decodeToString()
             }
-            assertTrue("200 OK" in press("/play", "pack=song&name=BeeSonic+-+Tiled+Floor"))
-            assertTrue("200 OK" in press("/favorite", "name=BeeSonic+-+Tiled+Floor&on=1"))
-            assertTrue("404" in press("/play", "pack=classic&name=BeeSonic+-+Tiled+Floor"))
-            assertTrue("403" in press("/play", "pack=song&name=BeeSonic+-+Tiled+Floor", "http://evil.example"))
-            assertTrue("200 OK" in press("/viz", "vizPack=song&vizOrder=one&vizCycle=30&vizPreset=BeeSonic+-+Tiled+Floor"))
-            assertEquals(listOf("play song BeeSonic - Tiled Floor", "star BeeSonic - Tiled Floor true", "viz song one 30 BeeSonic - Tiled Floor"), asked)
-            post(it.address + "/", "name=x&vizPack=song&vizPreset=BeeSonic+-+Tiled+Floor", origin = it.address)
-            assertEquals("BeeSonic - Tiled Floor", saved!!.vizPreset)
-            post(it.address + "/", "name=x&vizPack=classic&vizPreset=BeeSonic+-+Tiled+Floor", origin = it.address)
+            assertTrue("200 OK" in press("/play", "name=Crab+DJ"))
+            assertTrue("200 OK" in press("/favorite", "name=Crab+DJ&on=1"))
+            assertTrue("404" in press("/play", "name=Gone"))
+            assertTrue("403" in press("/play", "name=Crab+DJ", "http://evil.example"))
+            assertTrue("200 OK" in press("/viz", "vizOrder=one&vizCycle=30&vizPreset=Crab+DJ&vizPack=classic"))
+            assertEquals(listOf("play Crab DJ", "star Crab DJ true", "viz one 30 Crab DJ classic"), asked)
+            assertTrue("200 OK" in press("/viz", "vizPack=everything"))
+            // Unknown packs are not taken: the current one stays.
+            assertTrue(asked.last().endsWith(" themes"))
+            assertTrue("name=\"vizPack\"" in URL(it.address + "/").readText() && "\"classic\":new Set([\"Geiss - Drift\"])" in URL(it.address + "/").readText())
+            post(it.address + "/", "name=x&vizPreset=Crab+DJ", origin = it.address)
+            assertEquals("Crab DJ", saved!!.vizPreset)
+            post(it.address + "/", "name=x&vizPreset=Gone", origin = it.address)
             assertEquals("", saved!!.vizPreset)
         }
     }

@@ -1,0 +1,329 @@
+name = "Autumn Train"
+version = 1
+# The scene is made of pictures that only fit together in this shape.
+aspect = 1.7778
+fragment = "fn visualize(uv: vec2f) -> vec3f { return vec3f(0.); }"
+
+# The telegraph wires swing with the music, the lamps glow with the bass.
+[script]
+init = "pulse = 0; low = 0; high = 0; b0 = 0; b1 = 0; b2 = 0; b3 = 0; b4 = 0; b5 = 0; b6 = 0; b7 = 0; b8 = 0; b9 = 0; b10 = 0; b11 = 0; b12 = 0; b13 = 0; b14 = 0; b15 = 0; t = 0; spin = 0; r1 = 9; r2 = 9; r3 = 9; far = 0; hill = 0.45; near = 0; pole = 0.3; bob = 0"
+beat = "pulse = 1; r3 = r2; r2 = r1; r1 = 0"
+frame = """
+pulse = pulse * pow(0.02, dt)
+low = low + (bass - low) * min(1, dt * 12)
+high = high + (treble - high) * min(1, dt * 9)
+spin = spin + dt * 1.9
+r1 = r1 + dt; r2 = r2 + dt; r3 = r3 + dt
+t = min(1, spectrum(0) * 1.10)
+b0 = max(b0 + (t - b0) * min(1, dt * 4), min(t, b0 + dt * 8))
+t = min(1, spectrum(1) * 1.23)
+b1 = max(b1 + (t - b1) * min(1, dt * 4), min(t, b1 + dt * 8))
+t = min(1, spectrum(2) * 1.36)
+b2 = max(b2 + (t - b2) * min(1, dt * 4), min(t, b2 + dt * 8))
+t = min(1, spectrum(4) * 1.49)
+b3 = max(b3 + (t - b3) * min(1, dt * 4), min(t, b3 + dt * 8))
+t = min(1, spectrum(6) * 1.62)
+b4 = max(b4 + (t - b4) * min(1, dt * 4), min(t, b4 + dt * 8))
+t = min(1, spectrum(8) * 1.75)
+b5 = max(b5 + (t - b5) * min(1, dt * 4), min(t, b5 + dt * 8))
+t = min(1, spectrum(11) * 1.88)
+b6 = max(b6 + (t - b6) * min(1, dt * 4), min(t, b6 + dt * 8))
+t = min(1, spectrum(14) * 2.01)
+b7 = max(b7 + (t - b7) * min(1, dt * 4), min(t, b7 + dt * 8))
+t = min(1, spectrum(18) * 2.14)
+b8 = max(b8 + (t - b8) * min(1, dt * 4), min(t, b8 + dt * 8))
+t = min(1, spectrum(22) * 2.27)
+b9 = max(b9 + (t - b9) * min(1, dt * 4), min(t, b9 + dt * 8))
+t = min(1, spectrum(27) * 2.40)
+b10 = max(b10 + (t - b10) * min(1, dt * 4), min(t, b10 + dt * 8))
+t = min(1, spectrum(32) * 2.53)
+b11 = max(b11 + (t - b11) * min(1, dt * 4), min(t, b11 + dt * 8))
+t = min(1, spectrum(38) * 2.66)
+b12 = max(b12 + (t - b12) * min(1, dt * 4), min(t, b12 + dt * 8))
+t = min(1, spectrum(45) * 2.79)
+b13 = max(b13 + (t - b13) * min(1, dt * 4), min(t, b13 + dt * 8))
+t = min(1, spectrum(52) * 2.92)
+b14 = max(b14 + (t - b14) * min(1, dt * 4), min(t, b14 + dt * 8))
+t = min(1, spectrum(60) * 3.05)
+b15 = max(b15 + (t - b15) * min(1, dt * 4), min(t, b15 + dt * 8))
+far = far + dt * 14 / 1830
+far = far - floor(far)
+hill = hill + dt * 58 / 1770
+hill = hill - floor(hill)
+near = near + dt * (520 + 60 * low) / 2314
+near = near - floor(near)
+pole = pole + dt * (520 + 60 * low) / 1200
+pole = pole - floor(pole)
+bob = 2.2 * sin(time * 1.7) + 1.4 * sin(time * 4.3) + 4 * low
+"""
+
+[[image]]
+id = "back"
+source = "train-autumn/back.jpg"
+position = [0.5, 0.5]
+size = 1.0
+max_width = 2
+z = 1
+
+# The edge of the window, in front of the landscape.
+[[image]]
+id = "frame1"
+source = "train-autumn/frame1.png"
+position = [0.182292, 0.337963]
+size = 0.527778
+max_width = 1
+z = 10
+
+[[image]]
+id = "frame2"
+source = "train-autumn/frame2.png"
+position = [0.817708, 0.337963]
+size = 0.527778
+max_width = 1
+z = 10
+
+[[image]]
+id = "frame3"
+source = "train-autumn/frame3.png"
+position = [0.500000, 0.092593]
+size = 0.037037
+max_width = 1
+z = 10
+
+[[text]]
+id = "title-shadow"
+value = "${track.title}"
+fallback = "Song title"
+font = "train-autumn/Fraunces-SoftBlack.ttf"
+align = "center"
+position = [0.50260, 0.82685]
+size = 104
+reference_height = 1080
+max_width = 0.44
+min_size = 64
+color = "#000000"
+opacity = 0.55
+z = 20
+
+[[text]]
+id = "title-side"
+value = "${track.title}"
+fallback = "Song title"
+font = "train-autumn/Fraunces-SoftBlack.ttf"
+align = "center"
+position = [0.50078, 0.82176]
+size = 104
+reference_height = 1080
+max_width = 0.44
+min_size = 64
+color = "#5A340B"
+z = 21
+
+[[text]]
+id = "title-edge"
+value = "${track.title}"
+fallback = "Song title"
+font = "train-autumn/Fraunces-SoftBlack.ttf"
+align = "center"
+position = [0.49922, 0.81667]
+size = 104
+reference_height = 1080
+max_width = 0.44
+min_size = 64
+color = "#FFE7A8"
+z = 22
+
+[[text]]
+id = "title"
+value = "${track.title}"
+fallback = "Song title"
+font = "train-autumn/Fraunces-SoftBlack.ttf"
+align = "center"
+position = [0.50000, 0.81852]
+size = 104
+reference_height = 1080
+max_width = 0.44
+min_size = 64
+color = "#D9A047"
+z = 23
+
+[[text]]
+id = "artist-shadow"
+value = "${track.artist}"
+fallback = "Artist"
+font = "train-autumn/Fraunces-SoftBlack.ttf"
+align = "center"
+position = [0.50156, 0.90870]
+size = 54
+reference_height = 1080
+max_width = 0.42
+min_size = 40
+color = "#000000"
+opacity = 0.55
+z = 20
+
+[[text]]
+id = "artist-side"
+value = "${track.artist}"
+fallback = "Artist"
+font = "train-autumn/Fraunces-SoftBlack.ttf"
+align = "center"
+position = [0.50047, 0.90565]
+size = 54
+reference_height = 1080
+max_width = 0.42
+min_size = 40
+color = "#5A340B"
+z = 21
+
+[[text]]
+id = "artist-edge"
+value = "${track.artist}"
+fallback = "Artist"
+font = "train-autumn/Fraunces-SoftBlack.ttf"
+align = "center"
+position = [0.49953, 0.90259]
+size = 54
+reference_height = 1080
+max_width = 0.42
+min_size = 40
+color = "#FFE7A8"
+z = 22
+
+[[text]]
+id = "artist"
+value = "${track.artist}"
+fallback = "Artist"
+font = "train-autumn/Fraunces-SoftBlack.ttf"
+align = "center"
+position = [0.50000, 0.90370]
+size = 54
+reference_height = 1080
+max_width = 0.42
+min_size = 40
+color = "#D9A047"
+z = 23
+
+# Three strips of landscape, poles with their wires, lamp light and steam: nothing else is drawn.
+[foreground]
+z = 5
+areas = [[0.0, 0.0, 0.001, 0.001]]
+texture = "train-autumn/land.png"
+sprites = 537
+shader = """
+const SCREEN = vec2f(1920., 1080.);
+const ATLAS = vec2f(2048., 860.);
+// The window glass: left, top, right, bottom.
+const WIN = vec4f(314., 93., 1603., 634.);
+fn put(p: vec2f, up: vec2f, wide: f32, a: vec4f, b: vec4f) -> Sprite { return Sprite(p / SCREEN, up / 1080., wide / 1080., a, b); }
+fn none() -> Sprite { return Sprite(vec2f(-9.), vec2f(0., .0001), .0001, vec4f(0.), vec4f(0.)); }
+fn hash(n: u32) -> f32 {
+    var h = n * 747796405u + 2891336453u;
+    h = ((h >> ((h >> 28u) + 4u)) ^ h) * 277803737u;
+    return f32((h >> 22u) ^ h) / 4294967296.;
+}
+fn band(x: f32) -> f32 {
+    let v = clamp(x, 0., 1.) * 15.;
+    let i = min(u32(v), 14u);
+    return mix(state(3u + i), state(4u + i), fract(v));
+}
+fn light(c: vec3f) -> vec3f { return c * (c * (c * .305306 + .682171) + .012523); }
+// A strip of landscape as wide as the window. way = how far it has gone (0-1), row = its place in the picture.
+fn land(kind: f32, way: f32, top: f32, scale: f32, long: f32, row: f32, tall: f32) -> Sprite {
+    let y = vec2f(max(top, WIN.y), min(top + tall * scale, WIN.w));
+    return put(vec2f(.5 * (WIN.x + WIN.z), .5 * (y.x + y.y)), vec2f(0., -.5 * (y.y - y.x)), .5 * (WIN.z - WIN.x), vec4f(kind, way, top, scale), vec4f(long, row, 0., 0.));
+}
+fn land_at(p: vec2f, a: vec4f, b: vec4f) -> vec2f { return vec2f(fract(p.x / (a.w * b.x) + a.y) * b.x + 2., (p.y - a.z) / a.w + b.y); }
+// A part of the picture shown as it is; from = where it starts in the picture.
+fn part(kind: f32, at: vec2f, size: vec2f, from_: vec2f, gain: f32) -> Sprite {
+    return put(at + .5 * size, vec2f(0., -.5 * size.y), .5 * size.x, vec4f(kind, gain, at), vec4f(from_, 0., 0.));
+}
+fn inside(p: vec2f) -> f32 { return step(WIN.x, p.x) * step(p.x, WIN.z) * step(WIN.y, p.y) * step(p.y, WIN.w); }
+fn glow(p: vec2f, r: vec2f, power: f32) -> Sprite { return put(p, vec2f(0., -r.y), r.x, vec4f(8., power, 0., 0.), vec4f(0.)); }
+fn steam(k: u32, from_: vec2f, tall: f32) -> Sprite {
+    let way = frame.time * .16 + f32(k) / 9.;
+    let up = fract(way);
+    let n = u32(way) % 64u * 16u + k;
+    let r = mix(9., 30., up);
+    let side = 9. * sin(up * 5. + f32(k) * 2.1 + frame.time * .6) * up + 14. * (hash(n) - .5);
+    return put(from_ + vec2f(side, -tall * up), vec2f(0., -r * 1.5), r, vec4f(9., .20 * smoothstep(0., .2, up) * (1. - up), 0., 0.), vec4f(0.));
+}
+
+// Distance between two telegraph poles.
+const SPAN = 1200.;
+fn wire_at(s: f32) -> vec2f {
+    // The insulators the four wires hang on: out from the pole, and down.
+    var w = array<vec2f, 4>(vec2f(-101., 156.), vec2f(101., 156.), vec2f(-101., 228.), vec2f(101., 228.));
+    return w[u32(s)];
+}
+fn wire(k: u32, s: f32) -> f32 {
+    let f = f32(k);
+    let loud = band(f / 3.5);
+    let swing = sin(s * 12.566 - frame.time * 6. - f * .5) + .35 * sin(s * 31.416 - frame.time * 11. - f * .8);
+    return wire_at(f).y + state(28u) + (26. + 18. * f32(k % 2u) + 6. * f) * 4. * s * (1. - s) + 30. * loud * swing * min(1., 6. * s * (1. - s));
+}
+fn sprite(i: u32) -> Sprite {
+    let low = state(1u);
+    let bob = state(28u);
+    if (i == 0u) { return land(1., state(24u), 213. + bob, 1., 1830., 2., 145.); }
+    if (i == 1u) { return land(1., state(25u), 249. + bob, 1.08, 1770., 151., 364.); }
+    if (i < 5u) {
+        let x = WIN.x + SPAN * (f32(i) - 2. - state(27u)) - 123.5;
+        if (x > WIN.z || x + 247. < WIN.x) { return none(); }
+        return put(vec2f(x + 123.5, 130. + bob + 256.5), vec2f(0., -256.5), 123.5, vec4f(2., 0., 0., 0.), vec4f(1786., 160., 260., 540.));
+    }
+    if (i < 517u) {
+        // Every wire is a row of short pieces from pole to pole.
+        let j = i - 5u;
+        let k = j % 4u;
+        let n = j / 4u;
+        let s = f32(n % 32u) / 32.;
+        let left = WIN.x + SPAN * (f32(n / 32u) - 1. - state(27u)) + wire_at(f32(k)).x;
+        let p = vec2f(left + s * SPAN, wire(k, s));
+        let q = vec2f(left + (s + 1. / 32.) * SPAN, wire(k, s + 1. / 32.));
+        if (p.x > WIN.z || q.x < WIN.x) { return none(); }
+        let d = q - p;
+        let l = length(d);
+        return put(.5 * (p + q), vec2f(d.y, -d.x) / l * 2.2, .5 * l, vec4f(3., 0., 0., 0.), vec4f(0.));
+    }
+    if (i == 517u) { return land(1., state(26u), 428. + bob * 1.5, 1.3, 1780., 519., 273.); }
+    if (i == 518u) { return glow(vec2f(1270., 535.), vec2f(250., 210.), .10 + .34 * low); }
+    if (i == 519u) { return part(4., vec2f(1176., 464.), vec2f(188., 140.), vec2f(1850., 705.), .86 + .45 * low); }
+    if (i == 520u) { return part(4., vec2f(400., 590.), vec2f(1120., 60.), vec2f(0., 798.), 1.); }
+    if (i < 523u) { return glow(vec2f(select(128., 1792., i == 522u), 318.), vec2f(150., 170.), .06 + .42 * low); }
+    if (i == 523u) { return glow(vec2f(1270., 765.), vec2f(260., 60.), .04 + .30 * low); }
+    if (i < 533u) { return steam(i - 524u, vec2f(792., 654.), 150.); }
+    return none();
+}
+fn sprite_light(c: vec2f, uv: vec2f, a: vec4f, b: vec4f) -> vec4f {
+    let p = uv * SCREEN;
+    if (a.x < 1.5) {
+        let t = fg_tex(land_at(p, a, b) / ATLAS);
+        return vec4f(light(t.rgb) * t.a, t.a);
+    }
+    if (a.x < 2.5) {
+        let t = fg_tex((b.xy + (vec2f(-c.x, -c.y) * .5 + .5) * b.zw) / ATLAS);
+        let v = t.a * inside(p);
+        return vec4f(light(t.rgb) * v, v);
+    }
+    if (a.x < 3.5) {
+        let v = .9 * clamp((1. - abs(c.y)) * 2., 0., 1.) * inside(p);
+        return vec4f(vec3f(.012, .010, .010) * v, v);
+    }
+    if (a.x < 4.5) {
+        let t = fg_tex((b.xy + p - a.zw) / ATLAS);
+        return vec4f(light(t.rgb) * t.a * a.y, t.a);
+    }
+    if (a.x < 8.5) {
+        let v = max(0., 1. - dot(c, c));
+        return vec4f(vec3f(1., .56, .20) * (v * v * a.y), 0.);
+    }
+    if (a.x < 9.5) {
+        let v = max(0., 1. - dot(c, c));
+        return vec4f(vec3f(.85, .83, .80), 1.) * (v * v * a.y);
+    }
+    return vec4f(0.);
+}
+
+fn foreground(uv: vec2f) -> vec4f { return vec4f(0.); }
+"""

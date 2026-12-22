@@ -1,0 +1,347 @@
+name = "Arcade Night"
+version = 1
+# The scene is made of pictures that only fit together in this shape.
+aspect = 1.7778
+fragment = "fn visualize(uv: vec2f) -> vec3f { return vec3f(0.); }"
+
+# The rows of aliens are the spectrum, the ship fires on every beat, each button is a note.
+[script]
+init = "pulse = 0; low = 0; high = 0; b0 = 0; b1 = 0; b2 = 0; b3 = 0; b4 = 0; b5 = 0; b6 = 0; b7 = 0; b8 = 0; b9 = 0; b10 = 0; b11 = 0; b12 = 0; b13 = 0; b14 = 0; b15 = 0; t = 0; spin = 0; r1 = 9; r2 = 9; r3 = 9; step = 0; loud = 0.6; gain = 1; hold = 9; r4 = 9; r5 = 9; koi = 9; go = 0; shot = 0; sx = 960; bx = 960"
+beat = "pulse = 1; r5 = r4; r4 = r3; r3 = r2; r2 = r1; r1 = 0; step = step + min(1, floor(hold / 0.34)); step = step - 64 * floor(step / 64); hold = hold * (1 - min(1, floor(hold / 0.34))); go = min(1, floor(koi / 5)); koi = koi * (1 - go); shot = shot + 1; shot = shot - 1000 * floor(shot / 1000); bx = sx"
+frame = """
+pulse = pulse * pow(0.02, dt)
+low = low + (bass - low) * min(1, dt * 12)
+high = high + (treble - high) * min(1, dt * 9)
+spin = spin + dt * 1.9
+r1 = r1 + dt; r2 = r2 + dt; r3 = r3 + dt; r4 = r4 + dt; r5 = r5 + dt; koi = koi + dt
+t = min(1, spectrum(0) * 1.10)
+b0 = max(b0 + (t - b0) * min(1, dt * 4), min(t, b0 + dt * 8))
+t = min(1, spectrum(1) * 1.23)
+b1 = max(b1 + (t - b1) * min(1, dt * 4), min(t, b1 + dt * 8))
+t = min(1, spectrum(2) * 1.36)
+b2 = max(b2 + (t - b2) * min(1, dt * 4), min(t, b2 + dt * 8))
+t = min(1, spectrum(4) * 1.49)
+b3 = max(b3 + (t - b3) * min(1, dt * 4), min(t, b3 + dt * 8))
+t = min(1, spectrum(6) * 1.62)
+b4 = max(b4 + (t - b4) * min(1, dt * 4), min(t, b4 + dt * 8))
+t = min(1, spectrum(8) * 1.75)
+b5 = max(b5 + (t - b5) * min(1, dt * 4), min(t, b5 + dt * 8))
+t = min(1, spectrum(11) * 1.88)
+b6 = max(b6 + (t - b6) * min(1, dt * 4), min(t, b6 + dt * 8))
+t = min(1, spectrum(14) * 2.01)
+b7 = max(b7 + (t - b7) * min(1, dt * 4), min(t, b7 + dt * 8))
+t = min(1, spectrum(18) * 2.14)
+b8 = max(b8 + (t - b8) * min(1, dt * 4), min(t, b8 + dt * 8))
+t = min(1, spectrum(22) * 2.27)
+b9 = max(b9 + (t - b9) * min(1, dt * 4), min(t, b9 + dt * 8))
+t = min(1, spectrum(27) * 2.40)
+b10 = max(b10 + (t - b10) * min(1, dt * 4), min(t, b10 + dt * 8))
+t = min(1, spectrum(32) * 2.53)
+b11 = max(b11 + (t - b11) * min(1, dt * 4), min(t, b11 + dt * 8))
+t = min(1, spectrum(38) * 2.66)
+b12 = max(b12 + (t - b12) * min(1, dt * 4), min(t, b12 + dt * 8))
+t = min(1, spectrum(45) * 2.79)
+b13 = max(b13 + (t - b13) * min(1, dt * 4), min(t, b13 + dt * 8))
+t = min(1, spectrum(52) * 2.92)
+b14 = max(b14 + (t - b14) * min(1, dt * 4), min(t, b14 + dt * 8))
+t = min(1, spectrum(60) * 3.05)
+b15 = max(b15 + (t - b15) * min(1, dt * 4), min(t, b15 + dt * 8))
+hold = hold + dt
+t = max(max(max(max(max(max(max(max(max(max(max(max(max(max(max(max(max(spectrum(0), spectrum(1)), spectrum(2)), spectrum(3)), spectrum(4)), spectrum(5)), spectrum(6)), spectrum(8)), spectrum(10)), spectrum(12)), spectrum(14)), spectrum(17)), spectrum(20)), spectrum(24)), spectrum(28)), spectrum(34)), spectrum(42)), spectrum(52))
+loud = max(t, loud + (t - loud) * min(1, dt * 0.2))
+sx = 960 + 330 * sin(time * 0.7) * cos(time * 0.23)
+gain = 0.88 / max(loud, 0.38)
+"""
+
+[[image]]
+id = "back"
+source = "nostalgia-arcade/back.jpg"
+position = [0.5, 0.5]
+size = 1.0
+max_width = 2
+z = 1
+
+[[text]]
+id = "title-1"
+value = "${track.title}"
+fallback = "Song title"
+font = "nostalgia-arcade/KaushanScript-Regular.ttf"
+align = "center"
+position = [0.50208, 0.09056]
+size = 110
+reference_height = 1080
+max_width = 0.27
+min_size = 58
+color = "#2A0530"
+opacity = 0.55
+z = 20
+
+[[text]]
+id = "title-2"
+value = "${track.title}"
+fallback = "Song title"
+font = "nostalgia-arcade/KaushanScript-Regular.ttf"
+align = "center"
+position = [0.49896, 0.08407]
+size = 110
+reference_height = 1080
+max_width = 0.27
+min_size = 58
+color = "#FFF1C4"
+z = 21
+
+[[text]]
+id = "title-3"
+value = "${track.title}"
+fallback = "Song title"
+font = "nostalgia-arcade/KaushanScript-Regular.ttf"
+align = "center"
+position = [0.50104, 0.08778]
+size = 110
+reference_height = 1080
+max_width = 0.27
+min_size = 58
+color = "#FFF1C4"
+z = 22
+
+[[text]]
+id = "title-4"
+value = "${track.title}"
+fallback = "Song title"
+font = "nostalgia-arcade/KaushanScript-Regular.ttf"
+align = "center"
+position = [0.49896, 0.08778]
+size = 110
+reference_height = 1080
+max_width = 0.27
+min_size = 58
+color = "#FFF1C4"
+z = 23
+
+[[text]]
+id = "title-5"
+value = "${track.title}"
+fallback = "Song title"
+font = "nostalgia-arcade/KaushanScript-Regular.ttf"
+align = "center"
+position = [0.50104, 0.08407]
+size = 110
+reference_height = 1080
+max_width = 0.27
+min_size = 58
+color = "#FFF1C4"
+z = 24
+
+[[text]]
+id = "title"
+value = "${track.title}"
+fallback = "Song title"
+font = "nostalgia-arcade/KaushanScript-Regular.ttf"
+align = "center"
+position = [0.50000, 0.08593]
+size = 110
+reference_height = 1080
+max_width = 0.27
+min_size = 58
+color = "#C4104F"
+z = 25
+
+[[text]]
+id = "artist-1"
+value = "${track.artist}"
+fallback = "Artist"
+font = "nostalgia-arcade/KaushanScript-Regular.ttf"
+align = "center"
+position = [0.49922, 0.18954]
+size = 46
+reference_height = 1080
+max_width = 0.27
+min_size = 34
+color = "#FFF1C4"
+z = 26
+
+[[text]]
+id = "artist-2"
+value = "${track.artist}"
+fallback = "Artist"
+font = "nostalgia-arcade/KaushanScript-Regular.ttf"
+align = "center"
+position = [0.50078, 0.18676]
+size = 46
+reference_height = 1080
+max_width = 0.27
+min_size = 34
+color = "#FFF1C4"
+z = 27
+
+[[text]]
+id = "artist-3"
+value = "${track.artist}"
+fallback = "Artist"
+font = "nostalgia-arcade/KaushanScript-Regular.ttf"
+align = "center"
+position = [0.50078, 0.18954]
+size = 46
+reference_height = 1080
+max_width = 0.27
+min_size = 34
+color = "#FFF1C4"
+z = 28
+
+[[text]]
+id = "artist-4"
+value = "${track.artist}"
+fallback = "Artist"
+font = "nostalgia-arcade/KaushanScript-Regular.ttf"
+align = "center"
+position = [0.49922, 0.18676]
+size = 46
+reference_height = 1080
+max_width = 0.27
+min_size = 34
+color = "#FFF1C4"
+z = 29
+
+[[text]]
+id = "artist"
+value = "${track.artist}"
+fallback = "Artist"
+font = "nostalgia-arcade/KaushanScript-Regular.ttf"
+align = "center"
+position = [0.50000, 0.18815]
+size = 46
+reference_height = 1080
+max_width = 0.27
+min_size = 34
+color = "#3B0F55"
+z = 30
+
+[foreground]
+z = 5
+areas = [[0.0, 0.0, 0.001, 0.001]]
+texture = "nostalgia-arcade/lit.webp"
+sprites = 70
+shader = """
+const SCREEN = vec2f(1920., 1080.);
+fn put(p: vec2f, up: vec2f, wide: f32, a: vec4f, b: vec4f) -> Sprite { return Sprite(p / SCREEN, up / 1080., wide / 1080., a, b); }
+fn none() -> Sprite { return Sprite(vec2f(-9.), vec2f(0., .0001), .0001, vec4f(0.), vec4f(0.)); }
+fn box(p: vec2f, half: vec2f, a: vec4f, b: vec4f) -> Sprite { return put(p, vec2f(0., -half.y), half.x, a, b); }
+fn hash(n: u32) -> f32 {
+    var h = n * 747796405u + 2891336453u;
+    h = ((h >> ((h >> 28u) + 4u)) ^ h) * 277803737u;
+    return f32((h >> 22u) ^ h) / 4294967296.;
+}
+fn band(x: f32) -> f32 {
+    let v = clamp(x, 0., 1.) * 15.;
+    let i = min(u32(v), 14u);
+    return mix(state(3u + i), state(4u + i), fract(v));
+}
+fn level(x: f32) -> f32 { return clamp(band(x) * state(26u), 0., 1.); }
+fn light(c: vec3f) -> vec3f { return c * (c * (c * .305306 + .682171) + .012523); }
+// Seconds since the last five beats.
+fn beat(k: u32) -> f32 { return state(select(25u, 21u, k < 3u) + k); }
+
+// The picture has the scene with every light on; the background is the same scene in the dark.
+const ATLAS = vec2f(1920., 1152.);
+// Lights: left, top, right, bottom; then their note (under 0: the bass), how bright they are at
+// rest, how much the note adds and how much the beat adds; then the softness of the edge (under 0: round).
+const PLACE = array<vec4f, 18>(vec4f(-64, 160, 419.2, 1120), vec4f(1504, 160, 1984, 1120), vec4f(96, -48, 320, 224), vec4f(1536, -48, 1808, 272), vec4f(-32, 192, 156.8, 576), vec4f(152, 240, 256, 544), vec4f(1656, 192, 1952, 576), vec4f(1520, 240, 1664, 544), vec4f(252.8, 172.8, 390.4, 307.2), vec4f(304, 224, 1728, 1120), vec4f(441.6, 6.4, 1481.6, 249.6), vec4f(534.4, 281.6, 1392, 800), vec4f(870.4, 830.4, 1068.8, 971.2), vec4f(1032, 825.6, 1230.4, 966.4), vec4f(1180.8, 824, 1379.2, 964.8), vec4f(897.6, 899.2, 1096, 1040), vec4f(1064, 899.2, 1262.4, 1040), vec4f(1235.2, 897.6, 1433.6, 1038.4));
+const POWER = array<vec4f, 18>(vec4f(0.3, 0.22, 0.6, 0.05), vec4f(0.45, 0.22, 0.6, 0.05), vec4f(-1, 0.55, 0.3, 0), vec4f(-1, 0.55, 0.3, 0), vec4f(0.15, 0.1, 0.9, 0.1), vec4f(0.4, 0.1, 0.9, 0.1), vec4f(0.6, 0.1, 0.9, 0.1), vec4f(0.8, 0.1, 0.9, 0.1), vec4f(0.9, 0.15, 0.85, 0.2), vec4f(-1, 0.35, 0.35, 0.08), vec4f(-1, 0.5, 0.25, 0.2), vec4f(-1, 0.95, 0.05, 0), vec4f(0.04, 0.05, 1.05, 0), vec4f(0.206667, 0.05, 1.05, 0), vec4f(0.373333, 0.05, 1.05, 0), vec4f(0.54, 0.05, 1.05, 0), vec4f(0.706667, 0.05, 1.05, 0), vec4f(0.873333, 0.05, 1.05, 0));
+const SOFT = array<f32, 18>(26., 26., 40., 40., 14., 12., 16., 12., 10., 40., 6., 16., -0.55, -0.55, -0.55, -0.55, -0.55, -0.55);
+fn bass() -> f32 { return min(1., state(1u) * state(26u)); }
+fn note(x: f32) -> f32 { return select(level(x), bass(), x < 0.); }
+fn power(i: u32) -> f32 {
+    var all = POWER;
+    let w = all[i];
+    return clamp(w.y + w.z * note(w.x) + w.w * state(0u), 0., 1.);
+}
+fn lamp(i: u32) -> Sprite {
+    var place = PLACE;
+    var soft = SOFT;
+    let r = place[i];
+    let h = .5 * (r.zw - r.xy);
+    return box(.5 * (r.xy + r.zw), h, vec4f(1., power(i), soft[i], 0.), vec4f(h, 0., 0.));
+}
+// A cut-out: `from_` has its middle and half its size in the picture.
+fn cut(p: vec2f, turn: f32, size: f32, from_: vec4f, shine: f32, below: f32) -> Sprite {
+    return put(p, vec2f(sin(turn), -cos(turn)) * from_.w * size, from_.z * size, vec4f(2., shine, below, 0.), from_);
+}
+fn lamp_light(q: vec2f, uv: vec2f, a: vec4f, b: vec4f) -> vec4f {
+    var v = a.y;
+    if (a.z < 0.) { v *= smoothstep(1., 1. + a.z, length(q)); }
+    else { let e = (1. - abs(q)) * b.xy / a.z; v *= smoothstep(0., 1., e.x) * smoothstep(0., 1., e.y); }
+    return vec4f(light(fg_tex(uv * SCREEN / ATLAS).rgb) * v, v);
+}
+fn cut_light(q: vec2f, uv: vec2f, a: vec4f, b: vec4f) -> vec4f {
+    let t = fg_tex((b.xy + q * b.zw) / ATLAS);
+    let v = t.a * select(1., smoothstep(a.z, a.z - 5., uv.y * 1080.), a.z > 0.);
+    return vec4f(light(t.rgb) * a.y * v, v);
+}
+fn hue(x: f32) -> vec3f {
+    let k = clamp(abs(fract(x + vec3f(0., .6667, .3333)) * 6. - 3.) - 1., vec3f(0.), vec3f(1.));
+    return k * k;
+}
+
+// Aliens stand in twelve columns; a column spreads upwards with its note.
+fn alien(c: f32, r: f32) -> vec2f {
+    let march = 10. * sin(frame.time * .9);
+    let l = level(abs(c - 5.5) / 5.5 * .92);
+    let y = 628. - r * (37. + 12. * l * l) - 118. * l * l;
+    return vec2f(610. + 63.6 * c + march, y);
+}
+fn shot_column() -> f32 { return clamp(round((state(34u) - 610.) / 63.6), 0., 11.); }
+fn sprite(i: u32) -> Sprite {
+    if (i < 18u) { return lamp(i); }
+    let k = i - 18u;
+    let age = state(21u);
+    if (k < 48u) {
+        let c = f32(k % 12u);
+        let r = k / 12u;
+        let hit = r == 0u && c == shot_column() && age > .13 && age < .9;
+        var p = alien(c, f32(r));
+        if (hit && age > .40) { return none(); }
+        var tint = array<vec3f, 4>(vec3f(1., .62, .05), vec3f(.30, 1., .10), vec3f(.05, .75, 1.), vec3f(1., .15, .75));
+        var from_ = array<vec4f, 4>(vec4f(88, 1104, 24, 16), vec4f(32, 1104, 24, 16), vec4f(144, 1104, 24, 16), vec4f(32, 1104, 24, 16));
+        // They hop from one foot to the other.
+        let hop = select(-1., 1., (u32(state(24u)) + k) % 2u == 0u);
+        let what = select(from_[r], vec4f(200, 1104, 24, 16), hit);
+        var s = cut(p, select(.09 * hop, 0., hit), select(1., 1.35, hit), what, .75 + .4 * level(abs(c - 5.5) / 5.5) + .2 * state(0u), 0.);
+        s.a.x = 3.;
+        s.a.z = select(tint[r], vec3f(1., .55, .12), vec3<bool>(hit)).x;
+        s.a.w = select(tint[r], vec3f(1., .55, .12), vec3<bool>(hit)).y;
+        s.up = s.up;
+        s.b = what;
+        s.a.y = floor(s.a.y * 100.) + select(tint[r], vec3f(1., .55, .12), vec3<bool>(hit)).z * .5;
+        return s;
+    }
+    if (k == 48u) { return cut(vec2f(state(33u), 706. + 3. * sin(frame.time * 5.)), 0., 1., vec4f(264.5, 1115.5, 32.5, 27.5), 1.05, 0.); }
+    if (k == 49u) { return box(vec2f(state(33u), 742.), vec2f(9., 10. + 9. * bass() + 3. * sin(frame.time * 40.)), vec4f(4., 1., 0., 0.), vec4f(1., .35, .05, 0.)); }
+    if (k == 50u) {
+        if (age > .14) { return none(); }
+        let end = alien(shot_column(), 0.);
+        return box(mix(vec2f(state(34u), 676.), end, age / .14), vec2f(5., 18.), vec4f(4., 1.3, 0., 0.), vec4f(.25, .95, 1., 0.));
+    }
+    // The lines and the curved shade of the tube.
+    return box(vec2f(963., 541.), vec2f(414., 250.), vec4f(5., 0., 0., 0.), vec4f(0.));
+}
+fn sprite_light(c: vec2f, uv: vec2f, a: vec4f, b: vec4f) -> vec4f {
+    let q = -c;
+    if (a.x < 1.5) { return lamp_light(q, uv, a, b); }
+    if (a.x < 2.5) { return cut_light(q, uv, a, b); }
+    if (a.x < 3.5) {
+        let t = fg_tex((b.xy + q * b.zw) / ATLAS).a;
+        return vec4f(vec3f(a.z, a.w, fract(a.y) * 2.) * floor(a.y) * .01 * t, t);
+    }
+    if (a.x < 4.5) {
+        let v = max(0., 1. - q.x * q.x) * max(0., 1. - q.y * q.y);
+        return vec4f((b.rgb * v + v * v * v * .5) * a.y, v * .5);
+    }
+    let y = uv.y * 270.;
+    let line = .20 * (.5 + .5 * cos(y * 6.2831853));
+    let e = q * q;
+    let curve = e.x * e.x * e.x + e.y * e.y * e.y;
+    let shade = .40 * smoothstep(.35, 1., curve);
+    return vec4f(vec3f(.05, .03, .09) * .12, clamp(line + shade, 0., .8)) * smoothstep(1.02, .80, curve);
+}
+fn foreground(uv: vec2f) -> vec4f { return vec4f(0.); }
+"""

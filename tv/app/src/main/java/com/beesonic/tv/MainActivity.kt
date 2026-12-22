@@ -64,9 +64,7 @@ import com.beesonic.tv.ui.HomeScreen
 import com.beesonic.tv.ui.LocalTemperature
 import com.beesonic.tv.ui.Pill
 import com.beesonic.tv.ui.PlayerScreen
-import com.beesonic.tv.viz.PresetPack
 import com.beesonic.tv.viz.VizQuality
-import com.beesonic.tv.viz.presetNames
 import com.beesonic.tv.viz.PresetOrder
 import com.beesonic.tv.viz.CYCLE_AUTO
 import com.beesonic.tv.viz.CYCLE_OFF
@@ -125,9 +123,6 @@ class MainActivity : ComponentActivity() {
     private var vizFull: Boolean
         get() = control.vizFull
         set(value) { control.vizFull = value }
-    private var vizPack: PresetPack
-        get() = control.vizPack
-        set(value) { control.vizPack = value }
     private var vizFps: Boolean
         get() = control.vizFps
         set(value) { control.vizFps = value }
@@ -497,7 +492,7 @@ class MainActivity : ComponentActivity() {
                         // A guest's settings would be every unpicked TV's, so it has none.
                         shared?.takeIf { !guest }?.let { !it.noYoutube }, { connect.command("youtube") { put("on", it) } },
                         videoHeight, control::chooseVideoHeight, fullStart, control::chooseFullStart, castOn, control::chooseCast,
-                        viz, control::chooseViz, vizFull, control::chooseVizFull, vizPack, control::chooseVizPack, vizFps, control::chooseVizFps, vizQuality, control::chooseVizQuality, setup) { app.disconnect() }
+                        viz, control::chooseViz, vizFull, control::chooseVizFull, vizFps, control::chooseVizFps, control.vizLimit, control::chooseVizLimit, vizQuality, control::chooseVizQuality, setup) { app.disconnect() }
                     is Screen.Artist -> {
                         LaunchedEffect(screen.key) { try { albums[screen.key] = client.artistAlbums(screen.card.id) } catch (e: Exception) { failure(e) } }
                         PlaylistsScreen(albums[screen.key], ::open)
@@ -536,7 +531,7 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                     }
-                    Screen.Playing -> PlayerScreen(player, connect, videoOn, { videoOn = it; prefs.edit().putBoolean("video", it).apply() }, full, { full = it }, viz, vizPack, vizFps, vizQuality, vizPreset, vizOrder, vizFavorites, vizCycle,
+                    Screen.Playing -> PlayerScreen(player, connect, videoOn, { videoOn = it; prefs.edit().putBoolean("video", it).apply() }, full, { full = it }, viz, vizFps, control.vizLimit, vizQuality, vizPreset, vizOrder, vizFavorites, vizCycle, control.vizPack,
                         // With changing off, a visualizer made again starts where the last one was.
                         vizAsked ?: vizNow.takeIf { vizCycle == CYCLE_OFF && it.isNotEmpty() }, { vizNow = it; if (it == vizAsked) vizAsked = null })
                 }

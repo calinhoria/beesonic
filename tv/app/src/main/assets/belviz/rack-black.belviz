@@ -1,0 +1,261 @@
+name = "Black Rack"
+version = 1
+# The scene is made of pictures that only fit together in this shape.
+aspect = 1.7778
+fragment = "fn visualize(uv: vec2f) -> vec3f { return vec3f(0.); }"
+
+# Every display and lamp follows the sound; the timer shows the time of day.
+[script]
+init = "pulse = 0; low = 0; high = 0; b0 = 0; b1 = 0; b2 = 0; b3 = 0; b4 = 0; b5 = 0; b6 = 0; b7 = 0; b8 = 0; b9 = 0; b10 = 0; b11 = 0; b12 = 0; b13 = 0; b14 = 0; b15 = 0; t = 0; spin = 0; r1 = 9; r2 = 9; r3 = 9; vl = 0; vr = 0; vm = 0; vh = 0; tod = 0; e0 = 0.5; e1 = 0.5; e2 = 0.5; e3 = 0.5; e4 = 0.5; e5 = 0.5; e6 = 0.5; e7 = 0.5; e8 = 0.5; e9 = 0.5"
+beat = "pulse = 1; r3 = r2; r2 = r1; r1 = 0"
+frame = """
+pulse = pulse * pow(0.02, dt)
+low = low + (bass - low) * min(1, dt * 12)
+high = high + (treble - high) * min(1, dt * 9)
+spin = spin + dt * 1.9
+r1 = r1 + dt; r2 = r2 + dt; r3 = r3 + dt
+t = min(1, spectrum(0) * 1.10)
+b0 = max(b0 + (t - b0) * min(1, dt * 4), min(t, b0 + dt * 8))
+t = min(1, spectrum(1) * 1.23)
+b1 = max(b1 + (t - b1) * min(1, dt * 4), min(t, b1 + dt * 8))
+t = min(1, spectrum(2) * 1.36)
+b2 = max(b2 + (t - b2) * min(1, dt * 4), min(t, b2 + dt * 8))
+t = min(1, spectrum(4) * 1.49)
+b3 = max(b3 + (t - b3) * min(1, dt * 4), min(t, b3 + dt * 8))
+t = min(1, spectrum(6) * 1.62)
+b4 = max(b4 + (t - b4) * min(1, dt * 4), min(t, b4 + dt * 8))
+t = min(1, spectrum(8) * 1.75)
+b5 = max(b5 + (t - b5) * min(1, dt * 4), min(t, b5 + dt * 8))
+t = min(1, spectrum(11) * 1.88)
+b6 = max(b6 + (t - b6) * min(1, dt * 4), min(t, b6 + dt * 8))
+t = min(1, spectrum(14) * 2.01)
+b7 = max(b7 + (t - b7) * min(1, dt * 4), min(t, b7 + dt * 8))
+t = min(1, spectrum(18) * 2.14)
+b8 = max(b8 + (t - b8) * min(1, dt * 4), min(t, b8 + dt * 8))
+t = min(1, spectrum(22) * 2.27)
+b9 = max(b9 + (t - b9) * min(1, dt * 4), min(t, b9 + dt * 8))
+t = min(1, spectrum(27) * 2.40)
+b10 = max(b10 + (t - b10) * min(1, dt * 4), min(t, b10 + dt * 8))
+t = min(1, spectrum(32) * 2.53)
+b11 = max(b11 + (t - b11) * min(1, dt * 4), min(t, b11 + dt * 8))
+t = min(1, spectrum(38) * 2.66)
+b12 = max(b12 + (t - b12) * min(1, dt * 4), min(t, b12 + dt * 8))
+t = min(1, spectrum(45) * 2.79)
+b13 = max(b13 + (t - b13) * min(1, dt * 4), min(t, b13 + dt * 8))
+t = min(1, spectrum(52) * 2.92)
+b14 = max(b14 + (t - b14) * min(1, dt * 4), min(t, b14 + dt * 8))
+t = min(1, spectrum(60) * 3.05)
+b15 = max(b15 + (t - b15) * min(1, dt * 4), min(t, b15 + dt * 8))
+vl = vl + (min(1, 0.62 * bass + 0.4 * mid) - vl) * min(1, dt * 9)
+vr = vr + (min(1, 0.42 * bass + 0.36 * mid + 0.3 * treble) - vr) * min(1, dt * 9)
+vm = vm + (min(1, mid) - vm) * min(1, dt * 10)
+vh = vh + (min(1, 1.2 * treble) - vh) * min(1, dt * 10)
+tod = time_of_day
+e0 = e0 + (0.12 + 0.8 * b0 - e0) * min(1, dt * 5)
+e1 = e1 + (0.12 + 0.8 * b2 - e1) * min(1, dt * 5)
+e2 = e2 + (0.12 + 0.8 * b3 - e2) * min(1, dt * 5)
+e3 = e3 + (0.12 + 0.8 * b5 - e3) * min(1, dt * 5)
+e4 = e4 + (0.12 + 0.8 * b7 - e4) * min(1, dt * 5)
+e5 = e5 + (0.12 + 0.8 * b8 - e5) * min(1, dt * 5)
+e6 = e6 + (0.12 + 0.8 * b10 - e6) * min(1, dt * 5)
+e7 = e7 + (0.12 + 0.8 * b12 - e7) * min(1, dt * 5)
+e8 = e8 + (0.12 + 0.8 * b13 - e8) * min(1, dt * 5)
+e9 = e9 + (0.12 + 0.8 * b15 - e9) * min(1, dt * 5)
+"""
+
+[[image]]
+id = "back"
+source = "rack-black/back.jpg"
+position = [0.5, 0.5]
+size = 1.0
+max_width = 2
+z = 1
+
+[[text]]
+id = "title"
+value = "${track.title}"
+fallback = "Song title"
+font = "rack-black/Doto-Square.ttf"
+align = "center"
+position = [0.26354, 0.28056]
+size = 86
+reference_height = 1080
+max_width = 0.4010
+min_size = 66
+color = "#3CF5DC"
+z = 20
+
+[[text]]
+id = "artist"
+value = "${track.artist}"
+fallback = "Artist"
+font = "rack-black/Doto-Square.ttf"
+align = "center"
+position = [0.26354, 0.35278]
+size = 56
+reference_height = 1080
+max_width = 0.4010
+min_size = 46
+color = "#3CF5DC"
+z = 21
+
+[[text]]
+id = "number"
+value = "${track.number}"
+fallback = "1"
+font = "rack-black/DSEG7Classic-BoldItalic.ttf"
+align = "center"
+position = [0.34635, 0.73333]
+size = 34
+reference_height = 1080
+max_width = 0.0417
+color = "#3CF5DC"
+z = 22
+
+[[text]]
+id = "position"
+value = "${track.position}"
+fallback = "0:00"
+font = "rack-black/DSEG7Classic-BoldItalic.ttf"
+align = "center"
+position = [0.41979, 0.73333]
+size = 34
+reference_height = 1080
+max_width = 0.0781
+color = "#3CF5DC"
+z = 23
+
+# Lights, needles, sliders, the disc and the tapes: small pieces, nothing else is drawn.
+[foreground]
+z = 5
+areas = [[0.0, 0.0, 0.001, 0.001]]
+texture = "rack-black/parts.png"
+sprites = 92
+shader = """
+const SCREEN = vec2f(1920., 1080.);
+const PI = 3.14159265;
+const ATLAS = vec2f(640., 360.);
+fn put(p: vec2f, up: vec2f, wide: f32, a: vec4f, b: vec4f) -> Sprite { return Sprite(p / SCREEN, up / 1080., wide / 1080., a, b); }
+fn none() -> Sprite { return Sprite(vec2f(-9.), vec2f(0., .0001), .0001, vec4f(0.), vec4f(0.)); }
+fn box(p: vec2f, half: vec2f, a: vec4f, b: vec4f) -> Sprite { return put(p, vec2f(0., -half.y), half.x, a, b); }
+fn band(x: f32) -> f32 {
+    let v = clamp(x, 0., 1.) * 15.;
+    let i = min(u32(v), 14u);
+    return mix(state(3u + i), state(4u + i), fract(v));
+}
+fn light(c: vec3f) -> vec3f { return c * (c * (c * .305306 + .682171) + .012523); }
+// Cut out of the picture of parts: its middle and half its size there.
+fn piece(p: vec2f, half: vec2f, from_: vec2f, size: vec2f) -> Sprite { return box(p, half, vec4f(1., 0., 0., 0.), vec4f(from_, size)); }
+// A round part that turns; `flat_` squeezes it when it is seen from the side.
+fn wheel(p: vec2f, half: vec2f, from_: vec2f, size: f32, turn: f32, shine: f32) -> Sprite {
+    return box(p, half, vec4f(2., cos(turn), sin(turn), shine), vec4f(from_, size, half.y));
+}
+// A needle from `near` to `far` from its pin, `a` from straight up.
+fn needle(pin: vec2f, a: f32, near: f32, far: f32, wide: f32, color: f32) -> Sprite {
+    let d = vec2f(sin(a), -cos(a));
+    return put(pin + d * .5 * (near + far), d * .5 * (far - near), wide + 1., vec4f(3., wide, color, 0.), vec4f(0.));
+}
+fn glow(p: vec2f, half: vec2f, color: vec3f) -> Sprite { return box(p, half, vec4f(4., 0., 0., 0.), vec4f(color, 0.)); }
+
+const SLIDERS = array<f32, 10>(1113.5, 1181.5, 1250., 1320., 1391.5, 1462., 1532., 1602., 1671., 1739.);
+// Left and right of the 21 lamps in the peak meter.
+const LAMPS = array<vec2f, 21>(vec2f(1097., 1118.), vec2f(1123., 1145.), vec2f(1151., 1173.), vec2f(1178., 1201.), vec2f(1207., 1231.), vec2f(1237., 1261.), vec2f(1267., 1292.), vec2f(1298., 1324.), vec2f(1329., 1355.), vec2f(1361., 1386.), vec2f(1392., 1417.), vec2f(1423., 1448.), vec2f(1454., 1481.), vec2f(1486., 1513.), vec2f(1518., 1544.), vec2f(1549., 1578.), vec2f(1583., 1611.), vec2f(1617., 1644.), vec2f(1650., 1679.), vec2f(1685., 1712.), vec2f(1718., 1747.));
+fn sprite(i: u32) -> Sprite {
+    let low = state(1u);
+    let turn = state(20u);
+    if (i == 0u) { return wheel(vec2f(371.5, 810.), vec2f(154., 57.5), vec2f(160.), 160., turn * .45, 0.); }
+    if (i < 5u) {
+        let k = i - 1u;
+        var x = array<f32, 4>(207.5, 335., 686., 814.);
+        return wheel(vec2f(x[k], 553.), vec2f(19.), vec2f(358. + 60. * f32(k), 28.), 28., turn * .8, 0.);
+    }
+    if (i < 26u) {
+        let k = f32(i - 5u);
+        return box(vec2f(159.3 + 31.45 * k, 116.), vec2f(11.7, 56.9), vec4f(5., band(k / 20.), 0., 0.), vec4f(0.));
+    }
+    if (i < 68u) {
+        let k = (i - 26u) % 21u;
+        let right = i >= 47u;
+        if (clamp(state(select(24u, 25u, right)), 0., 1.) * 21.5 < f32(k) + .5) { return none(); }
+        var lamps = LAMPS;
+        let x = lamps[k];
+        let color = select(select(vec3f(1., .035, .05), vec3f(1., .62, .02), k < 17u), vec3f(.07, .88, .10), k < 12u);
+        return box(vec2f(.5 * (x.x + x.y), select(74., 148.5, right)), vec2f(.5 * (x.y - x.x) + 7., 14.5), vec4f(6., .5 * (x.y - x.x), 7.5, 0.), vec4f(color, 0.));
+    }
+    if (i < 70u) {
+        let right = i == 69u;
+        let a = mix(-.86, .86, clamp(state(select(24u, 25u, right)), 0., 1.));
+        return needle(vec2f(select(1171., 1506., right), 877.), a, 38., 99. + 20. * a * a, 1.3, 1.);
+    }
+    if (i < 80u) {
+        var sliders = SLIDERS;
+        let k = i - 70u;
+        return piece(vec2f(sliders[k], 622. - 118. * clamp(state(29u + k), 0., 1.)), vec2f(17.5, 12.5), vec2f(597.5, 12.5), vec2f(17.5, 12.5));
+    }
+    if (i < 82u) {
+        // The amplifier's window and the record lamp on every beat.
+        if (i == 80u) { return glow(vec2f(1338., 860.), vec2f(320., 60.), vec3f(1., .40, .08) * (.02 + .16 * low)); }
+        return glow(vec2f(486., 612.), vec2f(26., 20.), vec3f(1., .05, .06) * .8 * state(0u));
+    }
+    if (i < 86u) {
+        let k = f32(i - 82u);
+        if (low * 4.6 < k + .3) { return none(); }
+        return box(vec2f(1302.5 + 23.6 * k, 861.), vec2f(14.5, 12.5), vec4f(6., 7.5, 5.5, 0.), vec4f(1., .035, .05, 0.));
+    }
+    let now = state(28u);
+    let h = u32(now) / 3600u;
+    let m = (u32(now) / 60u) % 60u;
+    if (i < 90u) {
+        let k = i - 86u;
+        var n = array<u32, 4>(h / 10u, h % 10u, m / 10u, m % 10u);
+        let q = n[k];
+        return box(vec2f(250. + 34. * f32(k) + select(0., 12., k > 1u), 998.), vec2f(17.1, 24.), vec4f(7., 0., 0., 0.), vec4f(364. + 60. * f32(q % 5u), 120. + 100. * f32(q / 5u), 30., 42.));
+    }
+    if (i == 90u) {
+        if (fract(now) > .5) { return none(); }
+        return box(vec2f(307., 998.), vec2f(3.5, 13.), vec4f(8., 0., 0., 0.), vec4f(0.));
+    }
+    // Light of the big display on its glass.
+    return box(vec2f(506.5, 339.), vec2f(418., 80.), vec4f(9., .007 + .016 * low, 0., 0.), vec4f(0.));
+}
+fn sprite_light(c: vec2f, uv: vec2f, a: vec4f, b: vec4f) -> vec4f {
+    if (a.x < 1.5) { return vec4f(light(fg_tex((b.xy - c * b.zw) / ATLAS).rgb), 1.); }
+    if (a.x < 2.5) {
+        let r = length(c);
+        let v = clamp((1. - r) * b.w, 0., 1.);
+        let q = -c;
+        let t = light(fg_tex((b.xy + vec2f(q.x * a.y + q.y * a.z, q.y * a.y - q.x * a.z) * b.z * .985) / ATLAS).rgb);
+        // The light on the metal stays where it is.
+        let d = dot(q, vec2f(.42, -.91)) / max(r, .01);
+        return vec4f(t * (1. + a.w * (d * d * d * d * 1.5 - .35)) * v, v);
+    }
+    if (a.x < 3.5) {
+        let v = clamp(a.y - abs(c.x) * (a.y + 1.) + .5, 0., 1.);
+        if (a.z > 1.5) { return vec4f(vec3f(0.), v * .22); }
+        return vec4f(mix(vec3f(.010, .008, .007), vec3f(1., .93, .84), a.z) * v, v);
+    }
+    if (a.x < 4.5) {
+        let d = max(0., 1. - dot(c, c));
+        return vec4f(b.rgb * d * d, 0.);
+    }
+    let blue = vec3f(.045, .91, .72);
+    if (a.x < 5.5) {
+        let y = (c.y * .5 + .5) * 13.;
+        let v = clamp((.40 - abs(fract(y) - .5)) * 8.7, 0., 1.);
+        let on = clamp(a.y * 13. + .4 - floor(y), 0., 1.);
+        return vec4f(blue * mix(.022, .62 + .38 * a.y, on) * v, 0.);
+    }
+    if (a.x < 6.5) {
+        // A lamp with a little light around it.
+        let q = max(abs(c) * (a.yz + 7.) - a.yz, vec2f(0.));
+        let d = max(0., 1. - length(q) / 7.);
+        return vec4f(b.rgb * (step(.93, d) * .8 + d * d * .25), step(.93, d));
+    }
+    if (a.x < 7.5) { return vec4f(blue * fg_tex((b.xy - c * b.zw) / ATLAS).r, 0.); }
+    if (a.x < 8.5) { return vec4f(blue * step(.45, abs(c.y)), 0.); }
+    // The glass: lit evenly, fading only at its edge.
+    let e = c * c * c * c;
+    return vec4f(blue * a.y * (1. - e.x * e.x) * (1. - e.y * .7), 0.);
+}
+fn foreground(uv: vec2f) -> vec4f { return vec4f(0.); }
+"""

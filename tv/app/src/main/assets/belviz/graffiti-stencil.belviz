@@ -1,0 +1,344 @@
+name = "Stencil Wall"
+version = 1
+# The scene is made of pictures that only fit together in this shape.
+aspect = 1.7778
+fragment = "fn visualize(uv: vec2f) -> vec3f { return vec3f(0.); }"
+
+# A painted power line draws the music. Birds sit on it, and on every second beat one flies away.
+# Sixteen parts of the sound, from deep to high; they rise fast and fall slowly.
+# r1, r2 and r3 are the seconds since the last three beats.
+[script]
+init = "pulse = 0; low = 0; high = 0; b0 = 0; b1 = 0; b2 = 0; b3 = 0; b4 = 0; b5 = 0; b6 = 0; b7 = 0; b8 = 0; b9 = 0; b10 = 0; b11 = 0; b12 = 0; b13 = 0; b14 = 0; b15 = 0; t = 0; spin = 0; r1 = 9; r2 = 9; r3 = 9; nod = 0; roll = 0; lamp = 0.5; n = 0; f1 = 0.2; f2 = 0.5; f3 = 0.8; f4 = 2; shot = 0"
+beat = "pulse = 1; r3 = r2; r2 = r1; r1 = 0; n = n + 1; n = n - 8 * int(n / 8); f1 = f1 * min(1, abs(n - 0)); f2 = f2 * min(1, abs(n - 2)); f3 = f3 * min(1, abs(n - 4)); f4 = f4 * min(1, abs(n - 6)); shot = shot + 1; shot = shot - 1000 * floor(shot / 1000)"
+frame = """
+pulse = pulse * pow(0.02, dt)
+low = low + (bass - low) * min(1, dt * 12)
+high = high + (treble - high) * min(1, dt * 9)
+spin = spin + dt * 1.9
+r1 = r1 + dt; r2 = r2 + dt; r3 = r3 + dt
+t = min(1, spectrum(0) * 1.10)
+b0 = max(b0 + (t - b0) * min(1, dt * 4), min(t, b0 + dt * 8))
+t = min(1, spectrum(1) * 1.23)
+b1 = max(b1 + (t - b1) * min(1, dt * 4), min(t, b1 + dt * 8))
+t = min(1, spectrum(2) * 1.36)
+b2 = max(b2 + (t - b2) * min(1, dt * 4), min(t, b2 + dt * 8))
+t = min(1, spectrum(4) * 1.49)
+b3 = max(b3 + (t - b3) * min(1, dt * 4), min(t, b3 + dt * 8))
+t = min(1, spectrum(6) * 1.62)
+b4 = max(b4 + (t - b4) * min(1, dt * 4), min(t, b4 + dt * 8))
+t = min(1, spectrum(8) * 1.75)
+b5 = max(b5 + (t - b5) * min(1, dt * 4), min(t, b5 + dt * 8))
+t = min(1, spectrum(11) * 1.88)
+b6 = max(b6 + (t - b6) * min(1, dt * 4), min(t, b6 + dt * 8))
+t = min(1, spectrum(14) * 2.01)
+b7 = max(b7 + (t - b7) * min(1, dt * 4), min(t, b7 + dt * 8))
+t = min(1, spectrum(18) * 2.14)
+b8 = max(b8 + (t - b8) * min(1, dt * 4), min(t, b8 + dt * 8))
+t = min(1, spectrum(22) * 2.27)
+b9 = max(b9 + (t - b9) * min(1, dt * 4), min(t, b9 + dt * 8))
+t = min(1, spectrum(27) * 2.40)
+b10 = max(b10 + (t - b10) * min(1, dt * 4), min(t, b10 + dt * 8))
+t = min(1, spectrum(32) * 2.53)
+b11 = max(b11 + (t - b11) * min(1, dt * 4), min(t, b11 + dt * 8))
+t = min(1, spectrum(38) * 2.66)
+b12 = max(b12 + (t - b12) * min(1, dt * 4), min(t, b12 + dt * 8))
+t = min(1, spectrum(45) * 2.79)
+b13 = max(b13 + (t - b13) * min(1, dt * 4), min(t, b13 + dt * 8))
+t = min(1, spectrum(52) * 2.92)
+b14 = max(b14 + (t - b14) * min(1, dt * 4), min(t, b14 + dt * 8))
+t = min(1, spectrum(60) * 3.05)
+b15 = max(b15 + (t - b15) * min(1, dt * 4), min(t, b15 + dt * 8))
+nod = (r1 < 0.26) * (n - 2 * int(n / 2) < 0.5)
+roll = 0.07 * sin(time * 0.9) + 0.03 * sin(time * 2.3)
+lamp = lamp + (min(1, 0.30 + 0.75 * low + 0.25 * pulse) - lamp) * min(1, dt * 14)
+f1 = f1 + dt / 3.4
+f2 = f2 + dt / 3.4
+f3 = f3 + dt / 3.4
+f4 = f4 + dt / 3.4
+"""
+
+# --- The wall ---
+[[image]]
+id = "back"
+source = "graffiti-stencil/back.jpg"
+position = [0.5, 0.5]
+size = 1.0
+max_width = 2
+z = 1
+
+# --- The girl nods on the beat ---
+[[image]]
+id = "nod"
+source = "graffiti-stencil/nod.png"
+position = [0.2214, 0.5856]
+size = 0.6991
+opacity = "nod"
+z = 2
+
+# --- Her balloon beats with the bass ---
+[[image]]
+id = "heart"
+source = "graffiti-stencil/heart.png"
+position = ["0.3240+0.05*roll", "0.1898+0.010*sin(time*1.3)"]
+size = "0.2778*(1+0.05*low+0.14*pulse)"
+rotation = "roll"
+z = 3
+
+# --- The title through a stencil ---
+[[text]]
+id = "title-spray-1"
+value = "${track.title}"
+fallback = "Song title"
+font = "graffiti-stencil/SairaStencilOne-Regular.ttf"
+align = "center"
+position = [0.6474, 0.5352]
+size = 132
+reference_height = 1080
+color = "#0C0A0A"
+opacity = 0.24
+max_width = 0.565
+lines = 2
+line_height = 0.62
+z = 5
+
+[[text]]
+id = "title-spray-2"
+value = "${track.title}"
+fallback = "Song title"
+font = "graffiti-stencil/SairaStencilOne-Regular.ttf"
+align = "center"
+position = [0.6443, 0.5343]
+size = 132
+reference_height = 1080
+color = "#0C0A0A"
+opacity = 0.24
+max_width = 0.565
+lines = 2
+line_height = 0.62
+z = 6
+
+[[text]]
+id = "title"
+value = "${track.title}"
+fallback = "Song title"
+font = "graffiti-stencil/SairaStencilOne-Regular.ttf"
+align = "center"
+position = [0.6458, 0.5324]
+size = 132
+reference_height = 1080
+color = "#0E0C0C"
+opacity = 0.93
+max_width = 0.565
+lines = 2
+line_height = 0.62
+z = 9
+
+[[text]]
+id = "artist-spray-1"
+value = "${track.artist}"
+fallback = "Artist"
+font = "graffiti-stencil/SairaStencilOne-Regular.ttf"
+align = "center"
+position = [0.6469, 0.6981]
+size = 80
+reference_height = 1080
+color = "#A80F0F"
+opacity = 0.2
+max_width = 0.3
+z = 10
+
+[[text]]
+id = "artist"
+value = "${track.artist}"
+fallback = "Artist"
+font = "graffiti-stencil/SairaStencilOne-Regular.ttf"
+align = "center"
+position = [0.6458, 0.6963]
+size = 80
+reference_height = 1080
+color = "#C01414"
+opacity = 0.95
+max_width = 0.3
+z = 12
+
+# --- Birds on the line, each on its own part of the sound ---
+[[image]]
+id = "bird-1"
+source = "graffiti-stencil/bird1.png"
+position = [0.375, "0.3280-0.1250*b0"]
+size = 0.0759
+rotation = "0.05*sin(time*1.5+0)-0.10*pulse*1"
+z = 13
+
+[[image]]
+id = "bird-2"
+source = "graffiti-stencil/bird2.png"
+position = [0.4714, "0.3280-0.1250*b2"]
+size = 0.0759
+rotation = "0.05*sin(time*1.7+1)-0.10*pulse*-1"
+z = 14
+
+[[image]]
+id = "bird-3"
+source = "graffiti-stencil/bird3.png"
+position = [0.5651, "0.3280-0.1250*b4"]
+size = 0.0759
+rotation = "0.05*sin(time*1.9+2)-0.10*pulse*1"
+z = 15
+
+[[image]]
+id = "bird-4"
+source = "graffiti-stencil/bird1.png"
+position = [0.6719, "0.3280-0.1250*b6"]
+size = 0.0759
+rotation = "0.05*sin(time*2.1+3)-0.10*pulse*1"
+z = 16
+
+[[image]]
+id = "bird-5"
+source = "graffiti-stencil/bird2.png"
+position = [0.7708, "0.3280-0.1250*b9"]
+size = 0.0759
+rotation = "0.05*sin(time*2.3+4)-0.10*pulse*-1"
+z = 17
+
+[[image]]
+id = "bird-6"
+source = "graffiti-stencil/bird3.png"
+position = [0.8646, "0.3280-0.1250*b12"]
+size = 0.0759
+rotation = "0.05*sin(time*2.5+5)-0.10*pulse*1"
+z = 18
+
+# --- The lamp follows the music; without it the wall is blue and dark ---
+[[image]]
+id = "dark"
+source = "graffiti-stencil/dark.png"
+position = [0.5, 0.5]
+size = 1.0
+max_width = 2
+opacity = "1-lamp*(1-0.35*(1-low)*(sin(time*17)*sin(time*11.3)>0.9))"
+z = 19
+
+# --- Rain, and drops on the ground ---
+[[effect]]
+type = "rain"
+drops = 0.8
+splash = 0
+fog = 0
+lights = 0
+opacity = 0.55
+color = "#FFE2B8"
+
+[foreground]
+# The line with the birds, the string, birds that fly away, rings from the rain.
+areas = [[0.0, 0.0, 0.001, 0.001]]
+sprites = 271
+texture = "graffiti-stencil/flight.png"
+shader = """
+const SCREEN = vec2f(1920., 1080.);
+// `up` and `wide` are half the height and half the width, in pixels of 1920x1080.
+fn put(p: vec2f, up: vec2f, wide: f32, a: vec4f, b: vec4f) -> Sprite { return Sprite(p / SCREEN, up / 1080., wide / 1080., a, b); }
+fn none() -> Sprite { return Sprite(vec2f(-9.), vec2f(0., .0001), .0001, vec4f(0.), vec4f(0.)); }
+fn hash(n: u32) -> f32 {
+    var h = n * 747796405u + 2891336453u;
+    h = ((h >> ((h >> 28u) + 4u)) ^ h) * 277803737u;
+    return f32((h >> 22u) ^ h) / 4294967296.;
+}
+fn drops(k: u32, at: vec2f, out: f32, fast: f32, each: u32, life_at: f32, size: f32) -> Sprite {
+    // Thrown up on a beat, `each` of them for one of the last three.
+    let burst = (k / each) % 3u;
+    let seed = (u32(state(32u)) + 1000u - burst) * 97u + k * 7u;
+    let life = life_at * (.65 + .35 * hash(seed + 7000u));
+    let age = state(21u + burst);
+    if (age >= life) { return none(); }
+    let a = out * (hash(seed + 14000u) - .5);
+    let v = vec2f(sin(a), -cos(a)) * fast * (.35 + .65 * hash(seed + 21000u));
+    let now = v + vec2f(0., 1000. * age);
+    let r = size * (.6 + .6 * hash(seed + 28000u)) * min(1., (life - age) * 6.);
+    return put(at + v * age + vec2f(0., 500. * age * age), normalize(now) * r * 1.5, r, vec4f(9., 0., 0., 0.), vec4f(0.));
+}
+
+const LINE: f32 = 392.;
+const HEART = vec2f(622., 205.);
+const KNOT = vec2f(-5.8, 92.1);
+const FIST = vec2f(556., 548.);
+const BIRDS = array<vec2f, 6>(vec2f(720., 0.), vec2f(905., 2.), vec2f(1085., 4.), vec2f(1290., 6.), vec2f(1480., 9.), vec2f(1660., 12.));
+// How far the line swings at x: widest under the birds.
+fn swing(x: f32) -> f32 {
+    var birds = BIRDS;
+    let near = clamp((x - 720.) / 188., 0., 4.99);
+    let a = birds[i32(near)];
+    let b = birds[i32(near) + 1];
+    let d = (x - vec2f(a.x, b.x)) / 62.;
+    let s = vec2f(state(3u + u32(a.y)), state(3u + u32(b.y))) * exp(-d * d);
+    return max(s.x, s.y);
+}
+// The line goes up and down between these points.
+fn peak(n: u32) -> vec2f {
+    let x = 505. + 7. * f32(n);
+    let tall = (2. + 138. * swing(x) * (.62 + .38 * hash(n + 211u * (u32(frame.time * 14.) % 512u)))) * smoothstep(505., 640., x);
+    return vec2f(x, LINE + select(-tall, tall * .42, n % 2u == 0u));
+}
+fn string(k: f32) -> vec2f {
+    let t = frame.time;
+    let roll = state(25u);
+    let r = KNOT * (1. + .05 * state(1u) + .14 * state(0u));
+    let knot = HEART + vec2f(96. * roll, 10.8 * sin(t * 1.3)) + vec2f(r.x * cos(roll) - r.y * sin(roll), r.x * sin(roll) + r.y * cos(roll));
+    return mix(knot, FIST, k) + vec2f(sin(k * 3.14159) * (10. * sin(t * .9 + 1.) + 3. * sin(t * 9. + k * 9.) * state(0u)), 0.);
+}
+fn stroke(a: vec2f, b: vec2f, wide: f32, strong: f32) -> Sprite {
+    let half = .5 * (b - a);
+    let long = max(length(half), .01);
+    return put(.5 * (a + b), half / long * (long + .6), wide, vec4f(1., wide, strong, 0.), vec4f(0.));
+}
+fn sprite(i: u32) -> Sprite {
+    let t = frame.time;
+    if (i < 203u) { return stroke(peak(i), peak(i + 1u), 2.8, .9 * smoothstep(505., 640., 505. + 7. * f32(i))); }
+    if (i < 215u) { let k = f32(i - 203u); return stroke(string(k / 12.), string((k + 1.) / 12.), 2.4, .85); }
+    if (i < 219u) {
+        // Birds that fly away to the upper right.
+        let k = i - 215u;
+        let f = state(28u + k);
+        if (f > 1.) { return none(); }
+        var starts = array<f32, 4>(1180., 1390., 1570., 1000.);
+        let x0 = starts[k];
+        let at = vec2f(x0 + (2010. - x0) * f, LINE - 60. - (330. + 30. * f32(k)) * pow(f, 1.25) + 14. * sin(f * 19. + f32(k)));
+        let size = 75. - 22.5 * f;
+        // Painted frame by frame: up, level, down, level.
+        let n = i32(floor(t * 13. + f32(k) * 1.7)) % 4;
+        return put(at, vec2f(.2182, .9759) * size, size, vec4f(2., f32(select(n, 1, n == 3)), smoothstep(0., .05, f), 0.), vec4f(0.));
+    }
+    if (i < 229u) {
+        let k = i - 219u;
+        let life = t * (.9 + .05 * f32(k)) + f32(k) * .37;
+        let n = (u32(life) % 4096u) * 16u + k;
+        let way = fract(life);
+        let r = 8. + 58. * way;
+        return put(vec2f(hash(n) * 1920., 1002. + hash(n + 70000u) * 66.), vec2f(0., r * .277), r, vec4f(3., (1. - way) * .5 * (.10 + .30 * state(26u)), 3.5 / r, 0.), vec4f(0.));
+    }
+    if (i < 270u) { return drops(i - 229u, vec2f(622., 205.), 4.5, 330. * (.5 + .5 * state(1u)), 14u, .8, 4.); }
+    // The bulb.
+    return put(vec2f(1358., 108.), vec2f(0., 170.), 170., vec4f(4., max(state(26u) - .45, 0.), 0., 0.), vec4f(0.));
+}
+fn sprite_light(c: vec2f, uv: vec2f, a: vec4f, b: vec4f) -> vec4f {
+    let ink = vec3f(.006, .005, .005);
+    if (a.x < 1.5) {
+        let v = smoothstep(a.y, a.y - 1.5, abs(c.x) * a.y) * a.z;
+        return vec4f(ink * v, v);
+    }
+    if (a.x < 2.5) {
+        let r = clamp(c * .5 + .5, vec2f(.01), vec2f(.99));
+        let v = fg_tex(vec2f((a.y + r.x) / 3., r.y)).a * .88 * a.z;
+        return vec4f(ink * v, v);
+    }
+    if (a.x < 3.5) { return vec4f(vec3f(1., .60, .26) * max(0., 1. - abs(length(c) - 1. + a.z) / a.z) * a.y, 0.); }
+    if (a.x < 4.5) {
+        let d = max(0., 1. - dot(c, c));
+        return vec4f(vec3f(1., .52, .16) * d * d * d * d * a.y, 0.);
+    }
+    let v = smoothstep(1., .7, length(c)) * .9;
+    return vec4f(vec3f(.52, .008, .008) * v, v);
+}
+fn foreground(uv: vec2f) -> vec4f { return vec4f(0.); }
+"""

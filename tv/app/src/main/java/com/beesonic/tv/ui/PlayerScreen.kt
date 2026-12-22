@@ -92,95 +92,17 @@ import com.beesonic.tv.playback.Player
 import com.beesonic.tv.playback.Queue
 import com.beesonic.tv.playback.Video
 import com.beesonic.tv.playback.VideoSurface
+import com.beesonic.tv.viz.Belviz
+import com.beesonic.tv.viz.BelvizView
 import com.beesonic.tv.viz.Milkdrop
 import com.beesonic.tv.viz.MilkdropView
-import com.beesonic.tv.viz.songPresetNames
-import com.beesonic.tv.viz.timesImage
-import com.beesonic.tv.viz.infoImage
-import com.beesonic.tv.viz.plaqueImage
-import com.beesonic.tv.viz.signImage
-import com.beesonic.tv.viz.TIMES_W
-import com.beesonic.tv.viz.TIMES_H
-import com.beesonic.tv.viz.TIMES
-import com.beesonic.tv.viz.SOUND_W
-import com.beesonic.tv.viz.SOUND_H
-import com.beesonic.tv.viz.SOUND
-import com.beesonic.tv.viz.INFO_W
-import com.beesonic.tv.viz.INFO_H
-import com.beesonic.tv.viz.INFO
-import com.beesonic.tv.viz.VizQuality
-import com.beesonic.tv.viz.PresetPack
-import com.beesonic.tv.viz.COVER_SIZE
-import com.beesonic.tv.viz.SongClock
-import com.beesonic.tv.viz.coverImage
-import com.beesonic.tv.viz.blurImage
-import com.beesonic.tv.viz.coverLight
-import com.beesonic.tv.viz.softImage
-import com.beesonic.tv.viz.loadLettering
-import com.beesonic.tv.viz.letteringFor
-import com.beesonic.tv.viz.Lettering
-import com.beesonic.tv.viz.Align
-import com.beesonic.tv.viz.StoryBook
-import com.beesonic.tv.viz.StoryPlan
-import com.beesonic.tv.viz.STORY_A
-import com.beesonic.tv.viz.STORY_B
-import com.beesonic.tv.viz.STORY_ACTORS
-import com.beesonic.tv.viz.STORY_LINES
-import com.beesonic.tv.viz.LYRIC_W
-import com.beesonic.tv.viz.LYRIC_H
-import com.beesonic.tv.viz.blankImage
-import com.beesonic.tv.viz.sceneImage
-import com.beesonic.tv.viz.actorsImage
-import com.beesonic.tv.viz.storyTones
-import com.beesonic.tv.viz.paletteImage
-import com.beesonic.tv.viz.MOVER_SIZE
-import com.beesonic.tv.viz.LiquidPlan
-import com.beesonic.tv.viz.chorusStarts
-import com.beesonic.tv.viz.phrases
-import com.beesonic.tv.viz.GARDEN_H
-import com.beesonic.tv.viz.GARDEN_W
-import com.beesonic.tv.viz.POOL_GARDEN
-import com.beesonic.tv.viz.gardenImage
-import com.beesonic.tv.viz.poolItems
+import com.beesonic.tv.viz.VizView
 import com.beesonic.tv.viz.CYCLE_AUTO
-import com.beesonic.tv.viz.presetNames
-import com.beesonic.tv.viz.VizPlan
 import com.beesonic.tv.viz.PresetOrder
-import com.beesonic.tv.viz.tileArt
-import com.beesonic.tv.viz.tileImage
-import com.beesonic.tv.viz.TilePlan
-import com.beesonic.tv.viz.TilePalette
-import com.beesonic.tv.viz.TILE_MAP_NAME
-import com.beesonic.tv.viz.TILE_MAP
-import com.beesonic.tv.viz.TILE_LINES
-import com.beesonic.tv.viz.TILE_ITEMS_NAME
-import com.beesonic.tv.viz.TILE_ART_SIZE
-import com.beesonic.tv.viz.TILE_ART
-import com.beesonic.tv.viz.KINETIC_WORDS
-import com.beesonic.tv.viz.KINETIC_CHUNKS
-import com.beesonic.tv.viz.STRIP_W
-import com.beesonic.tv.viz.STRIP_H
-import com.beesonic.tv.viz.KineticLine
-import com.beesonic.tv.viz.KineticPlan
-import com.beesonic.tv.viz.kineticImage
-import com.beesonic.tv.viz.kineticTones
-import com.beesonic.tv.viz.PAINT_CARDS
-import com.beesonic.tv.viz.PAINT_H
-import com.beesonic.tv.viz.PAINT_LINES
-import com.beesonic.tv.viz.PAINT_MOVERS
-import com.beesonic.tv.viz.PAINT_W
-import com.beesonic.tv.viz.PREPARE_MS
-import com.beesonic.tv.viz.PaintArt
-import com.beesonic.tv.viz.PaintBook
-import com.beesonic.tv.viz.PaintPlan
-import com.beesonic.tv.viz.paintTones
-import com.beesonic.tv.viz.lyricImage
-import com.beesonic.tv.viz.lyricIndex
-import com.beesonic.tv.viz.songSeed
-import com.beesonic.tv.viz.titleImage
-import com.beesonic.tv.viz.words
-import android.os.SystemClock
-import androidx.compose.ui.graphics.toArgb
+import com.beesonic.tv.viz.VizPlan
+import com.beesonic.tv.viz.VizPack
+import com.beesonic.tv.viz.VizQuality
+import com.beesonic.tv.viz.VizSong
 import coil.imageLoader
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -203,16 +125,17 @@ fun PlayerScreen(
     player: Player, connect: Connect, videoOn: Boolean, onVideoOn: (Boolean) -> Unit,
     /** The picture over the whole screen is wanted; it shows once there is a video to show it. */
     full: Boolean, onFull: (Boolean) -> Unit,
-    /** The MilkDrop visualizer is on: in audio mode it takes the cover's place while this TV plays. */
+    /** The visualizer is on: in audio mode it takes the cover's place while this TV plays. */
     viz: Boolean = false,
-    vizPack: PresetPack = PresetPack.CLASSIC,
     /** The visualizer's frame rate in a corner, to see how the TV copes. */
     vizFps: Boolean = false,
+    vizLimit: Boolean = false,
     vizQuality: VizQuality = VizQuality.NORMAL,
     vizPreset: String = "",
-    vizOrder: PresetOrder = PresetOrder.PACK,
+    vizOrder: PresetOrder = PresetOrder.RANDOM,
     vizFavorites: Set<String> = emptySet(),
     vizCycle: Int = CYCLE_AUTO,
+    vizPack: VizPack = VizPack.THEMES,
     /** A preset asked for from the settings page, and word of which one is showing. */
     vizAsked: String? = null,
     onVizShown: (String) -> Unit = {},
@@ -258,21 +181,19 @@ fun PlayerScreen(
     val coverAlpha by animateFloatAsState(if (video?.moving == true) 0f else 1f, tween(Video.COVER_FADE_MS), label = "cover over video")
 
     // The visualizer hears only this TV's own sound.
-    val withViz = viz && !videoOn && queue.here && visible && Milkdrop.available
+    val withViz = viz && !videoOn && queue.here && visible && (if (vizPack.milk) Milkdrop.available else Belviz.available)
     val plan = VizPlan(
-        vizPack, vizOrder, if (vizOrder == PresetOrder.ONE) vizPreset else "",
+        vizOrder, if (vizOrder == PresetOrder.ONE) vizPreset else "",
         if (vizOrder == PresetOrder.FAVORITES) vizFavorites else emptySet(),
+        vizPack,
     )
-    val vizContext = LocalContext.current
-    val vizControl = remember(plan, vizFps) {
-        val songPresets = songPresetNames(vizContext)
-        VizControl(plan, vizFps, usesSong = plan.usesSong(songPresets), songPresets = songPresets, ownScreen = presetNames(vizContext, PresetPack.NOW).toSet())
-    }
+    val vizControl = remember(plan, vizFps) { VizControl(plan, vizFps) }
     vizControl.asked = vizAsked
     vizControl.cycle = vizCycle
     vizControl.quality = vizQuality
+    vizControl.limited = vizLimit
     vizControl.onShown = onVizShown
-    LaunchedEffect(vizAsked) { vizAsked?.let { vizControl.view?.run { if (it != shown) play(it) } } }
+    LaunchedEffect(vizAsked) { vizAsked?.let { vizControl.view?.run { if (it != shown) play(it) else onVizShown(it) } } }
     val fullShown = full && ((video != null && !song.radio) || withViz)
     BackHandler(enabled = fullShown) { onFull(false) }
     val playFocus = remember { FocusRequester() }
@@ -310,7 +231,7 @@ fun PlayerScreen(
                 Box(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(Color.White.copy(alpha = 0.08f))) {
                     StillCover(song.cover, Modifier.fillMaxSize())
                     video?.let { VideoSurface(it, Modifier.fillMaxSize()) }
-                    if (withViz) MilkdropVisualizer(player, queue, vizControl, Modifier.fillMaxSize())
+                    if (withViz) Visualizer(player, queue, vizControl, Modifier.fillMaxSize())
                     // The picture's surface is not drawn by this window, so the cover that fades away over it is in a window of
                     // its own. It is there, with its image loaded, before the surface appears: made at that moment it
                     // would still be empty, and the picture would cut in instead of fading.
@@ -489,9 +410,8 @@ private fun FullVisualizer(player: Player, queue: Queue, position: Long, duratio
     }
     FullScreen(
         player, queue, position, duration, focus, coverAlpha = 0f, note = control.preset.takeIf { named },
-        // Lyric videos have the song on screen already.
-        quiet = control.preset in control.songPresets,
-        bare = control.preset in control.ownScreen,
+        // The presets show the song themselves.
+        bare = !named,
         keys = { key ->
             when (key) {
                 Key.DirectionUp -> { control.next(); asked = System.currentTimeMillis(); true }
@@ -500,7 +420,7 @@ private fun FullVisualizer(player: Player, queue: Queue, position: Long, duratio
             }
         },
     ) {
-        MilkdropVisualizer(player, queue, control, Modifier.fillMaxSize())
+        Visualizer(player, queue, control, Modifier.fillMaxSize())
     }
 }
 
@@ -580,19 +500,13 @@ private fun FullScreen(
 }
 
 /** What the screen asks of the visualizer: other presets. The preset showing is [preset]. */
-class VizControl(
-    val plan: VizPlan, val showFps: Boolean, val lyrics: Boolean = true,
-    /** The song's images have to be made for it. */
-    val usesSong: Boolean = false,
-    val songPresets: Set<String> = emptySet(),
-    /** Presets that show the title and progress themselves: nothing of the app's goes over them in full screen. */
-    val ownScreen: Set<String> = emptySet(),
-) {
+class VizControl(val plan: VizPlan, val showFps: Boolean) {
     internal var asked: String? = null
     internal var cycle = CYCLE_AUTO
     internal var quality = VizQuality.NORMAL
+    internal var limited = false
     internal var onShown: (String) -> Unit = {}
-    internal var view: MilkdropView? = null
+    internal var view: VizView? = null
     var preset by mutableStateOf("")
         internal set
     /** Frames in the last second and milliseconds of work for each; shown when [showFps]. */
@@ -621,270 +535,63 @@ private fun FpsBadge(fps: Float, ms: Float) {
     }
 }
 
-/** Blank images of the sizes lyric videos read, and those of theirs that never change. */
-private fun prepareSongImages(context: android.content.Context, view: MilkdropView) {
-    loadLettering(context)
-    view.setImage(coverImage(null, android.graphics.Color.DKGRAY, android.graphics.Color.BLACK))
-    view.setImage(blurImage(null, android.graphics.Color.DKGRAY, android.graphics.Color.BLACK))
-    view.setImage(softImage(null, android.graphics.Color.DKGRAY, android.graphics.Color.BLACK))
-    view.setImage(paletteImage(emptyList()))
-    view.setImage(titleImage("", ""))
-    view.setImage(lyricImage(""))
-    // The "Now playing" presets' words and sound.
-    view.setImage(blankImage(INFO, INFO_W, INFO_H))
-    view.setImage(blankImage(TIMES, TIMES_W, TIMES_H))
-    view.setImage(blankImage(SOUND, SOUND_W, SOUND_H))
-    // The story's scenes and actors are large: blank ones of their size, filled when the story shows.
-    StoryBook.of(context)?.let { book ->
-        view.setImage(blankImage(STORY_A, book.sceneWidth, book.sceneHeight))
-        view.setImage(blankImage(STORY_B, book.sceneWidth, book.sceneHeight))
-        view.setImage(blankImage(STORY_ACTORS, book.atlas, book.atlas))
-        STORY_LINES.forEach { view.setImage(blankImage(it, LYRIC_W, LYRIC_H)) }
-    }
-    // The painted preset's cards, and its paper, which never changes.
-    PaintBook.of(context)?.let {
-        view.setImage(PaintArt(context).paper())
-        (PAINT_CARDS + PAINT_LINES).forEach { view.setImage(blankImage(it, PAINT_W, PAINT_H)) }
-        PAINT_MOVERS.forEach { view.setImage(blankImage(it, MOVER_SIZE, MOVER_SIZE)) }
-    }
-    view.setImage(blankImage(KINETIC_WORDS, STRIP_W, STRIP_H * KINETIC_CHUNKS))
-    // The tiled floor: its things never change; the floor round the camera and the words do.
-    view.setImage(tileArt(context))
-    view.setImage(blankImage(TILE_MAP_NAME, TILE_MAP, TILE_MAP))
-    view.setImage(blankImage(TILE_ITEMS_NAME, TILE_MAP, TILE_MAP))
-    TILE_LINES.forEach { view.setImage(blankImage(it, LYRIC_W, LYRIC_H)) }
-    // The pool: its floats never change; the garden round it is arranged for each song.
-    view.setImage(poolItems(context))
-    view.setImage(blankImage(POOL_GARDEN, GARDEN_W, GARDEN_H))
-}
-
-/** The MilkDrop visualizer on the sound this TV makes; a new preset with each new song. */
+/** The visualizer on the sound this TV makes; a new preset with each new song. */
 @Composable
-private fun MilkdropVisualizer(player: Player, queue: Queue, control: VizControl, modifier: Modifier) {
-    val context = LocalContext.current
-    // One view whatever is played: a second surface in the same place is never made, so it is told what changes.
-    val prepared = remember { booleanArrayOf(false) }
-    AndroidView(
-        factory = { context -> MilkdropView(context, { player.tap }, control.plan, {}, start = control.asked).also { it.start() } },
-        update = { view ->
+private fun Visualizer(player: Player, queue: Queue, control: VizControl, modifier: Modifier) {
+    // One view for each engine, whatever it plays: it is told what changes.
+    val milk = control.plan.pack.milk
+    key(milk) { AndroidView(
+        factory = { context ->
+            if (milk) MilkdropView(context, { player.tap }, control.plan, control.asked).also { it.start() }
+            else BelvizView(context, { player.tap }, control.plan, control.asked)
+        },
+        update = { shownView ->
+            val view = shownView as VizView
             control.view = view
             view.onPreset = { control.preset = it; control.onShown(it) }
             view.onStats = { fps, ms -> if (control.showFps) control.stats = fps to ms }
             view.playing = queue.playing
-            // Before any lyric video loads: it finds its images then, so blank ones until the song's are made.
-            if (control.usesSong && !prepared[0]) {
-                prepared[0] = true
-                prepareSongImages(context, view)
-            }
             view.cycle = control.cycle
             view.quality = control.quality
+            view.limited = control.limited
             if (view.plan != control.plan) view.change(control.plan, control.asked)
             // A new control for what is already playing: nothing will say which preset that is.
             else if (control.preset.isEmpty()) control.preset = view.shown
         },
         onRelease = { view ->
-            view.release()
+            (view as? MilkdropView)?.release()
             if (control.view === view) control.view = null
         },
         modifier = modifier,
-    )
+    ) }
     if (control.showFps) control.stats?.let { (fps, ms) -> FpsBadge(fps, ms) }
     var seen by remember { mutableStateOf(queue.index) }
     LaunchedEffect(queue.index) { if (queue.index != seen) { seen = queue.index; control.songChanged() } }
-    if (control.usesSong) SongFeed(context, player, queue, control)
-}
-
-/**
- * What lyric videos show of the song playing: its cover, title and colours when it starts, then the line being sung,
- * and ten times a second where the song is, which the visualizer moves on by itself between two of them.
- */
-@Composable
-private fun SongFeed(context: android.content.Context, player: Player, queue: Queue, control: VizControl) {
     val song = queue.current ?: return
-    val playing by rememberUpdatedState(queue.playing)
-    // A "Now playing" preset shows no lyrics: nothing of them is made for it. Keyed on, so that a lyric video coming
-    // up gets them.
-    val card = letteringFor(control.preset).nowPlaying
-    LaunchedEffect(control, queue.index, song.songId, song.videoId, song.title, card) {
-        val view = control.view ?: return@LaunchedEffect
-        val cover = if (song.cover.isBlank()) null else runCatching {
-            val request = coil.request.ImageRequest.Builder(context).data(largeCover(song.cover)).size(COVER_SIZE).allowHardware(false).build()
+    val context = LocalContext.current
+    LaunchedEffect(control, song.songId, song.videoId, song.title, song.artist) {
+        fun tell(cover: ByteArray?) = control.view?.setSong(VizSong(song.title, song.artist, song.album, song.durationSec, cover))
+        // The words at once; the cover when it is here.
+        tell(null)
+        if (song.cover.isBlank()) return@LaunchedEffect
+        val cover = runCatching {
+            val request = coil.request.ImageRequest.Builder(context).data(largeCover(song.cover)).size(VIZ_COVER).allowHardware(false).build()
             (context.imageLoader.execute(request).drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap
-        }.getOrNull()
-        val (accent, deep) = withContext(Dispatchers.Default) { cover?.let(::coverColors) } ?: (DefaultAccent.toArgb() to 0xFF1B2A3A.toInt())
-        val seed = songSeed(song.title, song.artist)
-        val swatches = withContext(Dispatchers.Default) { cover?.let(::coverSwatches).orEmpty() }
-        val palette = coverPalette(swatches)
-        withContext(Dispatchers.Default) {
-            view.setImage(coverImage(cover, accent, deep))
-            view.setImage(blurImage(cover, accent, deep))
-            view.setImage(softImage(cover, accent, deep))
-            view.setImage(paletteImage(palette, coverLight(cover)))
-            if (!card) {
-                view.setImage(lyricImage(""))
-                view.setImage(gardenImage(context, seed))
-            }
-        }
-        val lines = if (control.lyrics && !card) player.lyrics(song) else emptyList()
-        val book = if (card) null else StoryBook.of(context)
-        val plan = book?.let { StoryPlan(it, seed, lines, player.duration()) }
-        // The scene each of storya and storyb holds, by its index in the book.
-        val held = intArrayOf(-1, -1)
-        // The story paints in the cover's main and second colour; it gets them where the others get accent and deep.
-        val tones = storyTones(palette)
-        // The line each of the story's line textures holds; for the painted preset, the card in each of its two slots.
-        val ring = IntArray(STORY_LINES.size) { -1 }
-        val art = PaintArt(context)
-        val paintPlan = if (card) null else PaintBook.of(context)?.let { PaintPlan(it, seed, lines, player.duration(), song.title, song.artist) }
-        val paint = paintTones(swatches.map { it.rgb })
-        val posters = kineticTones(palette)
-        val kineticPlan = KineticPlan(lines, seed)
-        var words: KineticLine? = null
-        val liquidPlan = LiquidPlan(chorusStarts(lines))
-        // The liquid preset shows long lines a phrase at a time.
-        val phrased = phrases(lines)
-        // The tiled floor, laid out for this song, and the stop the camera's floor pictures were made round.
-        // The player is read here, on the main thread; only the laying out goes off it.
-        val length = player.duration()
-        val tilePlan = if (card) null else withContext(Dispatchers.Default) {
-            TilePlan(TilePalette.from(swatches.map { it.rgb }, seed), seed, phrased, length, song.title, song.artist)
-        }
-        var floorAt = -1
-        var second = -1L
-        var lettering: Lettering? = null
-        var shown = -2
+        }.getOrNull() ?: return@LaunchedEffect
+        tell(withContext(Dispatchers.Default) {
+            java.io.ByteArrayOutputStream().also { cover.compress(android.graphics.Bitmap.CompressFormat.JPEG, 92, it) }.toByteArray()
+        })
+    }
+    LaunchedEffect(control) {
         while (true) {
-            val position = player.position()
-            // The preset says how its words are written; it changes a moment after the song does.
-            val now = letteringFor(control.preset)
-            val floorPlan = if (now == Lettering.TILE) tilePlan else null
-            val sheet = if (now == Lettering.LIQUID || floorPlan != null) phrased else lines
-            val found = lyricIndex(sheet, position)
-            // The last line goes after a while, as the song's own end would take it.
-            val index = if (found == sheet.lastIndex && found >= 0 && position > sheet[found].startMs + LAST_LINE_MS) sheet.size else found
-            val line = sheet.getOrNull(index)?.takeIf { it.text.isNotBlank() }
-            val story = if (now == Lettering.STORY) plan else null
-            val painted = if (now == Lettering.PAINT) paintPlan else null
-            if (now != lettering) {
-                lettering = now
-                shown = -2
-                ring.fill(-1)
-                words = null
-                floorAt = -1
-                second = -1
-                view.setImage(withContext(Dispatchers.Default) { titleImage(song.title, song.artist, now) })
-                if (now.nowPlaying) view.setImage(withContext(Dispatchers.Default) {
-                    // The Christmas room has the song on its plaque, the planted tank under its cover.
-                    when (now) {
-                        Lettering.XMAS -> plaqueImage(context, song.title, song.artist)
-                        Lettering.PLANTED -> signImage(song.title, song.artist)
-                        else -> infoImage(song.title, song.artist, now)
-                    }
-                })
-            }
-            if (now.timed && position / 1000 != second) {
-                second = position / 1000
-                val total = player.duration()
-                view.setImage(withContext(Dispatchers.Default) { timesImage(position, total, song.radio, now) })
-            }
-            if (index != shown) {
-                shown = index
-                if (!now.nowPlaying && story == null && painted == null && now != Lettering.KINETIC && floorPlan == null) view.setImage(withContext(Dispatchers.Default) { lyricImage(line?.text.orEmpty(), now) })
-            }
-            fun clock() = SongClock(
-                position, SystemClock.elapsedRealtime(), player.duration(), playing,
-                lineStartMs = line?.startMs ?: -1,
-                lineEndMs = if (line == null) -1 else sheet.getOrNull(index + 1)?.startMs ?: (line.startMs + LAST_LINE_MS),
-                words = line?.let { words(it.text).size } ?: 0,
-                accent = when { story != null -> tones[0]; painted != null -> paint[0]; now == Lettering.KINETIC -> posters[0]; else -> accent },
-                deep = when { story != null -> tones[1]; painted != null -> paint[1]; now == Lettering.KINETIC -> posters[1]; else -> deep },
-                seed = seed,
-                ring = ring.copyOf(),
-                story = story,
-                painted = painted,
-                kinetic = if (now == Lettering.KINETIC) kineticPlan else null,
-                kineticLine = words,
-                liquid = if (now == Lettering.LIQUID) liquidPlan else null,
-                tiles = floorPlan,
-            )
-            if (story != null && book != null) {
-                // Each line in its own texture, kept while it may still be on the screen.
-                val slot = if (line != null) story.slotOf(index) else -1
-                if (slot >= 0 && ring[slot] != index) {
-                    val image = withContext(Dispatchers.Default) { lyricImage(line!!.text, now, story.align(index), STORY_LINES[slot]) }
-                    // The line that was in this texture goes first: else for a moment the new words show in its place.
-                    ring[slot] = -1
-                    view.clock = clock()
-                    view.setImage(image)
-                    ring[slot] = index
-                }
-                if (!view.hasImage(STORY_ACTORS)) view.setImage(withContext(Dispatchers.Default) { actorsImage(context, book) })
-                val wanted = story.slots(position)
-                for (slot in 0..1) {
-                    val scene = wanted[slot]
-                    if (scene >= 0 && scene != held[slot]) {
-                        held[slot] = scene
-                        view.setImage(withContext(Dispatchers.Default) { sceneImage(context, book, scene, if (slot == 0) STORY_A else STORY_B) })
-                    }
-                }
-            }
-            if (now == Lettering.KINETIC) {
-                val on = kineticPlan.lineAt(position)
-                if (on >= 0 && ring[0] != on) {
-                    val (image, halves) = withContext(Dispatchers.Default) { kineticImage(lines[on].text) }
-                    // The words before go first: else for a moment the new ones show in their places.
-                    ring[0] = -1
-                    view.clock = clock()
-                    view.setImage(image)
-                    words = kineticPlan.line(on, halves)
-                    ring[0] = on
-                }
-            }
-            if (floorPlan != null) {
-                val on = floorPlan.stopAt(position)
-                // The floor round this stop reaches well past the next one.
-                if (on != floorAt) {
-                    val stop = floorPlan.stops[on]
-                    val images = withContext(Dispatchers.Default) { floorPlan.maps(stop.tile.cx, stop.tile.cy) }
-                    view.clock = clock()
-                    images.forEach(view::setImage)
-                    floorAt = on
-                }
-                // The words here; once the camera is there, the next stop's, so they are on its tile as it comes in.
-                val next = on + 1 < floorPlan.stops.size && floorPlan.arrived(on, position)
-                for (k in if (next) listOf(on, on + 1) else listOf(on)) {
-                    val slot = k % TILE_LINES.size
-                    if (ring[slot] == k) continue
-                    val image = withContext(Dispatchers.Default) { tileImage(floorPlan.stops[k], now, TILE_LINES[slot]) }
-                    ring[slot] = -1
-                    view.clock = clock()
-                    view.setImage(image)
-                    ring[slot] = k
-                }
-            }
-            if (painted != null) {
-                // The card on now; then, once it has painted in, the next one into the slot the wipe has left, so it is
-                // there the moment its line starts.
-                val on = painted.cardAt(position)
-                val next = on + 1 < painted.cards.size && position - painted.cards[on].startMs > PREPARE_MS
-                for (k in if (next) listOf(on, on + 1) else listOf(on)) {
-                    val slot = k % 2
-                    if (ring[slot] == k) continue
-                    val images = withContext(Dispatchers.Default) { art.draw(painted.cards[k], song.title, song.artist, slot) }
-                    ring[slot] = -1
-                    view.clock = clock()
-                    images.forEach(view::setImage)
-                    ring[slot] = k
-                }
-            }
-            view.clock = clock()
-            delay(100)
+            control.view?.position = (player.position() / 1000).toInt()
+            delay(500)
         }
     }
 }
 
-/** How long the last lyric line counts as being sung. */
-private const val LAST_LINE_MS = 5000L
+/** The side of the cover presets get. */
+private const val VIZ_COVER = 720
 
 /**
  * Content in a window of its own over the whole screen, above the video's surface, which the main window cannot draw

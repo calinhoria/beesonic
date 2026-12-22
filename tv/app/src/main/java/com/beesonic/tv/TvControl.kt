@@ -9,7 +9,7 @@ import com.beesonic.tv.data.guestAccount
 import com.beesonic.tv.ui.serverAddress
 import com.beesonic.tv.viz.CYCLE_AUTO
 import com.beesonic.tv.viz.PresetOrder
-import com.beesonic.tv.viz.PresetPack
+import com.beesonic.tv.viz.VizPack
 import com.beesonic.tv.viz.VizQuality
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -28,16 +28,18 @@ class TvControl(private val app: BeeSonicApp) {
     // Here, not in the screen, because the settings page changes them too.
     var videoHeight by mutableStateOf(720)
     var fullStart by mutableStateOf(false)
-    /** The MilkDrop visualizer in audio mode, and whether each song starts it over the whole screen. */
+    /** The visualizer in audio mode, and whether each song starts it over the whole screen. */
     var viz by mutableStateOf(false)
     var vizFull by mutableStateOf(false)
-    /** Which preset pack the visualizer plays, and whether it shows its frame rate. */
-    var vizPack by mutableStateOf(PresetPack.CLASSIC)
+    /** Whether the visualizer shows its frame rate. */
     var vizFps by mutableStateOf(false)
+    /** Whether it draws at most 30 frames a second. */
+    var vizLimit by mutableStateOf(false)
     var vizQuality by mutableStateOf(VizQuality.NORMAL)
-    /** The one preset the visualizer keeps to; empty: any of the pack's. */
+    /** The one preset the visualizer keeps to; empty: any. */
     var vizPreset by mutableStateOf("")
-    var vizOrder by mutableStateOf(PresetOrder.PACK)
+    var vizOrder by mutableStateOf(PresetOrder.RANDOM)
+    var vizPack by mutableStateOf(VizPack.THEMES)
     var vizFavorites by mutableStateOf(emptySet<String>())
     var vizCycle by mutableStateOf(CYCLE_AUTO)
     /** The preset the settings page asked for, until it shows, and the one showing. */
@@ -53,11 +55,12 @@ class TvControl(private val app: BeeSonicApp) {
         fullStart = prefs.getBoolean("fullStart", false)
         viz = prefs.getBoolean("viz", false)
         vizFull = prefs.getBoolean("vizFull", false)
-        vizPack = PresetPack.of(prefs.getString("vizPack", null))
         vizFps = prefs.getBoolean("vizFps", false)
+        vizLimit = prefs.getBoolean("vizLimit", false)
         vizQuality = VizQuality.of(prefs.getString("vizQuality", null))
         vizPreset = prefs.getString("vizPreset", "") ?: ""
         vizOrder = PresetOrder.of(prefs.getString("vizOrder", null))
+        vizPack = VizPack.of(prefs.getString("vizPack", null))
         vizFavorites = prefs.getStringSet("vizFavorites", null).orEmpty().toSet()
         vizCycle = prefs.getInt("vizCycle", CYCLE_AUTO)
         castOn = app.castEnabled
@@ -103,6 +106,11 @@ class TvControl(private val app: BeeSonicApp) {
         prefs.edit().putString("vizOrder", order.key).apply()
     }
 
+    fun chooseVizPack(pack: VizPack) {
+        vizPack = pack
+        prefs.edit().putString("vizPack", pack.key).apply()
+    }
+
     /** The settings page starred or unstarred a preset. */
     suspend fun favorite(name: String, on: Boolean) = withContext(Dispatchers.Main) {
         vizFavorites = if (on) vizFavorites + name else vizFavorites - name
@@ -110,9 +118,8 @@ class TvControl(private val app: BeeSonicApp) {
     }
 
     /** The settings page asked for a preset now: the visualizer goes on and the player comes up with it. */
-    suspend fun playPreset(pack: String, name: String) = withContext(Dispatchers.Main) {
+    suspend fun playPreset(name: String) = withContext(Dispatchers.Main) {
         chooseViz(true)
-        chooseVizPack(PresetPack.of(pack))
         chooseVizPreset(name)
         vizAsked = name
         showPlayer++
@@ -126,9 +133,9 @@ class TvControl(private val app: BeeSonicApp) {
 
     /** The settings page changed what the visualizer plays: at once, without Save. */
     suspend fun playlist(wanted: TvSettings) = withContext(Dispatchers.Main) {
-        chooseVizPack(PresetPack.of(wanted.vizPack))
         chooseVizPreset(wanted.vizPreset)
         chooseVizOrder(PresetOrder.of(wanted.vizOrder))
+        chooseVizPack(VizPack.of(wanted.vizPack))
         chooseVizCycle(wanted.vizCycle)
         chooseVizQuality(VizQuality.of(wanted.vizQuality))
     }
@@ -138,16 +145,14 @@ class TvControl(private val app: BeeSonicApp) {
         prefs.edit().putString("vizPreset", name).apply()
     }
 
-    fun chooseVizPack(pack: PresetPack) {
-        // A preset belongs to its pack.
-        if (pack != vizPack) chooseVizPreset("")
-        vizPack = pack
-        prefs.edit().putString("vizPack", pack.key).apply()
-    }
-
     fun chooseVizFps(on: Boolean) {
         vizFps = on
         prefs.edit().putBoolean("vizFps", on).apply()
+    }
+
+    fun chooseVizLimit(on: Boolean) {
+        vizLimit = on
+        prefs.edit().putBoolean("vizLimit", on).apply()
     }
 
     fun chooseVizQuality(quality: VizQuality) {
@@ -162,7 +167,7 @@ class TvControl(private val app: BeeSonicApp) {
 
     /** What the settings page shows. */
     fun settings() = TvSettings(
-        deviceName, account.server, city, videoHeight, fullStart, castOn, viz = viz, vizFull = vizFull, vizPack = vizPack.key, vizFps = vizFps, vizQuality = vizQuality.key, vizPreset = vizPreset, vizOrder = vizOrder.key, vizFavorites = vizFavorites, vizNow = vizNow, vizCycle = vizCycle,
+        deviceName, account.server, city, videoHeight, fullStart, castOn, viz = viz, vizFull = vizFull, vizFps = vizFps, vizLimit = vizLimit, vizQuality = vizQuality.key, vizPreset = vizPreset, vizOrder = vizOrder.key, vizPack = vizPack.key, vizFavorites = vizFavorites, vizNow = vizNow, vizCycle = vizCycle,
         account = connect.state.value?.takeIf { !account.guest && app.signedIn }?.let {
             AccountSettings(account.user, it.fade, it.fadeCurve, it.fadeNext, !it.noYoutube, !it.noAutoDownload)
         },
@@ -183,11 +188,12 @@ class TvControl(private val app: BeeSonicApp) {
         chooseCast(wanted.cast)
         chooseViz(wanted.viz)
         chooseVizFull(wanted.vizFull)
-        chooseVizPack(PresetPack.of(wanted.vizPack))
         chooseVizFps(wanted.vizFps)
+        chooseVizLimit(wanted.vizLimit)
         chooseVizQuality(VizQuality.of(wanted.vizQuality))
         chooseVizPreset(wanted.vizPreset)
         chooseVizOrder(PresetOrder.of(wanted.vizOrder))
+        chooseVizPack(VizPack.of(wanted.vizPack))
         chooseVizCycle(wanted.vizCycle)
         wanted.account?.let { a ->
             connect.command("fade") { put("sec", a.fade); put("mode", a.curve); put("on", a.fadeNext) }

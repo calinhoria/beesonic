@@ -1,0 +1,161 @@
+name = "Vinyl Lounge"
+version = 1
+# The scene is made of pictures that only fit together in this shape.
+aspect = 1.7778
+fragment = "fn visualize(uv: vec2f) -> vec3f { return vec3f(0.); }"
+
+[script]
+init = "pulse = 0; low = 0; high = 0; turn = 0; arm = -1.2660"
+beat = "pulse = 1"
+frame = """
+pulse = pulse * pow(0.03, dt)
+low = low + (bass - low) * min(1, dt * 7)
+high = high + (treble - high) * min(1, dt * 9)
+turn = turn + dt * 2.1
+arm = lerp(-1.2660, -0.9785, min(1, time / 240)) + 0.002 * sin(time * 2.1)
+"""
+
+# --- The player from above ---
+[[image]]
+id = "back"
+source = "vinyl/back.jpg"
+position = [0.5, 0.5]
+size = 1.0
+max_width = 2
+z = 1
+
+[[waveform]]
+id = "ring"
+type = "ring"
+position = [0.3145, 0.4865]
+radius = 0.435
+amplitude = "0.07+0.05*low"
+width = 0.9
+thickness = 5
+bars = 96
+corner_radius = 1
+color = "#FFC46B"
+opacity = 0.95
+z = 2
+
+[[image]]
+id = "record"
+source = "vinyl/record.png"
+position = [0.3145, 0.4865]
+size = 0.85
+rotation = "turn"
+z = 3
+
+[[image]]
+id = "cover"
+source = "${track.cover}"
+fallback = "fire-cover.png"
+position = [0.3145, 0.4865]
+size = 0.36
+aspect = 1
+corner_radius = 1.0
+rotation = "turn"
+z = 4
+
+[[shape]]
+id = "spindle"
+type = "circle"
+position = [0.3145, 0.4865]
+radius = 0.007
+color = "#E8C98A"
+outline_color = "#5A3E16"
+outline_width = 2
+z = 5
+
+[[image]]
+id = "arm-shadow"
+source = "vinyl/arm.png"
+position = ["0.5820+0.5625*(-0.1830*cos(arm)-0.0126*sin(arm))", "0.1580+-0.1830*sin(arm)+0.0126*cos(arm)"]
+size = 0.1581
+rotation = "arm"
+color = "#000000"
+opacity = 0.45
+z = 6
+
+[[image]]
+id = "arm"
+source = "vinyl/arm.png"
+position = ["0.5880+0.5625*(-0.1830*cos(arm)-0.0126*sin(arm))", "0.1400+-0.1830*sin(arm)+0.0126*cos(arm)"]
+size = 0.1581
+rotation = "arm"
+z = 7
+
+[[text]]
+id = "title"
+value = "${track.title}"
+fallback = "Song title"
+font = "vinyl/Lobster-Regular.ttf"
+align = "left"
+position = [0.64, 0.43]
+size = 128
+reference_height = 1080
+color = "#FFE7BE"
+max_width = 0.32
+z = 8
+
+[[text]]
+id = "artist"
+value = "${track.artist}"
+fallback = "Artist"
+font = "vinyl/Lobster-Regular.ttf"
+align = "left"
+position = [0.642, 0.55]
+size = 60
+reference_height = 1080
+color = "#E0A458"
+max_width = 0.31
+z = 9
+
+[[waveform]]
+id = "spectrum"
+type = "spectrum"
+position = [0.8, 0.82]
+width = 0.32
+amplitude = 0.34
+thickness = 12
+bars = 30
+corner_radius = 0.3
+color = "#D98A35"
+vertical_stops = [{ at = 0.14, color = "#F2BC5E" }, { at = 0.36, color = "#FFEBC0" }]
+peaks = true
+peak_size = 3
+z = 10
+
+# Light on the grooves stays still while the record turns under it. Only where there is light.
+[foreground]
+areas = [[0.0, 0.0, 0.001, 0.001]]
+sprites = 5
+shader = """
+const SCREEN = vec2f(1920., 1080.);
+// `up` and `wide` are half the height and half the width, in pixels of 1920x1080.
+fn put(p: vec2f, up: vec2f, wide: f32, a: vec4f, b: vec4f) -> Sprite { return Sprite(p / SCREEN, up / 1080., wide / 1080., a, b); }
+
+fn sprite(i: u32) -> Sprite {
+    let low = state(1u);
+    if (i == 4u) { return put(vec2f(1882., 22.), vec2f(0., 640.), 640., vec4f(0.), vec4f(vec3f(1., .55, .2) * (.03 + .10 * low), 0.)); }
+    // Two wide rays and two narrow ones, from the middle of the record.
+    let thin = i >= 2u;
+    let a = select(2.3916 - .015 * sin(frame.time * 2.1), 1.8916, thin) + 3.14159 * f32(i % 2u);
+    let d = vec2f(cos(a), sin(a));
+    let open = select(.72, .46, thin);
+    return put(vec2f(603.84, 525.42) + d * 328., d * 128., 456. * open, vec4f(1., open, 0., 0.), vec4f(vec3f(1., .80, .55) * (.09 + .13 * low) * select(1., .5, thin), 0.));
+}
+fn sprite_light(c: vec2f, uv: vec2f, a: vec4f, b: vec4f) -> vec4f {
+    if (a.x < .5) {
+        let d = max(0., 1. - dot(c, c));
+        return vec4f(b.rgb * d * d, 0.);
+    }
+    let p = vec2f(c.x * 456. * a.y, 328. + c.y * 128.);
+    let r = length(p);
+    let t = p.x / p.y / a.y;
+    let ray = max(0., 1. - t * t);
+    let grooves = min(1., (r - 200.) * .09) * min(1., (456. - r) * .13);
+    return vec4f(b.rgb * ray * ray * ray * ray * max(0., grooves) * (.87 + .13 * sin(r * 1.9)), 0.);
+}
+fn foreground(uv: vec2f) -> vec4f { return vec4f(0.); }
+"""

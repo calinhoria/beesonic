@@ -19,17 +19,21 @@ import kotlinx.coroutines.sync.withLock
 data class TvSettings(
     val name: String, val server: String, val city: String = "",
     val videoHeight: Int = 720, val fullVideo: Boolean = false, val cast: Boolean = true,
-    /** The MilkDrop visualizer in audio mode, and whether each song starts it over the whole screen. */
+    /** The visualizer in audio mode, and whether each song starts it over the whole screen. */
     val viz: Boolean = false, val vizFull: Boolean = false,
-    /** The visualizer's preset pack ("classic" or "full"), and whether it shows its frame rate. */
-    val vizPack: String = "classic", val vizFps: Boolean = false,
-    /** The preset chosen from that pack's list; kept to when [vizOrder] is "one". */
+    /** Whether the visualizer shows its frame rate. */
+    val vizFps: Boolean = false,
+    /** Whether it draws at most 30 frames a second. */
+    val vizLimit: Boolean = false,
+    /** The preset chosen from the list; kept to when [vizOrder] is "one". */
     val vizPreset: String = "",
     /** Which preset comes with a new song (viz.PresetOrder). */
     val vizOrder: String = "pack",
+    /** Which presets it picks from (viz.VizPack). */
+    val vizPack: String = "themes",
     /** The starred presets, and the one showing: the page changes these on its own, not with Save. */
     val vizFavorites: Set<String> = emptySet(), val vizNow: String = "",
-    /** Seconds a preset stays; -1 as the pack would have it, 0 the whole song (viz.secondsFor). */
+    /** Seconds a preset stays; -1 left to the app, 0 the whole song (viz.secondsFor). */
     val vizCycle: Int = -1,
     /** How fine the visualizer draws (viz.VizQuality). */
     val vizQuality: String = "normal",
@@ -45,13 +49,13 @@ data class AccountSettings(val user: String, val fade: Int, val curve: String, v
 private const val PORT = 8585
 /** The form itself, and the preset list's two buttons. */
 private val POSTS = listOf("/", "/play", "/favorite", "/viz")
-private val VIZ_CYCLES = listOf(-1 to "Auto (45 s, lyric videos the whole song)", -2 to "Disabled", 0 to "With the song only", 15 to "15 seconds", 30 to "30 seconds",
+private val VIZ_CYCLES = listOf(-1 to "Auto (45 seconds)", -2 to "Disabled", 0 to "With the song only", 15 to "15 seconds", 30 to "30 seconds",
     45 to "45 seconds", 60 to "1 minute", 120 to "2 minutes", 300 to "5 minutes")
 private const val MAX_BODY = 16 * 1024
 private val HEIGHTS = listOf(480, 720, 1080)
 private val VIZ_ORDERS = com.beesonic.tv.viz.PresetOrder.entries.map { it.key to it.label }
-private val VIZ_PACKS = com.beesonic.tv.viz.PresetPack.entries.map { it.key to it.label }
-private val VIZ_QUALITIES = com.beesonic.tv.viz.VizQuality.entries.map { it.key to it.label }
+private val VIZ_PACKS = com.beesonic.tv.viz.VizPack.entries.map { it.key to it.label }
+private val VIZ_QUALITIES = com.beesonic.tv.viz.VizQuality.entries.map { it.key to "${it.label} (${it.longSide}×${it.longSide * 9 / 16})" }
 private val CURVES = listOf("equal_power" to "Equal power", "linear" to "Linear", "logarithmic" to "Logarithmic", "exponential" to "Exponential", "s_curve" to "S-curve")
 /** An address or a name on the home network: a page on the internet reaching this TV through its own name is refused. */
 private val HOME_NAME = Regex("(\\d{1,3}(\\.\\d{1,3}){3}|[A-Za-z0-9-]+(\\.local|\\.lan|\\.home)?)(:\\d+)?")
@@ -66,12 +70,14 @@ class LanServer private constructor(
     private val current: () -> TvSettings,
     /** Returns null when it worked, otherwise why not. */
     private val save: suspend (TvSettings) -> String?,
-    /** Each pack's presets, by name. */
-    private val presets: Map<String, List<String>>,
-    /** Show a pack's preset now. */
-    private val play: suspend (pack: String, name: String) -> Unit,
+    /** The visualizer's presets, by name. */
+    private val presets: List<String>,
+    /** Those of [presets] in each pack, by its key. */
+    private val packs: Map<String, Set<String>>,
+    /** Show a preset now. */
+    private val play: suspend (name: String) -> Unit,
     private val favorite: suspend (name: String, on: Boolean) -> Unit,
-    /** Apply the visualizer's pack, preset, order and cycle time. */
+    /** Apply the visualizer's preset, order and cycle time. */
     private val playlist: suspend (TvSettings) -> Unit,
 ) : Closeable {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -128,11 +134,9 @@ class LanServer private constructor(
                 }
                 if (request[1] != "/") {
                     val name = form["name"].orEmpty()
-                    val pack = form["pack"].orEmpty()
-                    val known = if (request[1] == "/play") name in presets[pack].orEmpty() else presets.values.any { name in it }
-                    if (!known) reply(client, "text/plain", "no such preset", "404 Not Found")
+                    if (name !in presets) reply(client, "text/plain", "no such preset", "404 Not Found")
                     else {
-                        if (request[1] == "/play") play(pack, name) else favorite(name, form["on"] == "1")
+                        if (request[1] == "/play") play(name) else favorite(name, form["on"] == "1")
                         reply(client, "text/plain", "ok")
                     }
                     return@withLock
@@ -161,13 +165,12 @@ class LanServer private constructor(
         cast = "cast" in form,
         viz = "viz" in form,
         vizFull = "vizFull" in form,
-        vizPack = form["vizPack"]?.takeIf { p -> VIZ_PACKS.any { it.first == p } } ?: now.vizPack,
         vizFps = "vizFps" in form,
-        // One of the chosen pack's; a page that did not ask keeps the one set, unless the pack changes.
-        vizPreset = (form["vizPack"] ?: now.vizPack).let { pack ->
-            (form["vizPreset"] ?: now.vizPreset).takeIf { it in presets[pack].orEmpty() }.orEmpty()
-        },
+        vizLimit = "vizLimit" in form,
+        // A page that did not ask keeps the one set.
+        vizPreset = (form["vizPreset"] ?: now.vizPreset).takeIf { it in presets }.orEmpty(),
         vizOrder = form["vizOrder"]?.takeIf { o -> VIZ_ORDERS.any { it.first == o } } ?: now.vizOrder,
+        vizPack = form["vizPack"]?.takeIf { p -> VIZ_PACKS.any { it.first == p } } ?: now.vizPack,
         vizFavorites = now.vizFavorites, vizNow = now.vizNow,
         vizCycle = form["vizCycle"]?.toIntOrNull()?.takeIf { c -> VIZ_CYCLES.any { it.first == c } } ?: now.vizCycle,
         vizQuality = form["vizQuality"]?.takeIf { q -> VIZ_QUALITIES.any { it.first == q } } ?: now.vizQuality,
@@ -219,27 +222,29 @@ class LanServer private constructor(
         if (c == '"' || c == '\\') "\\$c" else if (c < ' ' || c == '<') "\\u%04x".format(c.code) else c.toString()
     }.joinToString("") + "\""
 
-    /** The chosen pack's presets: a tap starts one on the TV, the star keeps it as a favorite. */
+    /** The presets: a tap starts one on the TV, the star keeps it as a favorite. */
     private fun presetList(s: TvSettings): String {
-        val packs = presets.entries.joinToString(",", "{", "}") { (key, names) -> quoted(key) + ":[" + names.joinToString(",", transform = ::quoted) + "]" }
+        val names = presets.joinToString(",", "[", "]", transform = ::quoted)
         val stars = s.vizFavorites.joinToString(",", "[", "]", transform = ::quoted)
+        val sets = packs.entries.joinToString(",", "{", "}") { (key, of) -> quoted(key) + ":new Set(" + of.joinToString(",", "[", "]", transform = ::quoted) + ")" }
         return """<label>Preset (tap to start it)<input id="find" type="search" placeholder="search" autocomplete="off"></label>
 <input type="hidden" name="vizPreset" id="preset" value="${escape(s.vizPreset)}"><div id="list"></div>
-<script>(function(){var packs=$packs,stars=new Set($stars),now=${quoted(s.vizNow.ifEmpty { s.vizPreset })};
-var pick=document.querySelector('[name=vizPack]'),list=document.getElementById('list'),find=document.getElementById('find'),chosen=document.getElementById('preset');
+<script>(function(){var all=$names,packs=$sets,names=all,stars=new Set($stars),now=${quoted(s.vizNow.ifEmpty { s.vizPreset })};
+var list=document.getElementById('list'),find=document.getElementById('find'),chosen=document.getElementById('preset');
 function send(url,data){return fetch(url,{method:'POST',body:new URLSearchParams(data)}).then(function(r){if(!r.ok)throw 0})}
 function button(cls,text,tap){var b=document.createElement('button');b.type='button';b.className=cls;b.textContent=text;b.onclick=tap;return b}
-function draw(){var q=find.value.toLowerCase();list.textContent='';(packs[pick.value]||[]).forEach(function(n){
+function inPack(){var p=pack?pack.value:${quoted(s.vizPack)};names=all.filter(function(n){return !packs[p]||packs[p].has(n)})}
+function draw(){inPack();var q=find.value.toLowerCase();list.textContent='';names.forEach(function(n){
 if(n.toLowerCase().indexOf(q)<0)return;var row=document.createElement('div');row.className=n===now?'row on':'row';
 var star=button('star',stars.has(n)?'\u2605':'\u2606',function(){var on=!stars.has(n);send('/favorite',{name:n,on:on?1:0}).then(function(){on?stars.add(n):stars.delete(n);draw()})});
 star.setAttribute('aria-label','Favorite');
-row.append(button('name',n,function(){send('/play',{pack:pick.value,name:n}).then(function(){now=n;chosen.value=n;document.querySelector('[name=viz]').checked=true;draw()})}),star);
+row.append(button('name',n,function(){send('/play',{name:n}).then(function(){now=n;chosen.value=n;document.querySelector('[name=viz]').checked=true;draw()})}),star);
 list.append(row)})}
-var order=document.querySelector('[name=vizOrder]'),cycle=document.querySelector('[name=vizCycle]'),quality=document.querySelector('[name=vizQuality]'),said=document.getElementById('said');
-function apply(){var names=packs[pick.value]||[];if(order.value==='one'&&names.indexOf(chosen.value)<0){chosen.value=names.indexOf(now)>=0?now:names[0]||'';now=chosen.value;draw()}
-send('/viz',{vizPack:pick.value,vizPreset:chosen.value,vizOrder:order.value,vizCycle:cycle.value,vizQuality:quality.value}).then(function(){said.textContent='Applied.'},function(){said.textContent='The TV did not answer.'})}
-document.addEventListener('DOMContentLoaded',function(){order=document.querySelector('[name=vizOrder]');cycle=document.querySelector('[name=vizCycle]');quality=document.querySelector('[name=vizQuality]');said=document.getElementById('said');order.onchange=cycle.onchange=quality.onchange=apply});
-pick.onchange=function(){chosen.value='';find.value='';draw();apply()};find.oninput=draw;
+var pack=document.querySelector('[name=vizPack]'),order=document.querySelector('[name=vizOrder]'),cycle=document.querySelector('[name=vizCycle]'),quality=document.querySelector('[name=vizQuality]'),said=document.getElementById('said');
+function apply(){if(order.value==='one'&&names.indexOf(chosen.value)<0){chosen.value=names.indexOf(now)>=0?now:names[0]||'';now=chosen.value;draw()}
+send('/viz',{vizPreset:chosen.value,vizOrder:order.value,vizPack:pack.value,vizCycle:cycle.value,vizQuality:quality.value}).then(function(){said.textContent='Applied.'},function(){said.textContent='The TV did not answer.'})}
+document.addEventListener('DOMContentLoaded',function(){pack=document.querySelector('[name=vizPack]');pack.onchange=function(){draw();apply()};order=document.querySelector('[name=vizOrder]');cycle=document.querySelector('[name=vizCycle]');quality=document.querySelector('[name=vizQuality]');said=document.getElementById('said');order.onchange=cycle.onchange=quality.onchange=apply});
+find.oninput=draw;
 find.onkeydown=function(e){if(e.key==='Enter')e.preventDefault()};draw();var on=list.querySelector('.on');if(on)list.scrollTop=on.offsetTop-list.offsetTop})()</script>"""
     }
 
@@ -272,14 +277,15 @@ ${field("City for the temperature", "city", s.city, "maxlength=\"64\" placeholde
 <h2>VIDEO AND CASTING</h2>${choice("YouTube video, at most", "height", s.videoHeight, HEIGHTS.map { it to "${it}p" })}
 ${check("Full-screen video when a song starts or changes", "full", s.fullVideo)}
 ${check("Show this TV in the YouTube cast list", "cast", s.cast)}
-<h2>VISUALIZER</h2>${check("MilkDrop visualizer in audio mode", "viz", s.viz)}
+<h2>VISUALIZER</h2>${check("Visualizer in audio mode (BelViz)", "viz", s.viz)}
 ${check("Full-screen visualizer when a song starts or changes", "vizFull", s.vizFull)}
-${choice("Preset pack", "vizPack", s.vizPack, VIZ_PACKS)}
+${choice("Pack", "vizPack", s.vizPack, VIZ_PACKS)}
 ${presetList(s)}
 ${choice("Play", "vizOrder", s.vizOrder, VIZ_ORDERS)}
 ${choice("Change preset", "vizCycle", s.vizCycle, VIZ_CYCLES)}
 ${choice("Quality (finer may move less smoothly)", "vizQuality", s.vizQuality, VIZ_QUALITIES)}
 <small id="said">These apply as you change them.</small>
+${check("At most 30 frames a second (evener on a slow box)", "vizLimit", s.vizLimit)}
 ${check("Show the frame rate", "vizFps", s.vizFps)}
 ${accountFields(s.account)}
 <p id="autosaid" class="ok" hidden></p>
@@ -288,7 +294,7 @@ $AUTOSAVE</body></html>"""
 
     /** Each change saves itself: a box or a list at once, a text field when it is left or Enter is pressed. The
      *  visualizer's lists have their own (/viz). There is no Save button, so Enter cannot set off Disconnect. */
-    private val AUTOSAVE = """<script>(function(){var f=document.querySelector('form'),said=document.getElementById('autosaid'),t,own=['vizPack','vizOrder','vizCycle','vizQuality'];
+    private val AUTOSAVE = """<script>(function(){var f=document.querySelector('form'),said=document.getElementById('autosaid'),t,own=['vizOrder','vizPack','vizCycle','vizQuality'];
 function tell(text,good){said.hidden=false;said.textContent=text;said.className=good?'ok':'bad'}
 function save(){var d=new URLSearchParams(new FormData(f));d.set('auto','1');tell('Saving\u2026',true);
 fetch('/',{method:'POST',body:d}).then(function(r){return r.text().then(function(x){tell(x,r.ok)})},function(){tell('The TV did not answer.',false)})}
@@ -308,15 +314,16 @@ var leave=document.getElementById('leaveBtn');if(leave)leave.onclick=function(){
             current: () -> TvSettings,
             save: suspend (TvSettings) -> String?,
             host: String? = lanIp(),
-            presets: Map<String, List<String>> = emptyMap(),
-            play: suspend (String, String) -> Unit = { _, _ -> },
+            presets: List<String> = emptyList(),
+            packs: Map<String, Set<String>> = emptyMap(),
+            play: suspend (String) -> Unit = {},
             favorite: suspend (String, Boolean) -> Unit = { _, _ -> },
             playlist: suspend (TvSettings) -> Unit = {},
         ): LanServer? = runCatching {
             if (host == null) return null
             // The same port each time, so the address can be bookmarked.
             val socket = runCatching { ServerSocket(PORT) }.getOrElse { ServerSocket(0) }
-            LanServer(socket, host, current, save, presets, play, favorite, playlist).also { it.serve() }
+            LanServer(socket, host, current, save, presets, packs, play, favorite, playlist).also { it.serve() }
         }.getOrNull()
 
         private fun lanIp(): String? = runCatching {

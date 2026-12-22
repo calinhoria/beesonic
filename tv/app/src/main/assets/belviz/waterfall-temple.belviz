@@ -1,0 +1,323 @@
+name = "Speaker Temple"
+version = 1
+# The scene is made of pictures that only fit together in this shape.
+aspect = 1.7778
+fragment = "fn visualize(uv: vec2f) -> vec3f { return vec3f(0.); }"
+
+# Stone speakers in the falls: the big one is the bass, the others are higher notes, water flies off on the beat.
+[script]
+init = "pulse = 0; low = 0; high = 0; b0 = 0; b1 = 0; b2 = 0; b3 = 0; b4 = 0; b5 = 0; b6 = 0; b7 = 0; b8 = 0; b9 = 0; b10 = 0; b11 = 0; b12 = 0; b13 = 0; b14 = 0; b15 = 0; t = 0; spin = 0; r1 = 9; r2 = 9; r3 = 9; step = 0; loud = 0.6; gain = 1; hold = 9; r4 = 9; r5 = 9; koi = 9; go = 0; shot = 0"
+beat = "pulse = 1; r5 = r4; r4 = r3; r3 = r2; r2 = r1; r1 = 0; step = step + min(1, floor(hold / 0.34)); step = step - 64 * floor(step / 64); hold = hold * (1 - min(1, floor(hold / 0.34))); go = min(1, floor(koi / 5)); koi = koi * (1 - go); shot = shot + 1; shot = shot - 1000 * floor(shot / 1000)"
+frame = """
+pulse = pulse * pow(0.02, dt)
+low = low + (bass - low) * min(1, dt * 12)
+high = high + (treble - high) * min(1, dt * 9)
+spin = spin + dt * 1.9
+r1 = r1 + dt; r2 = r2 + dt; r3 = r3 + dt; r4 = r4 + dt; r5 = r5 + dt; koi = koi + dt
+t = min(1, spectrum(0) * 1.10)
+b0 = max(b0 + (t - b0) * min(1, dt * 4), min(t, b0 + dt * 8))
+t = min(1, spectrum(1) * 1.23)
+b1 = max(b1 + (t - b1) * min(1, dt * 4), min(t, b1 + dt * 8))
+t = min(1, spectrum(2) * 1.36)
+b2 = max(b2 + (t - b2) * min(1, dt * 4), min(t, b2 + dt * 8))
+t = min(1, spectrum(4) * 1.49)
+b3 = max(b3 + (t - b3) * min(1, dt * 4), min(t, b3 + dt * 8))
+t = min(1, spectrum(6) * 1.62)
+b4 = max(b4 + (t - b4) * min(1, dt * 4), min(t, b4 + dt * 8))
+t = min(1, spectrum(8) * 1.75)
+b5 = max(b5 + (t - b5) * min(1, dt * 4), min(t, b5 + dt * 8))
+t = min(1, spectrum(11) * 1.88)
+b6 = max(b6 + (t - b6) * min(1, dt * 4), min(t, b6 + dt * 8))
+t = min(1, spectrum(14) * 2.01)
+b7 = max(b7 + (t - b7) * min(1, dt * 4), min(t, b7 + dt * 8))
+t = min(1, spectrum(18) * 2.14)
+b8 = max(b8 + (t - b8) * min(1, dt * 4), min(t, b8 + dt * 8))
+t = min(1, spectrum(22) * 2.27)
+b9 = max(b9 + (t - b9) * min(1, dt * 4), min(t, b9 + dt * 8))
+t = min(1, spectrum(27) * 2.40)
+b10 = max(b10 + (t - b10) * min(1, dt * 4), min(t, b10 + dt * 8))
+t = min(1, spectrum(32) * 2.53)
+b11 = max(b11 + (t - b11) * min(1, dt * 4), min(t, b11 + dt * 8))
+t = min(1, spectrum(38) * 2.66)
+b12 = max(b12 + (t - b12) * min(1, dt * 4), min(t, b12 + dt * 8))
+t = min(1, spectrum(45) * 2.79)
+b13 = max(b13 + (t - b13) * min(1, dt * 4), min(t, b13 + dt * 8))
+t = min(1, spectrum(52) * 2.92)
+b14 = max(b14 + (t - b14) * min(1, dt * 4), min(t, b14 + dt * 8))
+t = min(1, spectrum(60) * 3.05)
+b15 = max(b15 + (t - b15) * min(1, dt * 4), min(t, b15 + dt * 8))
+hold = hold + dt
+t = max(max(max(max(max(max(max(max(max(max(max(max(max(max(max(max(max(spectrum(0), spectrum(1)), spectrum(2)), spectrum(3)), spectrum(4)), spectrum(5)), spectrum(6)), spectrum(8)), spectrum(10)), spectrum(12)), spectrum(14)), spectrum(17)), spectrum(20)), spectrum(24)), spectrum(28)), spectrum(34)), spectrum(42)), spectrum(52))
+loud = max(t, loud + (t - loud) * min(1, dt * 0.2))
+gain = 0.88 / max(loud, 0.38)
+"""
+
+[[image]]
+id = "back"
+source = "waterfall-temple/back.jpg"
+position = [0.5, 0.5]
+size = 1.0
+max_width = 2
+z = 1
+
+[[text]]
+id = "title-shadow"
+value = "${track.title}"
+fallback = "Song title"
+font = "waterfall-temple/DMSerifDisplay-Regular.ttf"
+align = "center"
+position = [0.50625, 0.13889]
+size = 112
+reference_height = 1080
+max_width = 0.39
+min_size = 60
+color = "#0A0502"
+opacity = 0.75
+z = 20
+
+[[text]]
+id = "artist-shadow"
+value = "${track.artist}"
+fallback = "Artist"
+font = "waterfall-temple/DMSerifDisplay-Regular.ttf"
+align = "center"
+position = [0.50521, 0.22519]
+size = 46
+reference_height = 1080
+max_width = 0.38
+min_size = 34
+color = "#0A0502"
+opacity = 0.75
+z = 26
+
+[[text]]
+id = "title-deep"
+value = "${track.title}"
+fallback = "Song title"
+font = "waterfall-temple/DMSerifDisplay-Regular.ttf"
+align = "center"
+position = [0.50495, 0.13565]
+size = 112
+reference_height = 1080
+max_width = 0.39
+min_size = 60
+color = "#3A1C04"
+z = 21
+
+[[text]]
+id = "artist-deep"
+value = "${track.artist}"
+fallback = "Artist"
+font = "waterfall-temple/DMSerifDisplay-Regular.ttf"
+align = "center"
+position = [0.50443, 0.22324]
+size = 46
+reference_height = 1080
+max_width = 0.38
+min_size = 34
+color = "#3A1C04"
+z = 27
+
+[[text]]
+id = "title-low"
+value = "${track.title}"
+fallback = "Song title"
+font = "waterfall-temple/DMSerifDisplay-Regular.ttf"
+align = "center"
+position = [0.50427, 0.13407]
+size = 112
+reference_height = 1080
+max_width = 0.39
+min_size = 60
+color = "#9A5A10"
+z = 22
+
+[[text]]
+id = "artist-low"
+value = "${track.artist}"
+fallback = "Artist"
+font = "waterfall-temple/DMSerifDisplay-Regular.ttf"
+align = "center"
+position = [0.50402, 0.22230]
+size = 46
+reference_height = 1080
+max_width = 0.38
+min_size = 34
+color = "#9A5A10"
+z = 28
+
+[[text]]
+id = "title-light"
+value = "${track.title}"
+fallback = "Song title"
+font = "waterfall-temple/DMSerifDisplay-Regular.ttf"
+align = "center"
+position = [0.50281, 0.13074]
+size = 112
+reference_height = 1080
+max_width = 0.39
+min_size = 60
+color = "#FFF2B8"
+z = 23
+
+[[text]]
+id = "artist-light"
+value = "${track.artist}"
+fallback = "Artist"
+font = "waterfall-temple/DMSerifDisplay-Regular.ttf"
+align = "center"
+position = [0.50315, 0.22030]
+size = 46
+reference_height = 1080
+max_width = 0.38
+min_size = 34
+color = "#FFF2B8"
+z = 29
+
+[[text]]
+id = "title"
+value = "${track.title}"
+fallback = "Song title"
+font = "waterfall-temple/DMSerifDisplay-Regular.ttf"
+align = "center"
+position = [0.50365, 0.13241]
+size = 112
+reference_height = 1080
+max_width = 0.39
+min_size = 60
+color = "#EDB23C"
+z = 24
+
+[[text]]
+id = "artist"
+value = "${track.artist}"
+fallback = "Artist"
+font = "waterfall-temple/DMSerifDisplay-Regular.ttf"
+align = "center"
+position = [0.50365, 0.22130]
+size = 46
+reference_height = 1080
+max_width = 0.38
+min_size = 34
+color = "#EDB23C"
+z = 30
+
+[foreground]
+z = 5
+areas = [[0.0, 0.0, 0.001, 0.001]]
+texture = "waterfall-temple/parts.webp"
+sprites = 20
+shader = """
+const SCREEN = vec2f(1920., 1080.);
+fn put(p: vec2f, up: vec2f, wide: f32, a: vec4f, b: vec4f) -> Sprite { return Sprite(p / SCREEN, up / 1080., wide / 1080., a, b); }
+fn none() -> Sprite { return Sprite(vec2f(-9.), vec2f(0., .0001), .0001, vec4f(0.), vec4f(0.)); }
+fn box(p: vec2f, half: vec2f, a: vec4f, b: vec4f) -> Sprite { return put(p, vec2f(0., -half.y), half.x, a, b); }
+fn hash(n: u32) -> f32 {
+    var h = n * 747796405u + 2891336453u;
+    h = ((h >> ((h >> 28u) + 4u)) ^ h) * 277803737u;
+    return f32((h >> 22u) ^ h) / 4294967296.;
+}
+fn band(x: f32) -> f32 {
+    let v = clamp(x, 0., 1.) * 15.;
+    let i = min(u32(v), 14u);
+    return mix(state(3u + i), state(4u + i), fract(v));
+}
+fn level(x: f32) -> f32 { return clamp(band(x) * state(26u), 0., 1.); }
+fn light(c: vec3f) -> vec3f { return c * (c * (c * .305306 + .682171) + .012523); }
+// Seconds since the last five beats.
+fn beat(k: u32) -> f32 { return state(select(25u, 21u, k < 3u) + k); }
+
+// The picture has the scene from y 215 with lit speakers, below it the same unlit, below that the
+// pool with waves. Its alpha has the falls, the splash with streaks of water, and the shape of the pool.
+const ATLAS = vec2f(1920., 1525.);
+const CONES = array<vec3f, 7>(vec3f(952., 547., 234.), vec3f(398., 495., 108.), vec3f(1534., 495., 108.), vec3f(406., 718., 66.), vec3f(1531., 721., 66.), vec3f(396., 277., 44.), vec3f(1529., 276., 44.));
+const NOTES = array<f32, 7>(.0, .28, .36, .54, .62, .80, .92);
+// Where there is falling water: left, top, right, bottom.
+const FALLS = array<vec4f, 5>(vec4f(170., 318., 560., 839.), vec4f(560., 288., 840., 839.), vec4f(840., 690., 1060., 839.), vec4f(1060., 288., 1345., 839.), vec4f(1345., 318., 1780., 839.));
+fn part(p: vec2f) -> vec4f { return fg_tex(p / ATLAS); }
+fn flow(x: f32) -> f32 { return .62 + .75 * level(abs(x - 952.) / 900.); }
+fn sprite(i: u32) -> Sprite {
+    if (i == 0u) { return box(vec2f(1015., 951.), vec2f(725., 129.), vec4f(1., clamp(.42 + .55 * min(1., state(1u) * state(26u)) + .25 * state(0u), 0., 1.), 0., 0.), vec4f(0.)); }
+    if (i < 8u) {
+        var cones = CONES;
+        var notes = NOTES;
+        let k = i - 1u;
+        let o = cones[k];
+        let l = select(level(notes[k]), min(1., state(1u) * state(26u)), k == 0u);
+        return box(o.xy, vec2f(o.z * 1.32), vec4f(2., .085 * l + .05 * state(0u), min(1., .10 + .85 * l + .35 * state(0u)), o.z), vec4f(o.xy, 0., 0.));
+    }
+    if (i < 13u) {
+        var falls = FALLS;
+        let f = falls[i - 8u];
+        return box(.5 * (f.xy + f.zw), .5 * (f.zw - f.xy), vec4f(3., flow(f.x), flow(f.z), .25 * state(0u)), vec4f(select(f.y, 0., i == 10u), 0., 0., 0.));
+    }
+    if (i < 17u) {
+        // Mist over the water.
+        let k = f32(i - 13u);
+        let s = sin(frame.time * .5 + k * 2.1);
+        return box(vec2f(470. + 330. * k + 26. * s, 806. - 8. * s), vec2f(230., 46. + 14. * state(1u)), vec4f(4., .10 + .14 * state(1u), 0., 0.), vec4f(0.));
+    }
+    // The big speaker shakes off a ring of water on the beat.
+    let k = i - 17u;
+    let age = beat(k);
+    if (age > .62) { return none(); }
+    let a = 6.2831853 * hash(u32(state(32u)) + 1000u - k);
+    let grow = 1. - exp(-age * 4.5);
+    let size = 215. + 215. * grow;
+    let fade = min(1., age * 14.) * (1. - age / .62);
+    return put(vec2f(952., 540. + 150. * age * age), vec2f(sin(a), -cos(a)) * size, size, vec4f(5., fade * 1.25, 0., 0.), vec4f(0.));
+}
+fn sprite_light(c: vec2f, uv: vec2f, a: vec4f, b: vec4f) -> vec4f {
+    let p = uv * SCREEN;
+    let q = -c;
+    if (a.x < 1.5) {
+        // The painted waves spread: two copies grow, and one fades out while the other fades in.
+        let v = part(vec2f(p.x, p.y + 445.)).a * a.y;
+        if (v < .004) { return vec4f(0.); }
+        let from_ = vec2f(952., 818.);
+        let d = p - from_ + vec2f(3. * sin(p.y * .13 + frame.time * 2.6), 0.);
+        let one = fract(frame.time * .62);
+        let two = fract(frame.time * .62 + .5);
+        let s = from_ + vec2f(0., 445.);
+        let x = part(max(s + d * (1.12 - .24 * one), vec2f(0., 1262.))).rgb;
+        let y = part(max(s + d * (1.12 - .24 * two), vec2f(0., 1262.))).rgb;
+        return vec4f(light(mix(x, y, abs(2. * one - 1.))) * v, v);
+    }
+    if (a.x < 2.5) {
+        // The cone comes forward and its lamp fades in, with light on the rim and the stones.
+        let r = length(q) * 1.32;
+        if (r > 1.32) { return vec4f(0.); }
+        let zoom = 1. - a.y * max(0., 1. - r * r);
+        let s = b.xy + (p - b.xy) * zoom - vec2f(0., 215.);
+        let on = light(part(s).rgb) * (1. + .25 * a.z);
+        if (r > 1.) {
+            let v = a.z * smoothstep(1.32, 1.10, r);
+            return vec4f(on * v, v);
+        }
+        return vec4f(mix(light(part(s + vec2f(0., 630.)).rgb), on, a.z), 1.);
+    }
+    if (a.x < 3.5) {
+        // The painted falls slide a little and start again, fast streaks run through them.
+        let s = p - vec2f(0., 215.);
+        let one = fract(frame.time * 2.3 + p.x * .0021);
+        let two = fract(one + .5);
+        let w = mix(part(s + vec2f(0., 24. - 48. * one)).a, part(s + vec2f(0., 24. - 48. * two)).a, abs(2. * one - 1.));
+        if (w < .01) { return vec4f(0.); }
+        let run = part(vec2f(641., 641.) + fract(vec2f(p.x * 1.15, p.y * .62 - frame.time * 400.) / 512.) * 510.).a;
+        // Foam at the bottom does not run.
+        let foam = smoothstep(735., 815., p.y);
+        let lip = clamp((p.y - b.x - 14. * run) / 12., 0., 1.);
+        let v = min(1., lip * w * (.45 + .55 * w) * (mix(.36 + 1.65 * run, 1.05, foam) + a.w) * mix(a.y, a.z, .5 + .5 * q.x));
+        return vec4f(vec3f(.86, .93, .96) * v, v * .92);
+    }
+    if (a.x < 4.5) {
+        let d = max(0., 1. - dot(q, q));
+        let v = d * d * a.y;
+        return vec4f(vec3f(.74, .78, .72) * v, v);
+    }
+    let w = part(vec2f(315., 945.) + q * 313.).a;
+    let v = min(1., w * (.35 + .9 * w) * a.y);
+    return vec4f(mix(vec3f(1., .72, .42), vec3f(1., .97, .92), w) * v, v * .75);
+}
+fn foreground(uv: vec2f) -> vec4f { return vec4f(0.); }
+"""

@@ -1,0 +1,228 @@
+name = "Beach Bedroom"
+version = 1
+# The scene is made of pictures that only fit together in this shape.
+aspect = 1.7778
+fragment = "fn visualize(uv: vec2f) -> vec3f { return vec3f(0.); }"
+
+# Golden light on the sea is the spectrum, bass under the sun, high notes to the right; the ceiling light beats, lanterns follow the high notes.
+[script]
+init = "pulse = 0; low = 0; high = 0; b0 = 0; b1 = 0; b2 = 0; b3 = 0; b4 = 0; b5 = 0; b6 = 0; b7 = 0; b8 = 0; b9 = 0; b10 = 0; b11 = 0; b12 = 0; b13 = 0; b14 = 0; b15 = 0; t = 0; loud = 0.6; gain = 1; count = 0"
+beat = "pulse = 1; count = count + 1; count = count - 4096 * floor(count / 4096)"
+frame = """
+pulse = pulse * pow(0.02, dt)
+low = low + (bass - low) * min(1, dt * 10)
+high = high + (treble - high) * min(1, dt * 8)
+t = min(1, spectrum(0) * 1.10)
+b0 = max(b0 + (t - b0) * min(1, dt * 5), min(t, b0 + dt * 9))
+t = min(1, spectrum(1) * 1.23)
+b1 = max(b1 + (t - b1) * min(1, dt * 5), min(t, b1 + dt * 9))
+t = min(1, spectrum(2) * 1.36)
+b2 = max(b2 + (t - b2) * min(1, dt * 5), min(t, b2 + dt * 9))
+t = min(1, spectrum(4) * 1.49)
+b3 = max(b3 + (t - b3) * min(1, dt * 5), min(t, b3 + dt * 9))
+t = min(1, spectrum(6) * 1.62)
+b4 = max(b4 + (t - b4) * min(1, dt * 5), min(t, b4 + dt * 9))
+t = min(1, spectrum(8) * 1.75)
+b5 = max(b5 + (t - b5) * min(1, dt * 5), min(t, b5 + dt * 9))
+t = min(1, spectrum(11) * 1.88)
+b6 = max(b6 + (t - b6) * min(1, dt * 5), min(t, b6 + dt * 9))
+t = min(1, spectrum(14) * 2.01)
+b7 = max(b7 + (t - b7) * min(1, dt * 5), min(t, b7 + dt * 9))
+t = min(1, spectrum(18) * 2.14)
+b8 = max(b8 + (t - b8) * min(1, dt * 5), min(t, b8 + dt * 9))
+t = min(1, spectrum(22) * 2.27)
+b9 = max(b9 + (t - b9) * min(1, dt * 5), min(t, b9 + dt * 9))
+t = min(1, spectrum(27) * 2.40)
+b10 = max(b10 + (t - b10) * min(1, dt * 5), min(t, b10 + dt * 9))
+t = min(1, spectrum(32) * 2.53)
+b11 = max(b11 + (t - b11) * min(1, dt * 5), min(t, b11 + dt * 9))
+t = min(1, spectrum(38) * 2.66)
+b12 = max(b12 + (t - b12) * min(1, dt * 5), min(t, b12 + dt * 9))
+t = min(1, spectrum(45) * 2.79)
+b13 = max(b13 + (t - b13) * min(1, dt * 5), min(t, b13 + dt * 9))
+t = min(1, spectrum(52) * 2.92)
+b14 = max(b14 + (t - b14) * min(1, dt * 5), min(t, b14 + dt * 9))
+t = min(1, spectrum(60) * 3.05)
+b15 = max(b15 + (t - b15) * min(1, dt * 5), min(t, b15 + dt * 9))
+t = max(max(max(max(max(max(max(max(max(max(max(max(max(max(max(max(max(spectrum(0), spectrum(1)), spectrum(2)), spectrum(3)), spectrum(4)), spectrum(5)), spectrum(6)), spectrum(8)), spectrum(10)), spectrum(12)), spectrum(14)), spectrum(17)), spectrum(20)), spectrum(24)), spectrum(28)), spectrum(34)), spectrum(42)), spectrum(52))
+loud = max(t, loud + (t - loud) * min(1, dt * 0.2))
+gain = 0.9 / max(loud, 0.38)
+"""
+
+[[image]]
+id = "back"
+source = "beach-bedroom/back.jpg"
+position = [0.5, 0.5]
+size = 1.0
+max_width = 2
+z = 1
+
+[[text]]
+id = "title-shadow"
+value = "${track.title}"
+fallback = "Song title"
+font = "beach-bedroom/DancingScript-Bold.ttf"
+align = "center"
+position = [0.59531, 0.32500]
+size = 104
+min_size = 54
+reference_height = 1080
+max_width = 0.4
+color = "#2A1838"
+opacity = 0.7
+z = 20
+
+[[text]]
+id = "title"
+value = "${track.title}"
+fallback = "Song title"
+font = "beach-bedroom/DancingScript-Bold.ttf"
+align = "center"
+position = [0.59375, 0.32222]
+size = 104
+min_size = 54
+reference_height = 1080
+max_width = 0.4
+color = "#FFF8EA"
+opacity = 1
+z = 22
+
+[[text]]
+id = "artist-shadow"
+value = "${track.artist}"
+fallback = "Artist"
+font = "beach-bedroom/DancingScript-Bold.ttf"
+align = "center"
+position = [0.59531, 0.40833]
+size = 56
+min_size = 38
+reference_height = 1080
+max_width = 0.4
+color = "#2A1838"
+opacity = 0.7
+z = 20
+
+[[text]]
+id = "artist"
+value = "${track.artist}"
+fallback = "Artist"
+font = "beach-bedroom/DancingScript-Bold.ttf"
+align = "center"
+position = [0.59375, 0.40556]
+size = 56
+min_size = 38
+reference_height = 1080
+max_width = 0.4
+color = "#FFEFD2"
+opacity = 1
+z = 22
+
+[foreground]
+z = 5
+areas = [[0.0, 0.0, 0.001, 0.001]]
+texture = "beach-bedroom/parts.webp"
+sprites = 13
+shader = """
+const SCREEN = vec2f(1920., 1080.);
+fn put(p: vec2f, up: vec2f, wide: f32, a: vec4f, b: vec4f) -> Sprite { return Sprite(p / SCREEN, up / 1080., wide / 1080., a, b); }
+fn box(p: vec2f, half: vec2f, a: vec4f, b: vec4f) -> Sprite { return put(p, vec2f(0., -half.y), half.x, a, b); }
+fn glow(p: vec2f, half: vec2f, color: vec3f) -> Sprite { return box(p, half, vec4f(1., 0., 0., 0.), vec4f(color, 0.)); }
+fn band(x: f32) -> f32 {
+    let v = clamp(x, 0., 1.) * 15.;
+    let i = min(u32(v), 14u);
+    return mix(state(3u + i), state(4u + i), fract(v));
+}
+fn level(x: f32) -> f32 { return clamp(band(x) * state(21u), 0., 1.); }
+fn low() -> f32 { return min(1., state(1u) * state(21u)); }
+fn light(c: vec3f) -> vec3f { return c * (c * (c * .305306 + .682171) + .012523); }
+
+const ATLAS = vec2f(1920., 1400.);
+// The room fills the top of the picture, its alpha is the water; below it the same sea full of golden light.
+fn part(p: vec2f) -> vec4f { return fg_tex(p / ATLAS); }
+fn shine(p: vec2f, half: vec2f, k: f32) -> Sprite { return box(p, half, vec4f(4., k, 0., 0.), vec4f(0.)); }
+fn sprite(i: u32) -> Sprite {
+    let hit = state(0u);
+    let t = frame.time;
+    let f1 = .5 + .3 * sin(t * 9.) + .2 * sin(t * 14.3);
+    let f2 = .5 + .3 * sin(t * 8.1 + 2.) + .2 * sin(t * 15.7);
+    let high = min(1., state(2u) * state(21u) * 1.6);
+    switch i {
+        case 0u: { return box(vec2f(951., 692.), vec2f(707., 154.), vec4f(2., 0., 0., 0.), vec4f(0.)); }
+        case 1u: { return box(vec2f(934., 796.), vec2f(232., 46.), vec4f(6., .15 + .85 * low(), 0., 0.), vec4f(0.)); }
+        case 2u: { return box(vec2f(170., 400.), vec2f(76., 322.), vec4f(3., 0., 0., 0.), vec4f(0.)); }
+        case 3u: { return box(vec2f(1791., 390.), vec2f(129., 312.), vec4f(3., 1., 0., 0.), vec4f(0.)); }
+        case 4u: { return box(vec2f(956., 240.), vec2f(623., 46.), vec4f(5., 0., 0., 0.), vec4f(0.)); }
+        // The hidden light of the ceiling.
+        case 5u: { return shine(vec2f(960., 42.), vec2f(960., 42.), .04 + .55 * hit + .30 * low()); }
+        // The sun.
+        case 6u: { return glow(vec2f(611., 508.), vec2f(250., 170.), vec3f(1., .42, .08) * (.03 + .30 * low() + .08 * hit)); }
+        // Lanterns and the candle, with their light on the deck.
+        case 7u: { return glow(vec2f(490., 797.), vec2f(30., 45.), vec3f(1., .62, .22) * (.12 + .30 * f1 + .60 * high)); }
+        case 8u: { return glow(vec2f(1214., 766.), vec2f(25., 37.), vec3f(1., .62, .22) * (.12 + .30 * f2 + .60 * high)); }
+        case 9u: { return glow(vec2f(1415., 668.), vec2f(17., 25.), vec3f(1., .62, .22) * (.12 + .30 * f2 + .60 * high)); }
+        case 10u: { return glow(vec2f(490., 806.), vec2f(130., 110.), vec3f(1., .42, .09) * (.05 + .08 * f1 + .22 * high)); }
+        case 11u: { return glow(vec2f(1214., 778.), vec2f(110., 95.), vec3f(1., .42, .09) * (.05 + .08 * f2 + .22 * high)); }
+        default: { return glow(vec2f(1415., 672.), vec2f(70., 60.), vec3f(1., .42, .09) * (.04 + .06 * f2 + .16 * high)); }
+    }
+}
+fn sprite_light(c: vec2f, uv: vec2f, a: vec4f, b: vec4f) -> vec4f {
+    let p = uv * SCREEN;
+    let t = frame.time;
+    if (a.x < 1.5) { let d = max(0., 1. - dot(c, c)); return vec4f(b.rgb * d * d, 0.); }
+    if (a.x < 2.5) {
+        let water = part(p).a;
+        if (water < .01) { return vec4f(0.); }
+        // The painted sea comes towards the room in two copies that take turns, and heaves with the bass.
+        let far = p.y - 539.;
+        let near = clamp(far / 245., 0., 1.);
+        let one = fract(t * .24);
+        let two = fract(one + .5);
+        let turn = abs(2. * one - 1.);
+        let heave = (3.5 + 6. * low()) * near * sin(p.x * .011 + t * 1.5 - far * .035) + 1.2 * near * sin(p.x * .037 - t * 2.3);
+        let y1 = clamp(far * (1.08 - .16 * one) + heave, .5, 303.);
+        let y2 = clamp(far * (1.08 - .16 * two) + heave, .5, 303.);
+        var color = light(mix(part(vec2f(p.x, 539. + y1)).rgb, part(vec2f(p.x, 539. + y2)).rgb, turn));
+        // The golden light is the spectrum. It starts under the sun with the bass, the highest notes are
+        // far to the right; each stretch of sea is lit as far towards the room as its note is loud.
+        let row = far / (1. + near * 1.6);
+        let push_ = (sin(row * .55 - t * 1.9) + .7 * sin(row * 1.21 + t * 1.2 + p.x * .01)) * (.04 + .24 * near);
+        let k = (p.x - 611.) / 37. + push_;
+        let j = round(k);
+        let v = level(abs(j) / 26.);
+        let gold = light(mix(part(vec2f(p.x, 1084. + y1)).rgb, part(vec2f(p.x, 1084. + y2)).rgb, turn));
+        let spark = smoothstep(.10, .70, gold.r);
+        let lane = smoothstep(.56, .14, abs(k - j));
+        let body = smoothstep(.15, -.15, near - (.03 + .95 * v) - .20 * (spark - .4));
+        let on = body * mix(.25 + .75 * spark, 1., .6 * lane) * mix(.30, 1., lane);
+        color = mix(color, gold * (1.20 + .35 * state(0u)) + vec3f(.10, .035, .004) * v * spark, on);
+        return vec4f(color * water, water);
+    }
+    if (a.x < 3.5) {
+        // The breeze in the curtains and the big leaves; at the edges the picture stays where it is.
+        let right = a.y > .5;
+        let hang = smoothstep(95., 330., p.y) * select(smoothstep(715., 600., p.y), smoothstep(640., 520., p.y), right);
+        let rim = smoothstep(1., .55, abs(c.x)) + select(0., smoothstep(.2, .8, -c.x), right) * .6;
+        let wave_ = sin(p.y * .0065 - t * 1.2 + a.y * 2. + p.x * .008) + .35 * sin(p.y * .012 - t * 1.9 + p.x * .012);
+        let dx = hang * rim * wave_ * (4. + 8. * low());
+        let v = smoothstep(1., .96, abs(c.x)) * smoothstep(1., .97, abs(c.y));
+        let edge = select(v, max(v, step(.5, -c.x) * smoothstep(1., .97, abs(c.y))), right);
+        return vec4f(light(part(vec2f(clamp(p.x + dx, 1., 1919.), p.y)).rgb) * edge, edge);
+    }
+    if (a.x < 4.5) {
+        // What already shines in the picture shines more.
+        let s = light(part(p).rgb);
+        return vec4f(s * smoothstep(.10, .75, s.r) * a.y, 0.);
+    }
+    if (a.x < 5.5) {
+        let tip = smoothstep(198., 262., p.y) * smoothstep(286., 270., p.y) * smoothstep(1., .98, abs(c.x));
+        if (tip < .01) { return vec4f(0.); }
+        let dx = tip * (sin(p.x * .045 + t * 2.1) + .6 * sin(p.x * .11 - t * 3.1)) * (1.4 + 2.6 * low());
+        return vec4f(light(part(p + vec2f(dx, 0.)).rgb) , 1.);
+    }
+    // Golden water under the net.
+    let s = part(vec2f(p.x, p.y + 545.));
+    let v = s.a * a.y;
+    return vec4f(light(s.rgb) * v, v);
+}
+fn foreground(uv: vec2f) -> vec4f { return vec4f(0.); }
+"""

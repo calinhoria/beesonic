@@ -1,0 +1,465 @@
+name = "Night at the Park"
+version = 1
+# The scene is made of pictures that only fit together in this shape.
+aspect = 1.7778
+fragment = "fn visualize(uv: vec2f) -> vec3f { return vec3f(0.); }"
+
+# The rows of bulbs on the wheel are the spectrum. Every beat sends up a firework.
+[script]
+init = "pulse = 0; low = 0; high = 0; b0 = 0; b1 = 0; b2 = 0; b3 = 0; b4 = 0; b5 = 0; b6 = 0; b7 = 0; b8 = 0; b9 = 0; b10 = 0; b11 = 0; b12 = 0; b13 = 0; b14 = 0; b15 = 0; t = 0; spin = 0; r1 = 9; r2 = 9; r3 = 9; p0 = 0; p1 = 0; p2 = 0; p3 = 0; p4 = 0; p5 = 0; p6 = 0; p7 = 0; p8 = 0; p9 = 0; p10 = 0; p11 = 0; p12 = 0; p13 = 0; p14 = 0; p15 = 0; wheel = 0; train = 16.92; u2 = 0; u3 = 0; u4 = 0; u5 = 0; fall = 0; shot = 0; fx = 0; fy = 0; glow = 0; chase = 0; tint = 0; heart = 0.5; hues = 4"
+beat = "pulse = 1; r3 = r2; r2 = r1; r1 = 0; shot = shot + 1; shot = shot - 4 * floor(shot / 4); fx = sin(time * 7.3); fy = sin(time * 5.1); hues = hues + 1; hues = hues - 5 * floor(hues / 5); tint = 0.12 * clamp(hues, 0, 1) + 0.23 * clamp(hues - 1, 0, 1) + 0.15 * clamp(hues - 2, 0, 1) + 0.1 * clamp(hues - 3, 0, 1); heart = tint + 0.3; heart = heart - 0.64 * floor(heart / 0.64)"
+frame = """
+pulse = pulse * pow(0.02, dt)
+low = low + (bass - low) * min(1, dt * 12)
+high = high + (treble - high) * min(1, dt * 9)
+spin = spin + dt * 1.9
+r1 = r1 + dt; r2 = r2 + dt; r3 = r3 + dt
+t = min(1, spectrum(0) * 1.10)
+b0 = max(b0 + (t - b0) * min(1, dt * 4), min(t, b0 + dt * 8))
+t = min(1, spectrum(1) * 1.23)
+b1 = max(b1 + (t - b1) * min(1, dt * 4), min(t, b1 + dt * 8))
+t = min(1, spectrum(2) * 1.36)
+b2 = max(b2 + (t - b2) * min(1, dt * 4), min(t, b2 + dt * 8))
+t = min(1, spectrum(4) * 1.49)
+b3 = max(b3 + (t - b3) * min(1, dt * 4), min(t, b3 + dt * 8))
+t = min(1, spectrum(6) * 1.62)
+b4 = max(b4 + (t - b4) * min(1, dt * 4), min(t, b4 + dt * 8))
+t = min(1, spectrum(8) * 1.75)
+b5 = max(b5 + (t - b5) * min(1, dt * 4), min(t, b5 + dt * 8))
+t = min(1, spectrum(11) * 1.88)
+b6 = max(b6 + (t - b6) * min(1, dt * 4), min(t, b6 + dt * 8))
+t = min(1, spectrum(14) * 2.01)
+b7 = max(b7 + (t - b7) * min(1, dt * 4), min(t, b7 + dt * 8))
+t = min(1, spectrum(18) * 2.14)
+b8 = max(b8 + (t - b8) * min(1, dt * 4), min(t, b8 + dt * 8))
+t = min(1, spectrum(22) * 2.27)
+b9 = max(b9 + (t - b9) * min(1, dt * 4), min(t, b9 + dt * 8))
+t = min(1, spectrum(27) * 2.40)
+b10 = max(b10 + (t - b10) * min(1, dt * 4), min(t, b10 + dt * 8))
+t = min(1, spectrum(32) * 2.53)
+b11 = max(b11 + (t - b11) * min(1, dt * 4), min(t, b11 + dt * 8))
+t = min(1, spectrum(38) * 2.66)
+b12 = max(b12 + (t - b12) * min(1, dt * 4), min(t, b12 + dt * 8))
+t = min(1, spectrum(45) * 2.79)
+b13 = max(b13 + (t - b13) * min(1, dt * 4), min(t, b13 + dt * 8))
+t = min(1, spectrum(52) * 2.92)
+b14 = max(b14 + (t - b14) * min(1, dt * 4), min(t, b14 + dt * 8))
+t = min(1, spectrum(60) * 3.05)
+b15 = max(b15 + (t - b15) * min(1, dt * 4), min(t, b15 + dt * 8))
+wheel = wheel + dt * (0.10 + 0.38 * low)
+glow = glow + (0.5 * bass + 0.5 * mid - glow) * min(1, dt * 3)
+chase = chase + dt * (2 + 9 * low)
+fall = -1.6621+0.08807*train+1.2541*sin(0.1491*train+0.349)+0.5838*sin(0.2982*train+0.598)+0.2358*sin(0.4472*train+1.242)+0.3013*sin(0.5963*train+1.154)+0.1977*sin(0.7454*train+1.868)+0.0686*sin(0.8945*train+1.756)+0.0805*sin(1.0436*train+2.352)+0.0799*sin(1.1926*train+2.704)+0.0317*sin(1.3417*train+2.930)+0.0096*sin(1.4908*train-2.808)
+train = train + dt * (1.9 + 1.5 * low) * (1 - 1.3 * fall)
+train = train - 26.48 * floor((train - 7.92) / 26.48)
+u2 = max(train - 1.21, 7.92)
+u3 = max(train - 2.37, 7.92)
+u4 = max(train - 3.53, 7.92)
+u5 = max(train - 4.69, 7.92)
+"""
+
+[[image]]
+id = "back"
+source = "park-night/back.jpg"
+position = [0.5, 0.5]
+size = 1.0
+max_width = 2
+z = 1
+
+[[image]]
+id = "flash"
+source = "park-night/flash.png"
+position = ["0.5260*max(0,1-abs(shot-0))+0.4766*max(0,1-abs(shot-1))+0.9219*max(0,1-abs(shot-2))+0.0885*max(0,1-abs(shot-3))+0.02*fx", "0.2130*max(0,1-abs(shot-0))+0.5556*max(0,1-abs(shot-1))+0.2130*max(0,1-abs(shot-2))+0.1759*max(0,1-abs(shot-3))+0.03*fy"]
+size = 0.8
+opacity = "clamp(pulse*pulse,0,1)*clamp(shot+1,0,1)"
+z = 2
+
+[[particles]]
+id = "firework-1"
+count = 190
+position = ["0.5260+0.02*fx", "0.2130+0.03*fy"]
+rate = 0
+burst = "180*max(0,1-abs(shot-0))"
+speed = 0.92
+drag = 2.8
+ball = 1
+gravity = 0.15
+turbulence = 0
+lifetime = 2.2
+size = 2
+trail = 0.34
+twinkle = 0.8
+hue = "tint"
+brightness = 3.2
+color = "#FF4A30"
+end_color = "#FF2010"
+z = 3
+
+[[particles]]
+id = "firework-1-heart"
+count = 70
+position = ["0.5260+0.02*fx", "0.2130+0.03*fy"]
+rate = 0
+burst = "64*max(0,1-abs(shot-0))"
+speed = 0.4
+drag = 2.8
+ball = 1
+gravity = 0.13
+turbulence = 0
+lifetime = 1.6
+size = 1.9
+trail = 0.24
+hue = "heart"
+brightness = 2.8
+color = "#FF5038"
+end_color = "#FF3018"
+z = 4
+
+[[particles]]
+id = "firework-2"
+count = 190
+position = ["0.4766+0.02*fx", "0.5556+0.03*fy"]
+rate = 0
+burst = "180*max(0,1-abs(shot-1))"
+speed = 0.92
+drag = 2.8
+ball = 1
+gravity = 0.15
+turbulence = 0
+lifetime = 2.2
+size = 2
+trail = 0.34
+twinkle = 0.8
+hue = "tint"
+brightness = 3.2
+color = "#FF4A30"
+end_color = "#FF2010"
+z = 5
+
+[[particles]]
+id = "firework-2-heart"
+count = 70
+position = ["0.4766+0.02*fx", "0.5556+0.03*fy"]
+rate = 0
+burst = "64*max(0,1-abs(shot-1))"
+speed = 0.4
+drag = 2.8
+ball = 1
+gravity = 0.13
+turbulence = 0
+lifetime = 1.6
+size = 1.9
+trail = 0.24
+hue = "heart"
+brightness = 2.8
+color = "#FF5038"
+end_color = "#FF3018"
+z = 6
+
+[[particles]]
+id = "firework-3"
+count = 190
+position = ["0.9219+0.02*fx", "0.2130+0.03*fy"]
+rate = 0
+burst = "180*max(0,1-abs(shot-2))"
+speed = 0.92
+drag = 2.8
+ball = 1
+gravity = 0.15
+turbulence = 0
+lifetime = 2.2
+size = 2
+trail = 0.34
+twinkle = 0.8
+hue = "tint"
+brightness = 3.2
+color = "#FF4A30"
+end_color = "#FF2010"
+z = 7
+
+[[particles]]
+id = "firework-3-heart"
+count = 70
+position = ["0.9219+0.02*fx", "0.2130+0.03*fy"]
+rate = 0
+burst = "64*max(0,1-abs(shot-2))"
+speed = 0.4
+drag = 2.8
+ball = 1
+gravity = 0.13
+turbulence = 0
+lifetime = 1.6
+size = 1.9
+trail = 0.24
+hue = "heart"
+brightness = 2.8
+color = "#FF5038"
+end_color = "#FF3018"
+z = 8
+
+[[particles]]
+id = "firework-4"
+count = 200
+position = ["0.0885+0.02*fx", "0.1759+0.03*fy"]
+rate = 0
+burst = "190*max(0,1-abs(shot-3))"
+speed = 0.8
+drag = 2.3
+ball = 1
+gravity = 0.2
+turbulence = 0
+lifetime = 3
+size = 1.7
+trail = 0.48
+twinkle = 0.5
+brightness = 2.6
+color = "#FFC060"
+end_color = "#FF6A10"
+z = 9
+
+[[image]]
+id = "wheel"
+source = "park-night/wheel.png"
+position = [0.23594, 0.38704]
+size = 0.69626
+rotation = "wheel"
+z = 10
+
+[[image]]
+id = "cabin-1"
+source = "park-night/cabin.png"
+position = ["0.2359+0.1858*cos(wheel+0.0000)-0.0307*(0.025+0.07*glow)*sin(time*1.7+0.0)", "0.4361+0.3303*sin(wheel+0.0000)"]
+size = 0.10926
+rotation = "(0.025+0.07*glow)*sin(time*1.7+0.0)"
+z = 11
+
+[[image]]
+id = "cabin-2"
+source = "park-night/cabin.png"
+position = ["0.2359+0.1858*cos(wheel+0.5236)-0.0307*(0.025+0.07*glow)*sin(time*1.7+1.3)", "0.4361+0.3303*sin(wheel+0.5236)"]
+size = 0.10926
+rotation = "(0.025+0.07*glow)*sin(time*1.7+1.3)"
+z = 12
+
+[[image]]
+id = "cabin-3"
+source = "park-night/cabin.png"
+position = ["0.2359+0.1858*cos(wheel+1.0472)-0.0307*(0.025+0.07*glow)*sin(time*1.7+2.6)", "0.4361+0.3303*sin(wheel+1.0472)"]
+size = 0.10926
+rotation = "(0.025+0.07*glow)*sin(time*1.7+2.6)"
+z = 13
+
+[[image]]
+id = "cabin-4"
+source = "park-night/cabin.png"
+position = ["0.2359+0.1858*cos(wheel+1.5708)-0.0307*(0.025+0.07*glow)*sin(time*1.7+3.9)", "0.4361+0.3303*sin(wheel+1.5708)"]
+size = 0.10926
+rotation = "(0.025+0.07*glow)*sin(time*1.7+3.9)"
+z = 14
+
+[[image]]
+id = "cabin-5"
+source = "park-night/cabin.png"
+position = ["0.2359+0.1858*cos(wheel+2.0944)-0.0307*(0.025+0.07*glow)*sin(time*1.7+5.2)", "0.4361+0.3303*sin(wheel+2.0944)"]
+size = 0.10926
+rotation = "(0.025+0.07*glow)*sin(time*1.7+5.2)"
+z = 15
+
+[[image]]
+id = "cabin-6"
+source = "park-night/cabin.png"
+position = ["0.2359+0.1858*cos(wheel+2.6180)-0.0307*(0.025+0.07*glow)*sin(time*1.7+6.5)", "0.4361+0.3303*sin(wheel+2.6180)"]
+size = 0.10926
+rotation = "(0.025+0.07*glow)*sin(time*1.7+6.5)"
+z = 16
+
+[[image]]
+id = "cabin-7"
+source = "park-night/cabin.png"
+position = ["0.2359+0.1858*cos(wheel+3.1416)-0.0307*(0.025+0.07*glow)*sin(time*1.7+7.8)", "0.4361+0.3303*sin(wheel+3.1416)"]
+size = 0.10926
+rotation = "(0.025+0.07*glow)*sin(time*1.7+7.8)"
+z = 17
+
+[[image]]
+id = "cabin-8"
+source = "park-night/cabin.png"
+position = ["0.2359+0.1858*cos(wheel+3.6652)-0.0307*(0.025+0.07*glow)*sin(time*1.7+9.1)", "0.4361+0.3303*sin(wheel+3.6652)"]
+size = 0.10926
+rotation = "(0.025+0.07*glow)*sin(time*1.7+9.1)"
+z = 18
+
+[[image]]
+id = "cabin-9"
+source = "park-night/cabin.png"
+position = ["0.2359+0.1858*cos(wheel+4.1888)-0.0307*(0.025+0.07*glow)*sin(time*1.7+10.4)", "0.4361+0.3303*sin(wheel+4.1888)"]
+size = 0.10926
+rotation = "(0.025+0.07*glow)*sin(time*1.7+10.4)"
+z = 19
+
+[[image]]
+id = "cabin-10"
+source = "park-night/cabin.png"
+position = ["0.2359+0.1858*cos(wheel+4.7124)-0.0307*(0.025+0.07*glow)*sin(time*1.7+11.7)", "0.4361+0.3303*sin(wheel+4.7124)"]
+size = 0.10926
+rotation = "(0.025+0.07*glow)*sin(time*1.7+11.7)"
+z = 20
+
+[[image]]
+id = "cabin-11"
+source = "park-night/cabin.png"
+position = ["0.2359+0.1858*cos(wheel+5.2360)-0.0307*(0.025+0.07*glow)*sin(time*1.7+13.0)", "0.4361+0.3303*sin(wheel+5.2360)"]
+size = 0.10926
+rotation = "(0.025+0.07*glow)*sin(time*1.7+13.0)"
+z = 21
+
+[[image]]
+id = "cabin-12"
+source = "park-night/cabin.png"
+position = ["0.2359+0.1858*cos(wheel+5.7596)-0.0307*(0.025+0.07*glow)*sin(time*1.7+14.3)", "0.4361+0.3303*sin(wheel+5.7596)"]
+size = 0.10926
+rotation = "(0.025+0.07*glow)*sin(time*1.7+14.3)"
+z = 22
+
+[[image]]
+id = "train-5"
+source = "park-night/car.png"
+position = ["1.51919-0.054194*u5+0.03603*sin(0.1491*u5-2.807)+0.01741*sin(0.2982*u5-2.380)+0.01198*sin(0.4472*u5-2.208)+0.00470*sin(0.5963*u5-1.457)+0.00445*sin(0.7454*u5-1.498)+0.00452*sin(0.8945*u5-1.001)+0.00175*sin(1.0436*u5-0.507)", "0.85786+0.000937*u5+0.05807*sin(0.1491*u5+1.972)+0.01835*sin(0.2982*u5+1.154)+0.02580*sin(0.4472*u5-0.938)+0.01407*sin(0.5963*u5+2.117)+0.00559*sin(0.7454*u5-2.347)+0.00465*sin(0.8945*u5+0.954)+0.00091*sin(1.0436*u5-2.975)+0.00213*sin(1.1926*u5-2.055)+0.00056*sin(1.3417*u5+2.257)+0.00018*sin(1.4908*u5+2.194)"]
+size = 0.07778
+rotation = "-1.6621+0.08807*u5+1.2541*sin(0.1491*u5+0.349)+0.5838*sin(0.2982*u5+0.598)+0.2358*sin(0.4472*u5+1.242)+0.3013*sin(0.5963*u5+1.154)+0.1977*sin(0.7454*u5+1.868)+0.0686*sin(0.8945*u5+1.756)+0.0805*sin(1.0436*u5+2.352)+0.0799*sin(1.1926*u5+2.704)+0.0317*sin(1.3417*u5+2.930)+0.0096*sin(1.4908*u5-2.808)"
+z = 23
+
+[[image]]
+id = "train-4"
+source = "park-night/car.png"
+position = ["1.51919-0.054194*u4+0.03603*sin(0.1491*u4-2.807)+0.01741*sin(0.2982*u4-2.380)+0.01198*sin(0.4472*u4-2.208)+0.00470*sin(0.5963*u4-1.457)+0.00445*sin(0.7454*u4-1.498)+0.00452*sin(0.8945*u4-1.001)+0.00175*sin(1.0436*u4-0.507)", "0.85786+0.000937*u4+0.05807*sin(0.1491*u4+1.972)+0.01835*sin(0.2982*u4+1.154)+0.02580*sin(0.4472*u4-0.938)+0.01407*sin(0.5963*u4+2.117)+0.00559*sin(0.7454*u4-2.347)+0.00465*sin(0.8945*u4+0.954)+0.00091*sin(1.0436*u4-2.975)+0.00213*sin(1.1926*u4-2.055)+0.00056*sin(1.3417*u4+2.257)+0.00018*sin(1.4908*u4+2.194)"]
+size = 0.07778
+rotation = "-1.6621+0.08807*u4+1.2541*sin(0.1491*u4+0.349)+0.5838*sin(0.2982*u4+0.598)+0.2358*sin(0.4472*u4+1.242)+0.3013*sin(0.5963*u4+1.154)+0.1977*sin(0.7454*u4+1.868)+0.0686*sin(0.8945*u4+1.756)+0.0805*sin(1.0436*u4+2.352)+0.0799*sin(1.1926*u4+2.704)+0.0317*sin(1.3417*u4+2.930)+0.0096*sin(1.4908*u4-2.808)"
+z = 24
+
+[[image]]
+id = "train-3"
+source = "park-night/car.png"
+position = ["1.51919-0.054194*u3+0.03603*sin(0.1491*u3-2.807)+0.01741*sin(0.2982*u3-2.380)+0.01198*sin(0.4472*u3-2.208)+0.00470*sin(0.5963*u3-1.457)+0.00445*sin(0.7454*u3-1.498)+0.00452*sin(0.8945*u3-1.001)+0.00175*sin(1.0436*u3-0.507)", "0.85786+0.000937*u3+0.05807*sin(0.1491*u3+1.972)+0.01835*sin(0.2982*u3+1.154)+0.02580*sin(0.4472*u3-0.938)+0.01407*sin(0.5963*u3+2.117)+0.00559*sin(0.7454*u3-2.347)+0.00465*sin(0.8945*u3+0.954)+0.00091*sin(1.0436*u3-2.975)+0.00213*sin(1.1926*u3-2.055)+0.00056*sin(1.3417*u3+2.257)+0.00018*sin(1.4908*u3+2.194)"]
+size = 0.07778
+rotation = "-1.6621+0.08807*u3+1.2541*sin(0.1491*u3+0.349)+0.5838*sin(0.2982*u3+0.598)+0.2358*sin(0.4472*u3+1.242)+0.3013*sin(0.5963*u3+1.154)+0.1977*sin(0.7454*u3+1.868)+0.0686*sin(0.8945*u3+1.756)+0.0805*sin(1.0436*u3+2.352)+0.0799*sin(1.1926*u3+2.704)+0.0317*sin(1.3417*u3+2.930)+0.0096*sin(1.4908*u3-2.808)"
+z = 25
+
+[[image]]
+id = "train-2"
+source = "park-night/car.png"
+position = ["1.51919-0.054194*u2+0.03603*sin(0.1491*u2-2.807)+0.01741*sin(0.2982*u2-2.380)+0.01198*sin(0.4472*u2-2.208)+0.00470*sin(0.5963*u2-1.457)+0.00445*sin(0.7454*u2-1.498)+0.00452*sin(0.8945*u2-1.001)+0.00175*sin(1.0436*u2-0.507)", "0.85786+0.000937*u2+0.05807*sin(0.1491*u2+1.972)+0.01835*sin(0.2982*u2+1.154)+0.02580*sin(0.4472*u2-0.938)+0.01407*sin(0.5963*u2+2.117)+0.00559*sin(0.7454*u2-2.347)+0.00465*sin(0.8945*u2+0.954)+0.00091*sin(1.0436*u2-2.975)+0.00213*sin(1.1926*u2-2.055)+0.00056*sin(1.3417*u2+2.257)+0.00018*sin(1.4908*u2+2.194)"]
+size = 0.07778
+rotation = "-1.6621+0.08807*u2+1.2541*sin(0.1491*u2+0.349)+0.5838*sin(0.2982*u2+0.598)+0.2358*sin(0.4472*u2+1.242)+0.3013*sin(0.5963*u2+1.154)+0.1977*sin(0.7454*u2+1.868)+0.0686*sin(0.8945*u2+1.756)+0.0805*sin(1.0436*u2+2.352)+0.0799*sin(1.1926*u2+2.704)+0.0317*sin(1.3417*u2+2.930)+0.0096*sin(1.4908*u2-2.808)"
+z = 26
+
+[[image]]
+id = "train-1"
+source = "park-night/front.png"
+position = ["1.51919-0.054194*train+0.03603*sin(0.1491*train-2.807)+0.01741*sin(0.2982*train-2.380)+0.01198*sin(0.4472*train-2.208)+0.00470*sin(0.5963*train-1.457)+0.00445*sin(0.7454*train-1.498)+0.00452*sin(0.8945*train-1.001)+0.00175*sin(1.0436*train-0.507)", "0.85786+0.000937*train+0.05807*sin(0.1491*train+1.972)+0.01835*sin(0.2982*train+1.154)+0.02580*sin(0.4472*train-0.938)+0.01407*sin(0.5963*train+2.117)+0.00559*sin(0.7454*train-2.347)+0.00465*sin(0.8945*train+0.954)+0.00091*sin(1.0436*train-2.975)+0.00213*sin(1.1926*train-2.055)+0.00056*sin(1.3417*train+2.257)+0.00018*sin(1.4908*train+2.194)"]
+size = 0.07778
+rotation = "-1.6621+0.08807*train+1.2541*sin(0.1491*train+0.349)+0.5838*sin(0.2982*train+0.598)+0.2358*sin(0.4472*train+1.242)+0.3013*sin(0.5963*train+1.154)+0.1977*sin(0.7454*train+1.868)+0.0686*sin(0.8945*train+1.756)+0.0805*sin(1.0436*train+2.352)+0.0799*sin(1.1926*train+2.704)+0.0317*sin(1.3417*train+2.930)+0.0096*sin(1.4908*train-2.808)"
+z = 27
+
+[[image]]
+id = "cover"
+source = "${track.cover}"
+position = [0.77604, 0.24259]
+size = 0.34259
+aspect = 1
+z = 28
+
+[[text]]
+id = "title"
+value = "${track.title}"
+fallback = "Song title"
+font = "park-night/Poppins-ExtraBold.ttf"
+align = "center"
+position = [0.77604, 0.49074]
+size = 92
+reference_height = 1080
+color = "#FFFFFF"
+max_width = 0.4
+min_size = 50
+z = 29
+
+[[text]]
+id = "artist"
+value = "${track.artist}"
+fallback = "Artist"
+font = "park-night/Poppins-ExtraBold.ttf"
+align = "center"
+position = [0.77604, 0.5787]
+size = 62
+reference_height = 1080
+color = "#F2BE4B"
+max_width = 0.4
+min_size = 40
+z = 30
+
+[foreground]
+# The bulbs on the wheel and along the rail.
+areas = [[0.0, 0.0, 0.001, 0.001]]
+sprites = 164
+shader = """
+const RAIL = array<vec2f, 56>(vec2f(-4.0, 992.5), vec2f(29.8, 981.1), vec2f(63.5, 969.7), vec2f(97.6, 959.3), vec2f(132.1, 950.4), vec2f(167.1, 943.4), vec2f(202.3, 938.3), vec2f(237.8, 935.2), vec2f(273.4, 934.0), vec2f(309.1, 934.9), vec2f(344.6, 938.1), vec2f(379.8, 943.1), vec2f(414.9, 949.8), vec2f(449.6, 957.6), vec2f(484.3, 966.1), vec2f(518.9, 974.5), vec2f(553.7, 982.3), vec2f(588.7, 988.9), vec2f(624.0, 993.9), vec2f(659.4, 997.5), vec2f(695.0, 999.9), vec2f(730.6, 1000.8), vec2f(766.2, 999.9), vec2f(801.8, 997.4), vec2f(837.2, 993.7), vec2f(872.5, 988.8), vec2f(907.6, 982.7), vec2f(942.6, 975.5), vec2f(977.3, 967.5), vec2f(1011.9, 958.9), vec2f(1046.4, 950.0), vec2f(1081.0, 941.4), vec2f(1115.7, 933.5), vec2f(1150.7, 926.6), vec2f(1185.8, 920.6), vec2f(1221.1, 915.4), vec2f(1256.5, 911.0), vec2f(1291.9, 907.6), vec2f(1327.5, 904.9), vec2f(1363.1, 903.1), vec2f(1398.7, 901.9), vec2f(1434.3, 901.1), vec2f(1470.0, 900.6), vec2f(1505.6, 900.4), vec2f(1541.2, 900.9), vec2f(1576.9, 902.1), vec2f(1612.4, 904.2), vec2f(1647.9, 907.6), vec2f(1683.3, 912.1), vec2f(1718.4, 917.8), vec2f(1753.4, 924.7), vec2f(1788.1, 932.9), vec2f(1822.4, 942.5), vec2f(1856.4, 953.3), vec2f(1890.2, 964.7), vec2f(1924.0, 975.8));
+const HUB = vec2f(453., 418.);
+const PIN = 356.7;
+// Where a place on the screen is hidden by a cabin hanging in front of the wheel.
+fn cabin(p: vec2f) -> f32 {
+    let turn = state(40u);
+    let i = round((atan2(p.y - HUB.y - 59.0, p.x - HUB.x) - turn) / .5235988);
+    var hid = 0.;
+    for (var k = -1.; k < 1.5; k += 1.) {
+        let a = turn + (i + k) * .5235988;
+        let d = abs(p - HUB - PIN * vec2f(cos(a), sin(a)) - vec2f(0., 73.2)) - vec2f(38.8, 42.5);
+        hid = max(hid, smoothstep(1., -1., max(d.x, d.y)));
+    }
+    return hid;
+}
+fn place(p: vec2f, up: vec2f, wide: f32, a: vec4f, b: vec4f) -> Sprite { return Sprite(p / vec2f(1920., 1080.), up / 1080., wide / 1080., a, b); }
+
+fn bulb(r: f32, on: f32, size: f32, tone: vec3f) -> vec4f {
+    let body = smoothstep(size, size - 1.6, r);
+    let col = mix(tone * .16, mix(tone, vec3f(1., .93, .74), smoothstep(size, 0., r)), on);
+    let halo = tone * on * .55 * exp(-r * r / (size * size * 3.2));
+    return vec4f(col * body + halo * (1. - body), body);
+}
+
+fn sprite(i: u32) -> Sprite {
+    let turn = state(40u);
+    if i < 36u {
+        // A row of bulbs from the hub outward: deep sounds at one end, high ones at the other.
+        let a = turn + f32(i) * .1745329;
+        let d = vec2f(cos(a), sin(a));
+        let side = abs(f32(i) - 18.) / 18.;
+        return place(HUB + d * 150., d * 100., 9., vec4f(0., state(3u + u32(side * 15.)), f32(i % 2u), 0.), vec4f(0.));
+    }
+    if i < 108u {
+        let k = f32(i - 36u);
+        let a = turn + k * .0872665;
+        let p = HUB + (PIN + 5.) * vec2f(cos(a), sin(a));
+        let on = .45 + .55 * step(2., (k + floor(state(52u))) % 4.) + .4 * state(0u);
+        return place(p, vec2f(0., 13.), 13., vec4f(1., min(on, 1.), 4.6, 0.), vec4f(1.));
+    }
+    var rail = RAIL;
+    let k = i - 108u;
+    let level = state(3u + k * 16u / 56u);
+    return place(rail[k], vec2f(0., 20.), 20., vec4f(2., .35 + .65 * smoothstep(.04, .5, level), 5.2, 0.), vec4f(0.));
+}
+fn sprite_light(c: vec2f, uv: vec2f, a: vec4f, b: vec4f) -> vec4f {
+    let gold = vec3f(1., .50, .10);
+    if a.x < .5 {
+        let y = (c.y * .5 + .5) * 14.;
+        let lit = smoothstep(0., .6, a.y * 15. - floor(y));
+        let r = length(vec2f(c.x * 9., (fract(y) - .5) * 14.29));
+        return bulb(r, lit, 4.3, select(gold, vec3f(1., .78, .48), a.z > .5)) * smoothstep(9., 6., r);
+    }
+    let size = select(20., 13., a.x < 1.5);
+    let r = length(c) * size;
+    var light = bulb(r, a.y, a.z, gold) * smoothstep(size, size * .7, r);
+    if b.x > .5 { light *= 1. - cabin(uv * vec2f(1920., 1080.)); }
+    return light;
+}
+fn foreground(uv: vec2f) -> vec4f { return vec4f(0.); }
+"""

@@ -1,0 +1,274 @@
+name = "Bar Cabinet"
+version = 1
+# The scene is made of pictures that only fit together in this shape.
+aspect = 1.7778
+fragment = "fn visualize(uv: vec2f) -> vec3f { return vec3f(0.); }"
+
+# Every bottle fills with light from below as the spectrum; the beer in the mug follows the bass.
+[script]
+init = "pulse = 0; low = 0; high = 0; b0 = 0; b1 = 0; b2 = 0; b3 = 0; b4 = 0; b5 = 0; b6 = 0; b7 = 0; b8 = 0; b9 = 0; b10 = 0; b11 = 0; b12 = 0; b13 = 0; b14 = 0; b15 = 0; t = 0; spin = 0; r1 = 9; r2 = 9; r3 = 9; beer = 0.3"
+beat = "pulse = 1; r3 = r2; r2 = r1; r1 = 0"
+frame = """
+pulse = pulse * pow(0.02, dt)
+low = low + (bass - low) * min(1, dt * 12)
+high = high + (treble - high) * min(1, dt * 9)
+spin = spin + dt * 1.9
+r1 = r1 + dt; r2 = r2 + dt; r3 = r3 + dt
+t = min(1, spectrum(0) * 1.10)
+b0 = max(b0 + (t - b0) * min(1, dt * 4), min(t, b0 + dt * 8))
+t = min(1, spectrum(1) * 1.23)
+b1 = max(b1 + (t - b1) * min(1, dt * 4), min(t, b1 + dt * 8))
+t = min(1, spectrum(2) * 1.36)
+b2 = max(b2 + (t - b2) * min(1, dt * 4), min(t, b2 + dt * 8))
+t = min(1, spectrum(4) * 1.49)
+b3 = max(b3 + (t - b3) * min(1, dt * 4), min(t, b3 + dt * 8))
+t = min(1, spectrum(6) * 1.62)
+b4 = max(b4 + (t - b4) * min(1, dt * 4), min(t, b4 + dt * 8))
+t = min(1, spectrum(8) * 1.75)
+b5 = max(b5 + (t - b5) * min(1, dt * 4), min(t, b5 + dt * 8))
+t = min(1, spectrum(11) * 1.88)
+b6 = max(b6 + (t - b6) * min(1, dt * 4), min(t, b6 + dt * 8))
+t = min(1, spectrum(14) * 2.01)
+b7 = max(b7 + (t - b7) * min(1, dt * 4), min(t, b7 + dt * 8))
+t = min(1, spectrum(18) * 2.14)
+b8 = max(b8 + (t - b8) * min(1, dt * 4), min(t, b8 + dt * 8))
+t = min(1, spectrum(22) * 2.27)
+b9 = max(b9 + (t - b9) * min(1, dt * 4), min(t, b9 + dt * 8))
+t = min(1, spectrum(27) * 2.40)
+b10 = max(b10 + (t - b10) * min(1, dt * 4), min(t, b10 + dt * 8))
+t = min(1, spectrum(32) * 2.53)
+b11 = max(b11 + (t - b11) * min(1, dt * 4), min(t, b11 + dt * 8))
+t = min(1, spectrum(38) * 2.66)
+b12 = max(b12 + (t - b12) * min(1, dt * 4), min(t, b12 + dt * 8))
+t = min(1, spectrum(45) * 2.79)
+b13 = max(b13 + (t - b13) * min(1, dt * 4), min(t, b13 + dt * 8))
+t = min(1, spectrum(52) * 2.92)
+b14 = max(b14 + (t - b14) * min(1, dt * 4), min(t, b14 + dt * 8))
+t = min(1, spectrum(60) * 3.05)
+b15 = max(b15 + (t - b15) * min(1, dt * 4), min(t, b15 + dt * 8))
+beer = beer + (clamp(0.25 + 0.95 * low, 0, 1) - beer) * min(1, dt * 5)
+"""
+
+[[image]]
+id = "back"
+source = "bar-cabinet/back.jpg"
+position = [0.5, 0.5]
+size = 1.0
+max_width = 2
+z = 1
+
+[[text]]
+id = "title-shadow"
+value = "${track.title}"
+fallback = "Song title"
+font = "bar-cabinet/Fraunces-SoftBlack.ttf"
+align = "center"
+position = [0.33574, 0.75604]
+size = 142
+reference_height = 1080
+max_width = 0.4167
+min_size = 84
+color = "#000000"
+opacity = 0.55
+z = 20
+
+[[text]]
+id = "title-side"
+value = "${track.title}"
+fallback = "Song title"
+font = "bar-cabinet/Fraunces-SoftBlack.ttf"
+align = "center"
+position = [0.33377, 0.75165]
+size = 142
+reference_height = 1080
+max_width = 0.4167
+min_size = 84
+color = "#6E3E0A"
+z = 21
+
+[[text]]
+id = "title-edge"
+value = "${track.title}"
+fallback = "Song title"
+font = "bar-cabinet/Fraunces-SoftBlack.ttf"
+align = "center"
+position = [0.33150, 0.74640]
+size = 142
+reference_height = 1080
+max_width = 0.4167
+min_size = 84
+color = "#FFE9A6"
+z = 22
+
+[[text]]
+id = "title"
+value = "${track.title}"
+fallback = "Song title"
+font = "bar-cabinet/Fraunces-SoftBlack.ttf"
+align = "center"
+position = [0.33229, 0.74815]
+size = 142
+reference_height = 1080
+max_width = 0.4167
+min_size = 84
+color = "#E3A63C"
+z = 23
+
+[[text]]
+id = "artist-shadow"
+value = "${track.artist}"
+fallback = "Artist"
+font = "bar-cabinet/Fraunces-SoftBlack.ttf"
+align = "center"
+position = [0.33414, 0.86348]
+size = 76
+reference_height = 1080
+max_width = 0.4167
+min_size = 56
+color = "#000000"
+opacity = 0.55
+z = 20
+
+[[text]]
+id = "artist-side"
+value = "${track.artist}"
+fallback = "Artist"
+font = "bar-cabinet/Fraunces-SoftBlack.ttf"
+align = "center"
+position = [0.33308, 0.86114]
+size = 76
+reference_height = 1080
+max_width = 0.4167
+min_size = 56
+color = "#6E3E0A"
+z = 21
+
+[[text]]
+id = "artist-edge"
+value = "${track.artist}"
+fallback = "Artist"
+font = "bar-cabinet/Fraunces-SoftBlack.ttf"
+align = "center"
+position = [0.33187, 0.85832]
+size = 76
+reference_height = 1080
+max_width = 0.4167
+min_size = 56
+color = "#FFE9A6"
+z = 22
+
+[[text]]
+id = "artist"
+value = "${track.artist}"
+fallback = "Artist"
+font = "bar-cabinet/Fraunces-SoftBlack.ttf"
+align = "center"
+position = [0.33229, 0.85926]
+size = 76
+reference_height = 1080
+max_width = 0.4167
+min_size = 56
+color = "#E3A63C"
+z = 23
+
+# Light in the bottles and on the counter, the beer with its foam, and bubbles: nothing else is drawn.
+[foreground]
+z = 5
+areas = [[0.0, 0.0, 0.001, 0.001]]
+texture = "bar-cabinet/lit.jpg"
+sprites = 53
+shader = """
+const SCREEN = vec2f(1920., 1080.);
+// Where one bottle's part of the shelf ends and the next begins.
+const UPPER = array<f32, 11>(45., 278., 472., 649., 864., 1047., 1235., 1410., 1580., 1744., 1885.);
+const LOWER = array<f32, 11>(45., 234., 431., 653., 841., 982., 1145., 1335., 1520., 1707., 1885.);
+fn put(p: vec2f, up: vec2f, wide: f32, a: vec4f, b: vec4f) -> Sprite { return Sprite(p / SCREEN, up / 1080., wide / 1080., a, b); }
+fn none() -> Sprite { return Sprite(vec2f(-9.), vec2f(0., .0001), .0001, vec4f(0.), vec4f(0.)); }
+fn hash(n: u32) -> f32 {
+    var h = n * 747796405u + 2891336453u;
+    h = ((h >> ((h >> 28u) + 4u)) ^ h) * 277803737u;
+    return f32((h >> 22u) ^ h) / 4294967296.;
+}
+fn band(x: f32) -> f32 {
+    let v = clamp(x, 0., 1.) * 15.;
+    let i = min(u32(v), 14u);
+    return mix(state(3u + i), state(4u + i), fract(v));
+}
+// The low notes are at the left below and at the right above.
+fn level(k: u32, upper: bool) -> f32 { return clamp(.06 + 1.1 * band(select(f32(k), 9. - f32(k), upper) / 9.), 0., 1.); }
+fn light(c: vec3f) -> vec3f { return c * (c * (c * .305306 + .682171) + .012523); }
+// Height of the beer in the middle of the mug.
+fn surface() -> f32 { return mix(925., 772., state(24u)); }
+fn sprite(i: u32) -> Sprite {
+    let low = state(1u);
+    if (i < 20u) {
+        let upper = i < 10u;
+        let k = i % 10u;
+        var u = UPPER;
+        var l = LOWER;
+        let x = select(vec2f(l[k], l[k + 1u]), vec2f(u[k], u[k + 1u]), upper);
+        let y = select(vec2f(350., 712.), vec2f(6., 358.), upper);
+        let half = .5 * vec2f(x.y - x.x + 24., y.y - y.x);
+        return put(vec2f(.5 * (x.x + x.y), .5 * (y.x + y.y)), vec2f(0., -half.y), half.x, vec4f(1., level(k, upper), level(k, true), select(0., 1., upper)), vec4f(half.x, 0., 0., 0.));
+    }
+    if (i == 20u) {
+        // The shelves mirrored in the counter.
+        return put(vec2f(960., 1038.), vec2f(0., -42.), 960., vec4f(2., .15 + .85 * low, 0., 0.), vec4f(0.));
+    }
+    if (i == 21u) {
+        let top = surface() - 12.;
+        return put(vec2f(1466.5, .5 * (top + 1064.)), vec2f(0., -.5 * (1064. - top)), 117., vec4f(3., surface(), 1.5 + 6. * low, 1. + .30 * low + .25 * state(0u)), vec4f(0.));
+    }
+    if (i < 52u) {
+        // Bubbles rise in the beer.
+        let k = i - 22u;
+        let way = frame.time * (.22 + .25 * hash(k + 40u)) + hash(k + 80u);
+        let n = k * 64u + u32(way) % 64u;
+        let up = fract(way);
+        let y = mix(985., surface() + 8., up);
+        let r = (2.2 + 3.4 * hash(n + 900u)) * smoothstep(0., .08, up);
+        return put(vec2f(1370. + 192. * hash(n + 300u) + 4. * sin(y * .04 + f32(k)), y), vec2f(0., -r), r, vec4f(4., 0., 0., 0.), vec4f(0.));
+    }
+    if (i == 52u) {
+        // The foam lies on the beer and is shaken on every beat.
+        let age = state(21u);
+        let tall = 46. * (1. + .16 * exp(-age * 5.) * sin(age * 21.) + .05 * sin(frame.time * 1.7));
+        return put(vec2f(1466., surface() + 7. - tall), vec2f(.02 * tall * sin(frame.time * 2.3), -tall), 117., vec4f(5., 0., 0., 0.), vec4f(0.));
+    }
+    return none();
+}
+fn sprite_light(c: vec2f, uv: vec2f, a: vec4f, b: vec4f) -> vec4f {
+    let p = uv * SCREEN;
+    if (a.x < 1.5) {
+        // The light climbs up the bottle. Under the upper shelf it comes from the bottle above.
+        let h = c.y * .5 + .5;
+        let under = (1. - a.w) * clamp((425. - p.y) * .016, 0., 1.);
+        let on = mix(a.y, a.z, under);
+        let climb = clamp(.25 + (on * 1.25 - h) * 2.2, 0., 1.);
+        let v = clamp(max(climb, under * on), 0., 1.) * min(1., on * 3.) * clamp((1. - abs(c.x)) * b.x / 24., 0., 1.) * clamp((1. - abs(c.y)) * 25., 0., 1.);
+        return vec4f(light(fg_tex(uv).rgb) * (1. + .55 * on * on) * v, v);
+    }
+    if (a.x < 2.5) {
+        let v = a.y * clamp((c.y * -1. + 1.) * 6., 0., 1.) * clamp((1. - c.y) * 4., 0., 1.);
+        return vec4f(light(fg_tex(uv).rgb) * v, v);
+    }
+    if (a.x < 3.5) {
+        let top = a.y + a.z * (.6 * sin(p.x * .045 + frame.time * 5.) + .4 * sin(p.x * .083 - frame.time * 7.1));
+        let v = clamp(p.y - top, 0., 1.) * clamp((1. - abs(c.x)) * 40., 0., 1.) * clamp((1064. - p.y) * .07, 0., 1.);
+        return vec4f(light(fg_tex(uv).rgb) * a.w * v, v);
+    }
+    if (a.x < 4.5) {
+        let r = length(c);
+        let ring = max(0., 1. - abs(r - .72) * 4.) * .34 + max(0., 1. - length(c - vec2f(-.3, .3)) * 3.5) * .7;
+        return vec4f(vec3f(1., .80, .36) * ring, 0.);
+    }
+    if (a.x < 5.5) {
+        let t = fg_tex(vec2f(418. - c.x * 117.5, 846. - c.y * 45.5) / SCREEN).rgb;
+        let v = clamp((t.g - .30) * 4.5, 0., 1.) * clamp((1. - abs(c.x)) * 30., 0., 1.) * clamp((1. + c.y) * 9., 0., 1.);
+        return vec4f(light(t) * v, v);
+    }
+    return vec4f(0.);
+}
+
+fn foreground(uv: vec2f) -> vec4f { return vec4f(0.); }
+"""

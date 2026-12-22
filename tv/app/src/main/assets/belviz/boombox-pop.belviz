@@ -1,0 +1,447 @@
+name = "Pop Boombox"
+version = 1
+# The scene is made of pictures that only fit together in this shape.
+aspect = 1.7778
+fragment = "fn visualize(uv: vec2f) -> vec3f { return vec3f(0.); }"
+
+# The toy jumps on every beat. Each shape around it follows its own part of the sound.
+# Sixteen parts of the sound, from deep to high; they rise fast and fall slowly.
+# r1, r2 and r3 are the seconds since the last three beats.
+[script]
+init = "pulse = 0; low = 0; high = 0; b0 = 0; b1 = 0; b2 = 0; b3 = 0; b4 = 0; b5 = 0; b6 = 0; b7 = 0; b8 = 0; b9 = 0; b10 = 0; b11 = 0; b12 = 0; b13 = 0; b14 = 0; b15 = 0; t = 0; spin = 0; r1 = 9; r2 = 9; r3 = 9; side = 1; kick = 0; jump = 0; turn = 0; tilt = 0; grow = 1; toyx = 0.5; toyy = 0.6; tc = 1; ts = 0; shot = 0"
+beat = "pulse = 1; r3 = r2; r2 = r1; r1 = 0; side = 0 - side; kick = 0.45 + 0.55 * min(1, bass); shot = shot + 1; shot = shot - 1000 * floor(shot / 1000)"
+frame = """
+pulse = pulse * pow(0.02, dt)
+low = low + (bass - low) * min(1, dt * 12)
+high = high + (treble - high) * min(1, dt * 9)
+spin = spin + dt * 1.9
+r1 = r1 + dt; r2 = r2 + dt; r3 = r3 + dt
+t = min(1, spectrum(0) * 1.10)
+b0 = max(b0 + (t - b0) * min(1, dt * 4), min(t, b0 + dt * 8))
+t = min(1, spectrum(1) * 1.23)
+b1 = max(b1 + (t - b1) * min(1, dt * 4), min(t, b1 + dt * 8))
+t = min(1, spectrum(2) * 1.36)
+b2 = max(b2 + (t - b2) * min(1, dt * 4), min(t, b2 + dt * 8))
+t = min(1, spectrum(4) * 1.49)
+b3 = max(b3 + (t - b3) * min(1, dt * 4), min(t, b3 + dt * 8))
+t = min(1, spectrum(6) * 1.62)
+b4 = max(b4 + (t - b4) * min(1, dt * 4), min(t, b4 + dt * 8))
+t = min(1, spectrum(8) * 1.75)
+b5 = max(b5 + (t - b5) * min(1, dt * 4), min(t, b5 + dt * 8))
+t = min(1, spectrum(11) * 1.88)
+b6 = max(b6 + (t - b6) * min(1, dt * 4), min(t, b6 + dt * 8))
+t = min(1, spectrum(14) * 2.01)
+b7 = max(b7 + (t - b7) * min(1, dt * 4), min(t, b7 + dt * 8))
+t = min(1, spectrum(18) * 2.14)
+b8 = max(b8 + (t - b8) * min(1, dt * 4), min(t, b8 + dt * 8))
+t = min(1, spectrum(22) * 2.27)
+b9 = max(b9 + (t - b9) * min(1, dt * 4), min(t, b9 + dt * 8))
+t = min(1, spectrum(27) * 2.40)
+b10 = max(b10 + (t - b10) * min(1, dt * 4), min(t, b10 + dt * 8))
+t = min(1, spectrum(32) * 2.53)
+b11 = max(b11 + (t - b11) * min(1, dt * 4), min(t, b11 + dt * 8))
+t = min(1, spectrum(38) * 2.66)
+b12 = max(b12 + (t - b12) * min(1, dt * 4), min(t, b12 + dt * 8))
+t = min(1, spectrum(45) * 2.79)
+b13 = max(b13 + (t - b13) * min(1, dt * 4), min(t, b13 + dt * 8))
+t = min(1, spectrum(52) * 2.92)
+b14 = max(b14 + (t - b14) * min(1, dt * 4), min(t, b14 + dt * 8))
+t = min(1, spectrum(60) * 3.05)
+b15 = max(b15 + (t - b15) * min(1, dt * 4), min(t, b15 + dt * 8))
+jump = max(0, 0.62 * r1 * (0.36 - r1) * kick)
+turn = turn + (side * 0.055 * kick - turn) * min(1, dt * 9)
+tilt = 0.012 * sin(time * 0.9) + turn * exp(0 - 2.2 * r1)
+grow = 1 + 0.05 * pulse + 0.025 * low
+toyx = 0.5 + 0.004 * sin(time * 0.7)
+toyy = 0.625 - jump - 0.006 * sin(time * 1.6)
+tc = cos(tilt)
+ts = sin(tilt)
+"""
+
+# --- The room ---
+[[image]]
+id = "back"
+source = "boombox-pop/back.jpg"
+position = ["0.5+0.003*sin(time*0.3)", 0.5]
+size = "1.03+0.012*low"
+max_width = 2
+z = 1
+
+# --- Light on the floor, and a ring running over it on each beat ---
+# --- Shapes thrown out of the speakers ---
+[[image]]
+id = "shape-1"
+source = "boombox-pop/shape3.png"
+position = ["0.15+-0.0319*b1+-0.0094*pulse+0.004*sin(time*0.60+0)", "0.335+-0.0491*b1+-0.0144*pulse+0.010*sin(time*0.80+0.0)"]
+size = "0.15*(0.80+0.42*b1)"
+rotation = "0.0+0.10*sin(time*0.50+0)+-0.25*b1"
+z = 5
+
+[[image]]
+id = "shape-2"
+source = "boombox-pop/shape1.png"
+position = ["0.085+-0.0412*b0+-0.0121*pulse+0.004*sin(time*0.67+1)", "0.52+-0.0165*b0+-0.0048*pulse+0.010*sin(time*0.86+1.3)"]
+size = "0.27*(0.80+0.42*b0)"
+rotation = "-0.15+0.10*sin(time*0.58+2)+0.25*b0"
+z = 6
+
+[[image]]
+id = "shape-3"
+source = "boombox-pop/shape5.png"
+position = ["0.225+-0.0376*b5+-0.0110*pulse+0.004*sin(time*0.74+2)", "0.52+-0.0341*b5+-0.0100*pulse+0.010*sin(time*0.92+2.6)"]
+size = "0.105*(0.80+0.42*b5)"
+rotation = "0.2+0.10*sin(time*0.66+4)+-0.25*b5"
+z = 7
+
+[[image]]
+id = "shape-4"
+source = "boombox-pop/shape2.png"
+position = ["0.095+-0.0401*b3+-0.0118*pulse+0.004*sin(time*0.81+3)", "0.76+0.0234*b3+0.0069*pulse+0.010*sin(time*0.98+3.9)"]
+size = "0.11*(0.80+0.42*b3)"
+rotation = "0.15+0.10*sin(time*0.74+6)+0.25*b3"
+z = 8
+
+[[image]]
+id = "shape-5"
+source = "boombox-pop/shape6.png"
+position = ["0.215+-0.0341*b8+-0.0100*pulse+0.004*sin(time*0.88+4)", "0.775+0.0441*b8+0.0129*pulse+0.010*sin(time*1.04+5.2)"]
+size = "0.13*(0.80+0.42*b8)"
+rotation = "-0.3+0.10*sin(time*0.82+8)+-0.25*b8"
+z = 9
+
+[[image]]
+id = "shape-6"
+source = "boombox-pop/shape8.png"
+position = ["0.045+-0.0349*b11+-0.0102*pulse+0.004*sin(time*0.95+5)", "0.27+-0.0421*b11+-0.0124*pulse+0.010*sin(time*1.10+6.5)"]
+size = "0.1*(0.80+0.42*b11)"
+rotation = "0.0+0.10*sin(time*0.90+10)+0.25*b11"
+z = 10
+
+[[image]]
+id = "shape-7"
+source = "boombox-pop/shape7.png"
+position = ["0.835+0.0312*b2+0.0092*pulse+0.004*sin(time*1.02+6)", "0.365+-0.0505*b2+-0.0148*pulse+0.010*sin(time*1.16+7.8)"]
+size = "0.14*(0.80+0.42*b2)"
+rotation = "0.1+0.10*sin(time*0.98+12)+-0.25*b2"
+z = 11
+
+[[image]]
+id = "shape-8"
+source = "boombox-pop/shape1.png"
+position = ["0.915+0.0412*b0+0.0121*pulse+0.004*sin(time*1.09+7)", "0.54+-0.0165*b0+-0.0048*pulse+0.010*sin(time*1.22+9.1)"]
+size = "0.26*(0.80+0.42*b0)"
+rotation = "0.25+0.10*sin(time*1.06+14)+0.25*b0"
+z = 12
+
+[[image]]
+id = "shape-9"
+source = "boombox-pop/shape4.png"
+position = ["0.775+0.0360*b6+0.0105*pulse+0.004*sin(time*1.16+8)", "0.52+-0.0392*b6+-0.0115*pulse+0.010*sin(time*1.28+10.4)"]
+size = "0.11*(0.80+0.42*b6)"
+rotation = "0.3+0.10*sin(time*1.14+16)+-0.25*b6"
+z = 13
+
+[[image]]
+id = "shape-10"
+source = "boombox-pop/shape2.png"
+position = ["0.9+0.0310*b4+0.0091*pulse+0.004*sin(time*1.23+9)", "0.255+-0.0508*b4+-0.0149*pulse+0.010*sin(time*1.34+11.7)"]
+size = "0.105*(0.80+0.42*b4)"
+rotation = "-0.35+0.10*sin(time*1.22+18)+0.25*b4"
+z = 14
+
+[[image]]
+id = "shape-11"
+source = "boombox-pop/shape5.png"
+position = ["0.905+0.0402*b7+0.0118*pulse+0.004*sin(time*1.30+10)", "0.775+0.0226*b7+0.0066*pulse+0.010*sin(time*1.40+13.0)"]
+size = "0.14*(0.80+0.42*b7)"
+rotation = "0.0+0.10*sin(time*1.30+20)+-0.25*b7"
+z = 15
+
+[[image]]
+id = "shape-12"
+source = "boombox-pop/shape6.png"
+position = ["0.785+0.0345*b10+0.0101*pulse+0.004*sin(time*1.37+11)", "0.79+0.0431*b10+0.0127*pulse+0.010*sin(time*1.46+14.3)"]
+size = "0.11*(0.80+0.42*b10)"
+rotation = "0.35+0.10*sin(time*1.38+22)+0.25*b10"
+z = 16
+
+[[image]]
+id = "shape-13"
+source = "boombox-pop/shape8.png"
+position = ["0.955+0.0419*b13+0.0123*pulse+0.004*sin(time*1.44+12)", "0.7+0.0087*b13+0.0025*pulse+0.010*sin(time*1.52+15.6)"]
+size = "0.085*(0.80+0.42*b13)"
+rotation = "0.0+0.10*sin(time*1.46+24)+-0.25*b13"
+z = 17
+
+# --- Confetti ---
+# --- The boombox; its parts follow it when it jumps ---
+[[image]]
+id = "shadow"
+source = "boombox-pop/shadow.png"
+position = ["toyx", 0.935]
+size = "0.17*(1-1.6*jump)"
+opacity = "0.8-3*jump"
+max_width = 2
+z = 20
+
+[[image]]
+id = "boombox"
+source = "boombox-pop/boombox.png"
+position = ["toyx", "toyy"]
+size = "0.5498*grow"
+rotation = "tilt"
+max_width = 2
+z = 21
+
+[[image]]
+id = "cone-left"
+source = "boombox-pop/cone-left.png"
+position = ["toyx+(-0.1505*tc-0.0307*ts)*grow", "toyy+(-0.2675*ts+0.0546*tc)*grow"]
+size = "0.2147*grow*(1+0.04*low+0.05*pulse)"
+rotation = "tilt"
+z = 22
+
+[[image]]
+id = "cap-left"
+source = "boombox-pop/cap-left.png"
+position = ["toyx+(-0.1468*tc-0.0344*ts)*grow", "toyy+(-0.2610*ts+0.0611*tc)*grow"]
+size = "0.0889*grow*(1+0.12*low+0.20*pulse)"
+rotation = "tilt"
+z = 23
+
+[[image]]
+id = "cone-right"
+source = "boombox-pop/cone-right.png"
+position = ["toyx+(0.1718*tc-0.0521*ts)*grow", "toyy+(0.3054*ts+0.0926*tc)*grow"]
+size = "0.2073*grow*(1+0.04*low+0.05*pulse)"
+rotation = "tilt"
+z = 24
+
+[[image]]
+id = "cap-right"
+source = "boombox-pop/cap-right.png"
+position = ["toyx+(0.1619*tc-0.0552*ts)*grow", "toyy+(0.2878*ts+0.0981*tc)*grow"]
+size = "0.0889*grow*(1+0.12*low+0.20*pulse)"
+rotation = "tilt"
+z = 25
+
+[[image]]
+id = "reel-left"
+source = "boombox-pop/reel-left.png"
+position = ["toyx+(-0.0219*tc-0.0245*ts)*grow", "toyy+(-0.0389*ts+0.0435*tc)*grow"]
+size = "0.0648*grow*(1)"
+rotation = "spin"
+z = 26
+
+[[image]]
+id = "reel-right"
+source = "boombox-pop/reel-right.png"
+position = ["toyx+(0.0453*tc-0.0286*ts)*grow", "toyy+(0.0805*ts+0.0509*tc)*grow"]
+size = "0.0648*grow*(1)"
+rotation = "spin+0.5"
+z = 27
+
+# --- The song ---
+[[text]]
+id = "title-shadow"
+value = "${track.title}"
+fallback = "Song title"
+font = "boombox-pop/RacingSansOne-Regular.ttf"
+align = "center"
+position = [0.5089, "0.1307-0.006*pulse"]
+size = 190
+reference_height = 1080
+color = "#12061F"
+max_width = 0.8
+rotation = -0.035
+z = 28
+
+[[text]]
+id = "title-deep"
+value = "${track.title}"
+fallback = "Song title"
+font = "boombox-pop/RacingSansOne-Regular.ttf"
+align = "center"
+position = [0.5042, "0.1224-0.006*pulse"]
+size = 190
+reference_height = 1080
+color = "#1FD8E0"
+max_width = 0.8
+rotation = -0.035
+z = 29
+
+[[text]]
+id = "title"
+value = "${track.title}"
+fallback = "Song title"
+font = "boombox-pop/RacingSansOne-Regular.ttf"
+align = "center"
+position = [0.5, "0.115-0.006*pulse"]
+size = 190
+reference_height = 1080
+color = "#FF3DA5"
+max_width = 0.8
+rotation = -0.035
+z = 31
+
+[[image]]
+id = "ribbon"
+source = "boombox-pop/ribbon.png"
+position = [0.5, "0.245-0.004*pulse"]
+size = 0.105
+max_width = 2
+rotation = -0.02
+z = 32
+
+[[text]]
+id = "artist"
+value = "${track.artist}"
+fallback = "Artist"
+font = "boombox-pop/RacingSansOne-Regular.ttf"
+align = "center"
+position = [0.498, "0.2415-0.004*pulse"]
+size = 62
+reference_height = 1080
+color = "#1A0A2E"
+max_width = 0.25
+rotation = -0.04
+z = 33
+
+# Everything that is not a picture is made of small pieces, so nothing covers the screen.
+[foreground]
+areas = [[0.0, 0.0, 0.001, 0.001]]
+texture = "boombox-pop/boombox.png"
+sprites = 239
+shader = """
+const SCREEN = vec2f(1920., 1080.);
+// `up` and `wide` are half the height and half the width, in pixels of 1920x1080.
+fn put(p: vec2f, up: vec2f, wide: f32, a: vec4f, b: vec4f) -> Sprite { return Sprite(p / SCREEN, up / 1080., wide / 1080., a, b); }
+fn none() -> Sprite { return Sprite(vec2f(-9.), vec2f(0., .0001), .0001, vec4f(0.), vec4f(0.)); }
+fn hash(n: u32) -> f32 {
+    var h = n * 747796405u + 2891336453u;
+    h = ((h >> ((h >> 28u) + 4u)) ^ h) * 277803737u;
+    return f32((h >> 22u) ^ h) / 4294967296.;
+}
+// The sound itself, smoothed a little.
+fn sound(at: f32) -> f32 {
+    let i = u32(clamp(at, 0., 1.) * 2030.);
+    return (wave(i) + wave(i + 4u) + wave(i + 8u) + wave(i + 12u)) * .25;
+}
+
+
+// From the screen to the pixels of the toy's own picture, and back.
+fn toy(uv: vec2f) -> vec2f {
+    let d = (uv - vec2f(state(30u), state(31u))) * SCREEN / state(29u);
+    let c = state(32u);
+    let s = state(33u);
+    return vec2f(842., 557.) + vec2f(d.x * c + d.y * s, d.y * c - d.x * s);
+}
+fn turned(d: vec2f) -> vec2f {
+    let c = state(32u);
+    let s = state(33u);
+    return vec2f(d.x * c - d.y * s, d.y * c + d.x * s) * state(29u);
+}
+fn screen(p: vec2f) -> vec2f { return vec2f(state(30u), state(31u)) * SCREEN + turned(p - vec2f(842., 557.)); }
+// How much of a place the boombox hides.
+fn hidden(uv: vec2f) -> f32 {
+    let q = (toy(uv) - vec2f(388., 260.)) / vec2f(908., 594.);
+    if (any(q < vec2f(0.)) || any(q > vec2f(1.))) { return 0.; }
+    return fg_tex(q).a;
+}
+// A pixel face: it blinks, and the mouth is the sound.
+fn face(q: vec2f) -> vec3f {
+    let cell = floor(q);
+    let lamp = smoothstep(.54, .40, max(abs(fract(q.x) - .5), abs(fract(q.y) - .5)));
+    let low = state(1u);
+    let t = frame.time;
+    let shut = step(.94, fract(t * .31)) + step(.97, fract(t * .31 + .42));
+    let x = abs(cell.x - 34.5);
+    var c = vec3f(.05, .02, .09);
+    let tall = select(select(2., 3., state(0u) > .35), .4, shut > .5);
+    if (x > 8. && x < 12. && abs(cell.y - 3.5) < tall) { c = vec3f(.15, 1., 1.); }
+    let open = 1. + 3.6 * low;
+    let mouth = abs(cell.y - 5.) - open * (1. - pow(x / 6., 2.));
+    if (x < 6. && mouth < .4) { c = vec3f(1., .16, .60); }
+    if (x < 6. && mouth < -1.) { c = vec3f(.30, .02, .16); }
+    // Ears: the same sound on both sides.
+    if (x > 15.) {
+        let k = clamp((x - 15.) / 19., 0., 1.);
+        let s = sound(k * .4) * 6.5 * smoothstep(0., .2, k) * smoothstep(1., .85, k);
+        let d = cell.y - 4.5 - clamp(s, -4., 4.);
+        c += mix(vec3f(1., .16, .6), vec3f(1., .85, .1), k) * exp(-d * d * 1.2);
+    }
+    return c * lamp;
+}
+
+fn sprite(i: u32) -> Sprite {
+    if (i < 96u) {
+        // Rings run over the floor on each beat.
+        let age = state(21u + i / 48u);
+        if (age >= .9) { return none(); }
+        let size = 467. * (.10 + .48 * min(1., age));
+        let half = 3.14159 / 48.;
+        let a = f32(i % 48u) * 2. * half;
+        let d = vec2f(cos(a) * 4., sin(a));
+        let along = vec2f(-sin(a) * 4., cos(a)) * size * half;
+        let out = normalize(vec2f(along.y, -along.x));
+        let tall = 6. + 9. * abs(cos(a));
+        return put(vec2f(960., 972.) + d * size, out * (tall + 6.), length(along) + 4. + (tall + 6.) * abs(dot(d, normalize(along)) / dot(d, out)), vec4f(0., cos(a), sin(a), size), vec4f(vec3f(.19, .83, 1.) * .55 * (1. - 1.1 * age), abs(dot(out, d))));
+    }
+    if (i < 228u) {
+        // Confetti: flakes of paper that turn as they fall.
+        let k = i - 96u;
+        let burst = (k / 22u) % 3u;
+        let right = k >= 66u;
+        let seed = (u32(state(34u)) + 1000u - burst) * 64u + k % 22u + select(0u, 32u, right);
+        let life = 1.1 + .5 * hash(seed + 7000u);
+        let age = state(21u + burst);
+        if (age >= life) { return none(); }
+        let side = select(-1., 1., right);
+        let a = 1.15 + 1.7 * (hash(seed + 14000u) - .5);
+        let v = vec2f(sin(a) * side, -cos(a)) * (560. + 620. * hash(seed + 21000u));
+        let h = hash(seed + 28000u);
+        let at = vec2f(960. + side * 317., 670.) + v * age * (1. - .18 * age) + vec2f(14. * sin(age * 7. + h * 9.), 430. * age * age);
+        let turn = h * 6.28 + age * (3. + 5. * h) * side;
+        var paint = array<vec3f, 4>(vec3f(1., .66, .003), vec3f(1., .05, .35), vec3f(.02, .74, .80), vec3f(1., 1., 1.));
+        let small = min(1., (life - age) * 6.);
+        let flip = cos(age * (9. + 6. * h) + h * 20.);
+        return put(at, vec2f(sin(turn), cos(turn)) * (7. + 4. * h) * small, 5.5 * max(abs(flip), .12) * small, vec4f(1., 0., 0., 0.), vec4f(paint[u32(h * 3.99)] * (.62 + .38 * abs(flip)), 0.));
+    }
+    if (i == 228u) {
+        // The display.
+        return put(screen(vec2f(870., 460.8)), turned(vec2f(0., 52.)), 211. * state(29u), vec4f(2., 0., 0., 0.), vec4f(0.));
+    }
+    // White marks beside the speakers, thrown out on a beat.
+    let k = i - 229u;
+    let age = state(21u);
+    if (age > .32) { return none(); }
+    let right = k >= 5u;
+    let a = (f32(k % 5u) - 2.) * .38;
+    let d = vec2f(cos(a) * select(-1., 1., right), sin(a));
+    let start = 150. + 330. * age;
+    let long = 130. * (1. - age / .32);
+    return put(screen(select(vec2f(553., 616.), vec2f(1172., 657.), right) + d * (start + .5 * long)), turned(d * .5 * long), 22. * state(29u), vec4f(3., (1. - age / .4) * 21., 0., 0.), vec4f(0.));
+}
+fn sprite_light(c: vec2f, uv: vec2f, a: vec4f, b: vec4f) -> vec4f {
+    if (a.x < .5) {
+        // Neighbours meet exactly on a line from the middle of the ring.
+        let q = (uv * SCREEN - vec2f(960., 972.)) / vec2f(4., 1.);
+        if (abs(a.y * q.y - a.z * q.x) > .0655435 * (a.y * q.x + a.z * q.y)) { return vec4f(0.); }
+        let e = length(q);
+        let off = (e - a.w) * b.w / (6. + 9. * abs(q.x) / e);
+        let d = max(0., 1. - off * off);
+        return vec4f(b.rgb * d * d * (1. - hidden(uv)), 0.);
+    }
+    if (a.x < 1.5) { return vec4f(b.rgb, 1.) * (1. - hidden(uv)); }
+    if (a.x < 2.5) {
+        // Its edge goes down to the right.
+        let p = toy(uv);
+        let q = vec2f((p.x - 660.) / 6., (p.y - 410. - (p.x - 660.) * .0965) / 6.1);
+        if (q.x < 0. || q.x > 70. || q.y < 0. || q.y > 10.) { return vec4f(0.); }
+        return vec4f(face(q), 1.);
+    }
+    let w = smoothstep(1.5, 0., abs(c.x) * 22. - a.y * (c.y * .5 + .5));
+    return vec4f(w);
+}
+fn foreground(uv: vec2f) -> vec4f { return vec4f(0.); }
+"""

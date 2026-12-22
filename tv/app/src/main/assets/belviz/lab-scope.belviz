@@ -1,0 +1,197 @@
+name = "Lab Instrument"
+version = 1
+# The scene is made of pictures that only fit together in this shape.
+aspect = 1.7778
+fragment = "fn visualize(uv: vec2f) -> vec3f { return vec3f(0.); }"
+
+# Two traces are the left and the right channel; the other screen is the spectrum with its peaks held.
+[script]
+init = "pulse = 0; low = 0; high = 0; b0 = 0; b1 = 0; b2 = 0; b3 = 0; b4 = 0; b5 = 0; b6 = 0; b7 = 0; b8 = 0; b9 = 0; b10 = 0; b11 = 0; b12 = 0; b13 = 0; b14 = 0; b15 = 0; t = 0; spin = 0; r1 = 9; r2 = 9; r3 = 9; vl = 0; vr = 0; loud = 0.6; gain = 1"
+beat = "pulse = 1; r3 = r2; r2 = r1; r1 = 0"
+frame = """
+pulse = pulse * pow(0.02, dt)
+low = low + (bass - low) * min(1, dt * 12)
+high = high + (treble - high) * min(1, dt * 9)
+spin = spin + dt * 1.9
+r1 = r1 + dt; r2 = r2 + dt; r3 = r3 + dt
+t = min(1, spectrum(0) * 1.10)
+b0 = max(b0 + (t - b0) * min(1, dt * 4), min(t, b0 + dt * 8))
+t = min(1, spectrum(1) * 1.23)
+b1 = max(b1 + (t - b1) * min(1, dt * 4), min(t, b1 + dt * 8))
+t = min(1, spectrum(2) * 1.36)
+b2 = max(b2 + (t - b2) * min(1, dt * 4), min(t, b2 + dt * 8))
+t = min(1, spectrum(4) * 1.49)
+b3 = max(b3 + (t - b3) * min(1, dt * 4), min(t, b3 + dt * 8))
+t = min(1, spectrum(6) * 1.62)
+b4 = max(b4 + (t - b4) * min(1, dt * 4), min(t, b4 + dt * 8))
+t = min(1, spectrum(8) * 1.75)
+b5 = max(b5 + (t - b5) * min(1, dt * 4), min(t, b5 + dt * 8))
+t = min(1, spectrum(11) * 1.88)
+b6 = max(b6 + (t - b6) * min(1, dt * 4), min(t, b6 + dt * 8))
+t = min(1, spectrum(14) * 2.01)
+b7 = max(b7 + (t - b7) * min(1, dt * 4), min(t, b7 + dt * 8))
+t = min(1, spectrum(18) * 2.14)
+b8 = max(b8 + (t - b8) * min(1, dt * 4), min(t, b8 + dt * 8))
+t = min(1, spectrum(22) * 2.27)
+b9 = max(b9 + (t - b9) * min(1, dt * 4), min(t, b9 + dt * 8))
+t = min(1, spectrum(27) * 2.40)
+b10 = max(b10 + (t - b10) * min(1, dt * 4), min(t, b10 + dt * 8))
+t = min(1, spectrum(32) * 2.53)
+b11 = max(b11 + (t - b11) * min(1, dt * 4), min(t, b11 + dt * 8))
+t = min(1, spectrum(38) * 2.66)
+b12 = max(b12 + (t - b12) * min(1, dt * 4), min(t, b12 + dt * 8))
+t = min(1, spectrum(45) * 2.79)
+b13 = max(b13 + (t - b13) * min(1, dt * 4), min(t, b13 + dt * 8))
+t = min(1, spectrum(52) * 2.92)
+b14 = max(b14 + (t - b14) * min(1, dt * 4), min(t, b14 + dt * 8))
+t = min(1, spectrum(60) * 3.05)
+b15 = max(b15 + (t - b15) * min(1, dt * 4), min(t, b15 + dt * 8))
+t = max(max(max(max(max(max(max(max(max(max(max(max(max(max(max(max(max(spectrum(0), spectrum(1)), spectrum(2)), spectrum(3)), spectrum(4)), spectrum(5)), spectrum(6)), spectrum(8)), spectrum(10)), spectrum(12)), spectrum(14)), spectrum(17)), spectrum(20)), spectrum(24)), spectrum(28)), spectrum(34)), spectrum(42)), spectrum(52))
+loud = max(t, loud + (t - loud) * min(1, dt * 0.2))
+gain = 0.88 / max(loud, 0.38)
+vl = vl + (min(1, gain * (0.5 * bass + 0.32 * mid)) - vl) * min(1, dt * 9)
+vr = vr + (min(1, gain * (0.34 * bass + 0.29 * mid + 0.24 * treble)) - vr) * min(1, dt * 9)
+"""
+
+[[image]]
+id = "back"
+source = "lab-scope/back.jpg"
+position = [0.5, 0.5]
+size = 1.0
+max_width = 2
+z = 1
+
+[[waveform]]
+id = "left"
+type = "linear"
+data = "trace"
+bars = 256
+position = [0.27917, 0.18148]
+width = 0.39375
+audio_channel = "left"
+amplitude = 0.06111
+thickness = 2.6
+color = "#FFEA00"
+opacity = 1.0
+z = 4
+
+[[waveform]]
+id = "right"
+type = "linear"
+data = "trace"
+bars = 256
+position = [0.27917, 0.3537]
+width = 0.39375
+audio_channel = "right"
+amplitude = 0.06111
+thickness = 2.6
+color = "#1FE6FF"
+opacity = 1.0
+z = 4
+
+[[waveform]]
+id = "spectrum"
+type = "spectrum"
+data = "analyzer"
+joined = true
+bars = 256
+position = [0.75964, 0.43889]
+width = 0.3974
+amplitude = 0.34259
+smoothing = 0.22
+color = "#035A03"
+vertical_stops = [{ at = 0.4, color = "#0BC208" }, { at = 0.8, color = "#2BFF14" }]
+blend_stops = true
+peaks = true
+peak_hold = 0.6
+peak_fall = 0.12
+peak_size = 2.4
+peak_color = "#A8FF3A"
+z = 4
+
+[[text]]
+id = "title"
+value = "${track.title}"
+fallback = "Song title"
+font = "lab-scope/IBMPlexSans-Medium.ttf"
+align = "left"
+position = [0.37604, 0.64815]
+size = 60
+reference_height = 1080
+max_width = 0.208
+min_size = 46
+color = "#5CFF2E"
+z = 20
+
+[[text]]
+id = "artist"
+value = "${track.artist}"
+fallback = "Artist"
+font = "lab-scope/IBMPlexSans-Medium.ttf"
+align = "left"
+position = [0.37604, 0.69630]
+size = 36
+reference_height = 1080
+max_width = 0.208
+min_size = 30
+color = "#45D824"
+z = 20
+
+# The small bars of the display and the light of the buttons: nothing else is drawn.
+[foreground]
+z = 5
+areas = [[0.0, 0.0, 0.001, 0.001]]
+sprites = 31
+shader = """
+const SCREEN = vec2f(1920., 1080.);
+fn put(p: vec2f, up: vec2f, wide: f32, a: vec4f, b: vec4f) -> Sprite { return Sprite(p / SCREEN, up / 1080., wide / 1080., a, b); }
+fn none() -> Sprite { return Sprite(vec2f(-9.), vec2f(0., .0001), .0001, vec4f(0.), vec4f(0.)); }
+fn box(p: vec2f, half: vec2f, a: vec4f, b: vec4f) -> Sprite { return put(p, vec2f(0., -half.y), half.x, a, b); }
+fn hash(n: u32) -> f32 {
+    var h = n * 747796405u + 2891336453u;
+    h = ((h >> ((h >> 28u) + 4u)) ^ h) * 277803737u;
+    return f32((h >> 22u) ^ h) / 4294967296.;
+}
+fn band(x: f32) -> f32 {
+    let v = clamp(x, 0., 1.) * 15.;
+    let i = min(u32(v), 14u);
+    return mix(state(3u + i), state(4u + i), fract(v));
+}
+fn light(c: vec3f) -> vec3f { return c * (c * (c * .305306 + .682171) + .012523); }
+// Soft light added to the picture.
+fn glow(p: vec2f, half: vec2f, color: vec3f) -> Sprite { return box(p, half, vec4f(1., 0., 0., 0.), vec4f(color, 0.)); }
+// A needle from `near` to `far` from its pin, `a` from straight up.
+fn needle(pin: vec2f, a: f32, near: f32, far: f32, wide: f32, color: vec3f, alpha: f32) -> Sprite {
+    let d = vec2f(sin(a), -cos(a));
+    return put(pin + d * .5 * (near + far), d * .5 * (far - near), wide + 1., vec4f(2., wide, alpha, 0.), vec4f(color, 0.));
+}
+
+const KEYS = array<vec4f, 8>(vec4f(148., 571., 0., 0.), vec4f(254., 571., 1., 1.), vec4f(1068., 571., 2., 0.), vec4f(1587., 571., 2., 1.), vec4f(735., 842., 2., 0.), vec4f(1416., 711., 2., 1.), vec4f(1685., 702., 2., 0.), vec4f(162., 863., 0., 0.));
+fn sprite(i: u32) -> Sprite {
+    if (i < 8u) {
+        var keys = KEYS;
+        let k = keys[i];
+        let color = select(select(vec3f(.05, 1., .08), vec3f(0., .75, 1.), k.z < 1.5), vec3f(1., .80, .02), k.z < .5);
+        return glow(k.xy, vec2f(66., 40.), color * (.04 + .55 * state(select(25u, 24u, k.w < .5))));
+    }
+    if (i < 30u) {
+        let k = f32(i - 8u);
+        return box(vec2f(1150. + 8.4 * k, 718.), vec2f(3.2, 44.), vec4f(3., band(k / 21.), 0., 0.), vec4f(0.));
+    }
+    return glow(vec2f(1458., 560.), vec2f(400., 60.), vec3f(.04, .5, .05) * (.02 + .12 * state(1u)));
+}
+fn sprite_light(c: vec2f, uv: vec2f, a: vec4f, b: vec4f) -> vec4f {
+    if (a.x < 1.5) {
+        let d = max(0., 1. - dot(c, c));
+        return vec4f(b.rgb * d * d, 0.);
+    }
+    if (a.x < 2.5) {
+        let v = clamp(a.y - abs(c.x) * (a.y + 1.) + .5, 0., 1.) * a.z;
+        return vec4f(b.rgb * v, v);
+    }
+    let y = c.y * .5 + .5;
+    let v = step(y, .05 + .95 * a.y);
+    return vec4f(mix(vec3f(.02, .45, .02), vec3f(.35, 1., .06), y) * v, v);
+}
+fn foreground(uv: vec2f) -> vec4f { return vec4f(0.); }
+"""

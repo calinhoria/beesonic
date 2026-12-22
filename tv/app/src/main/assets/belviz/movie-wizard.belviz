@@ -1,0 +1,407 @@
+name = "Wizard Hall"
+version = 1
+# The scene is made of pictures that only fit together in this shape.
+aspect = 1.7778
+fragment = "fn visualize(uv: vec2f) -> vec3f { return vec3f(0.); }"
+
+# The floating candles are the spectrum, each potion is a note, the cauldron smokes with the bass.
+[script]
+init = "pulse = 0; low = 0; high = 0; b0 = 0; b1 = 0; b2 = 0; b3 = 0; b4 = 0; b5 = 0; b6 = 0; b7 = 0; b8 = 0; b9 = 0; b10 = 0; b11 = 0; b12 = 0; b13 = 0; b14 = 0; b15 = 0; t = 0; spin = 0; r1 = 9; r2 = 9; r3 = 9; step = 0; loud = 0.6; gain = 1; hold = 9; r4 = 9; r5 = 9; koi = 9; go = 0; shot = 0; fl = 0; sw = 0; sv = 0; tw = 0; tv = 0; hp = 0; hv = 0; la = 0; lv = 0; ra = 0; rv = 0; sd = 1; dd = 0"
+beat = "pulse = 1; r5 = r4; r4 = r3; r3 = r2; r2 = r1; r1 = 0; step = step + min(1, floor(hold / 0.34)); step = step - 64 * floor(step / 64); hold = hold * (1 - min(1, floor(hold / 0.34))); go = min(1, floor(koi / 5)); koi = koi * (1 - go); shot = shot + 1; shot = shot - 1000 * floor(shot / 1000); fl = max(fl, 1 - min(1, step - 4 * floor(step / 4))); hv = hv + 20; sd = 1 - 2 * (step - 2 * floor(step / 2)); lv = lv + 36 * (shot - 2 * floor(shot / 2)); rv = rv + 36 * (1 - shot + 2 * floor(shot / 2))"
+frame = """
+pulse = pulse * pow(0.02, dt)
+low = low + (bass - low) * min(1, dt * 12)
+high = high + (treble - high) * min(1, dt * 9)
+spin = spin + dt * 1.9
+r1 = r1 + dt; r2 = r2 + dt; r3 = r3 + dt; r4 = r4 + dt; r5 = r5 + dt; koi = koi + dt
+t = min(1, spectrum(0) * 1.10)
+b0 = max(b0 + (t - b0) * min(1, dt * 4), min(t, b0 + dt * 8))
+t = min(1, spectrum(1) * 1.23)
+b1 = max(b1 + (t - b1) * min(1, dt * 4), min(t, b1 + dt * 8))
+t = min(1, spectrum(2) * 1.36)
+b2 = max(b2 + (t - b2) * min(1, dt * 4), min(t, b2 + dt * 8))
+t = min(1, spectrum(4) * 1.49)
+b3 = max(b3 + (t - b3) * min(1, dt * 4), min(t, b3 + dt * 8))
+t = min(1, spectrum(6) * 1.62)
+b4 = max(b4 + (t - b4) * min(1, dt * 4), min(t, b4 + dt * 8))
+t = min(1, spectrum(8) * 1.75)
+b5 = max(b5 + (t - b5) * min(1, dt * 4), min(t, b5 + dt * 8))
+t = min(1, spectrum(11) * 1.88)
+b6 = max(b6 + (t - b6) * min(1, dt * 4), min(t, b6 + dt * 8))
+t = min(1, spectrum(14) * 2.01)
+b7 = max(b7 + (t - b7) * min(1, dt * 4), min(t, b7 + dt * 8))
+t = min(1, spectrum(18) * 2.14)
+b8 = max(b8 + (t - b8) * min(1, dt * 4), min(t, b8 + dt * 8))
+t = min(1, spectrum(22) * 2.27)
+b9 = max(b9 + (t - b9) * min(1, dt * 4), min(t, b9 + dt * 8))
+t = min(1, spectrum(27) * 2.40)
+b10 = max(b10 + (t - b10) * min(1, dt * 4), min(t, b10 + dt * 8))
+t = min(1, spectrum(32) * 2.53)
+b11 = max(b11 + (t - b11) * min(1, dt * 4), min(t, b11 + dt * 8))
+t = min(1, spectrum(38) * 2.66)
+b12 = max(b12 + (t - b12) * min(1, dt * 4), min(t, b12 + dt * 8))
+t = min(1, spectrum(45) * 2.79)
+b13 = max(b13 + (t - b13) * min(1, dt * 4), min(t, b13 + dt * 8))
+t = min(1, spectrum(52) * 2.92)
+b14 = max(b14 + (t - b14) * min(1, dt * 4), min(t, b14 + dt * 8))
+t = min(1, spectrum(60) * 3.05)
+b15 = max(b15 + (t - b15) * min(1, dt * 4), min(t, b15 + dt * 8))
+hold = hold + dt
+t = max(max(max(max(max(max(max(max(max(max(max(max(max(max(max(max(max(spectrum(0), spectrum(1)), spectrum(2)), spectrum(3)), spectrum(4)), spectrum(5)), spectrum(6)), spectrum(8)), spectrum(10)), spectrum(12)), spectrum(14)), spectrum(17)), spectrum(20)), spectrum(24)), spectrum(28)), spectrum(34)), spectrum(42)), spectrum(52))
+loud = max(t, loud + (t - loud) * min(1, dt * 0.2))
+fl = fl * pow(0.03, dt)
+dd = min(dt, 0.033)
+sv = sv + ((sd - sw) * 80 - sv * 10) * dd
+sw = sw + sv * dd
+tv = tv + ((sw - tw) * 70 - tv * 8) * dd
+tw = tw + tv * dd
+hv = hv - (hp * 190 + hv * 12) * dd
+hp = hp + hv * dd
+lv = lv - (la * 230 + lv * 13) * dd
+la = la + lv * dd
+rv = rv - (ra * 230 + rv * 13) * dd
+ra = ra + rv * dd
+gain = 0.88 / max(loud, 0.38)
+"""
+
+[[image]]
+id = "back"
+source = "movie-wizard/back.jpg"
+position = [0.5, 0.5]
+size = 1.0
+max_width = 2
+z = 1
+
+[[text]]
+id = "title-1"
+value = "${track.title}"
+fallback = "Song title"
+font = "movie-wizard/DancingScript-Bold.ttf"
+align = "center"
+position = [0.50000, 0.37796]
+size = 186
+reference_height = 1080
+max_width = 0.46
+min_size = 92
+color = "#FF8A10"
+opacity = 0.28
+z = 20
+
+[[text]]
+id = "title-2"
+value = "${track.title}"
+fallback = "Song title"
+font = "movie-wizard/DancingScript-Bold.ttf"
+align = "center"
+position = [0.50000, 0.36870]
+size = 186
+reference_height = 1080
+max_width = 0.46
+min_size = 92
+color = "#FF8A10"
+opacity = 0.28
+z = 21
+
+[[text]]
+id = "title-3"
+value = "${track.title}"
+fallback = "Song title"
+font = "movie-wizard/DancingScript-Bold.ttf"
+align = "center"
+position = [0.50260, 0.37333]
+size = 186
+reference_height = 1080
+max_width = 0.46
+min_size = 92
+color = "#FF8A10"
+opacity = 0.28
+z = 22
+
+[[text]]
+id = "title-4"
+value = "${track.title}"
+fallback = "Song title"
+font = "movie-wizard/DancingScript-Bold.ttf"
+align = "center"
+position = [0.49740, 0.37333]
+size = 186
+reference_height = 1080
+max_width = 0.46
+min_size = 92
+color = "#FF8A10"
+opacity = 0.28
+z = 23
+
+[[text]]
+id = "title-5"
+value = "${track.title}"
+fallback = "Song title"
+font = "movie-wizard/DancingScript-Bold.ttf"
+align = "center"
+position = [0.50104, 0.37611]
+size = 186
+reference_height = 1080
+max_width = 0.46
+min_size = 92
+color = "#5A2A00"
+opacity = 0.8
+z = 24
+
+[[text]]
+id = "title"
+value = "${track.title}"
+fallback = "Song title"
+font = "movie-wizard/DancingScript-Bold.ttf"
+align = "center"
+position = [0.50000, 0.37333]
+size = 186
+reference_height = 1080
+max_width = 0.46
+min_size = 92
+color = "#FFDC84"
+z = 25
+
+[[text]]
+id = "artist-1"
+value = "${track.artist}"
+fallback = "Artist"
+font = "movie-wizard/DancingScript-Bold.ttf"
+align = "center"
+position = [0.50000, 0.52722]
+size = 80
+reference_height = 1080
+max_width = 0.36
+min_size = 50
+color = "#FF8A10"
+opacity = 0.35
+z = 26
+
+[[text]]
+id = "artist-2"
+value = "${track.artist}"
+fallback = "Artist"
+font = "movie-wizard/DancingScript-Bold.ttf"
+align = "center"
+position = [0.50104, 0.52630]
+size = 80
+reference_height = 1080
+max_width = 0.36
+min_size = 50
+color = "#5A2A00"
+opacity = 0.8
+z = 27
+
+[[text]]
+id = "artist"
+value = "${track.artist}"
+fallback = "Artist"
+font = "movie-wizard/DancingScript-Bold.ttf"
+align = "center"
+position = [0.50000, 0.52444]
+size = 80
+reference_height = 1080
+max_width = 0.36
+min_size = 50
+color = "#FFD071"
+z = 28
+
+[foreground]
+z = 5
+areas = [[0.0, 0.0, 0.001, 0.001]]
+texture = "movie-wizard/lit.webp"
+sprites = 226
+shader = """
+const SCREEN = vec2f(1920., 1080.);
+fn put(p: vec2f, up: vec2f, wide: f32, a: vec4f, b: vec4f) -> Sprite { return Sprite(p / SCREEN, up / 1080., wide / 1080., a, b); }
+fn none() -> Sprite { return Sprite(vec2f(-9.), vec2f(0., .0001), .0001, vec4f(0.), vec4f(0.)); }
+fn box(p: vec2f, half: vec2f, a: vec4f, b: vec4f) -> Sprite { return put(p, vec2f(0., -half.y), half.x, a, b); }
+fn hash(n: u32) -> f32 {
+    var h = n * 747796405u + 2891336453u;
+    h = ((h >> ((h >> 28u) + 4u)) ^ h) * 277803737u;
+    return f32((h >> 22u) ^ h) / 4294967296.;
+}
+fn band(x: f32) -> f32 {
+    let v = clamp(x, 0., 1.) * 15.;
+    let i = min(u32(v), 14u);
+    return mix(state(3u + i), state(4u + i), fract(v));
+}
+fn level(x: f32) -> f32 { return clamp(band(x) * state(26u), 0., 1.); }
+fn light(c: vec3f) -> vec3f { return c * (c * (c * .305306 + .682171) + .012523); }
+// Seconds since the last five beats.
+fn beat(k: u32) -> f32 { return state(select(25u, 21u, k < 3u) + k); }
+
+// The picture has the scene with every light on; the background is the same scene in the dark.
+const ATLAS = vec2f(1920., 1312.);
+// Lights: left, top, right, bottom; then their note (under 0: the bass), how bright they are at
+// rest, how much the note adds and how much the beat adds; then the softness of the edge (under 0: round).
+const PLACE = array<vec4f, 15>(vec4f(-64, 64, 960, 896), vec4f(960, 64, 1984, 896), vec4f(368, -64, 1552, 272), vec4f(528, 640, 1376, 960), vec4f(-48, 768, 576, 1120), vec4f(1248, 752, 1968, 1120), vec4f(216, 432, 536, 819.2), vec4f(200, 936, 552, 1104), vec4f(1224, 784, 1336, 896), vec4f(568, 780.8, 683.2, 1068.8), vec4f(673.6, 780.8, 788.8, 1068.8), vec4f(771.2, 780.8, 886.4, 1068.8), vec4f(875.2, 780.8, 990.4, 1068.8), vec4f(977.6, 780.8, 1092.8, 1068.8), vec4f(1070.4, 780.8, 1185.6, 1068.8));
+const POWER = array<vec4f, 15>(vec4f(-1, 0.5, 0.3, 0.05), vec4f(-1, 0.5, 0.3, 0.05), vec4f(0.75, 0.35, 0.65, 0), vec4f(-1, 0.4, 0.5, 0.05), vec4f(-1, 0.45, 0.35, 0.05), vec4f(-1, 0.55, 0.3, 0.05), vec4f(-1, 0.15, 0.7, 0.15), vec4f(-1, 0.25, 0.6, 0.15), vec4f(-1, 0.1, 0.1, 0.8), vec4f(0.02, 0.05, 1.15, 0), vec4f(0.186667, 0.05, 1.15, 0), vec4f(0.353333, 0.05, 1.15, 0), vec4f(0.52, 0.05, 1.15, 0), vec4f(0.686667, 0.05, 1.15, 0), vec4f(0.853333, 0.05, 1.15, 0));
+const SOFT = array<f32, 15>(70., 70., 40., 40., 20., 20., 34., 24., -0.5, 14., 14., 14., 14., 14., 14.);
+fn bass() -> f32 { return min(1., state(1u) * state(26u)); }
+// Under 0: the bass; under -1.5: the lightning.
+fn note(x: f32) -> f32 { return select(select(level(x), bass(), x < 0.), state(33u), x < -1.5); }
+fn power(i: u32) -> f32 {
+    var all = POWER;
+    let w = all[i];
+    return clamp(w.y + w.z * note(w.x) + w.w * state(0u), 0., 1.);
+}
+fn lamp(i: u32) -> Sprite {
+    var place = PLACE;
+    var soft = SOFT;
+    let r = place[i];
+    let h = .5 * (r.zw - r.xy);
+    return box(.5 * (r.xy + r.zw), h, vec4f(1., power(i), soft[i], 0.), vec4f(h, 0., 0.));
+}
+// A cut-out: `from_` has its middle and half its size in the picture.
+fn cut(p: vec2f, turn: f32, size: f32, from_: vec4f, shine: f32, below: f32) -> Sprite {
+    return put(p, vec2f(sin(turn), -cos(turn)) * from_.w * size, from_.z * size, vec4f(2., shine, below, 0.), from_);
+}
+fn lamp_light(q: vec2f, uv: vec2f, a: vec4f, b: vec4f) -> vec4f {
+    var v = a.y;
+    if (a.z < 0.) { v *= smoothstep(1., 1. + a.z, length(q)); }
+    else { let e = (1. - abs(q)) * b.xy / a.z; v *= smoothstep(0., 1., e.x) * smoothstep(0., 1., e.y); }
+    return vec4f(light(fg_tex(uv * SCREEN / ATLAS).rgb) * v, v);
+}
+fn cut_light(q: vec2f, uv: vec2f, a: vec4f, b: vec4f) -> vec4f {
+    let t = fg_tex((b.xy + q * b.zw) / ATLAS);
+    let v = t.a * select(1., smoothstep(a.z, a.z - 5., uv.y * 1080.), a.z > 0.);
+    return vec4f(light(t.rgb) * a.y * v, v);
+}
+fn hue(x: f32) -> vec3f {
+    let k = clamp(abs(fract(x + vec3f(0., .6667, .3333)) * 6. - 3.) - 1., vec3f(0.), vec3f(1.));
+    return k * k;
+}
+const DRAWN = array<vec4f, 5>(vec4f(218, 201, 75, 184), vec4f(1521.5, 199.5, 455.5, 286.5), vec4f(255, 710, 345, 520), vec4f(725, 710, 345, 520), vec4f(486, 822.5, 155, 184.5));
+const CUT = array<vec4f, 5>(vec4f(218, 201, 61, 170), vec4f(1521.5, 199.5, 345.5, 176.5), vec4f(254.5, 628.5, 192.5, 214.5), vec4f(709.5, 628, 178.5, 215), vec4f(486, 822.5, 131, 160.5));
+const FROM = array<vec4f, 5>(vec4f(33.5, 1159.5, 25.5, 71.5), vec4f(208.5, 1160.5, 141.5, 72.5), vec4f(454, 1195, 96, 107), vec4f(647, 1195.5, 89, 107.5), vec4f(809.5, 1168, 65.5, 80));
+
+// Figures with joints. Each layer has its frame, its outline in the drawing and its place in the
+// picture; pose() tells which point of the drawing is seen at a place, once the limbs have moved.
+fn turn(v: vec2f, a: f32) -> vec2f { let s = sin(a); let c = cos(a); return vec2f(v.x * c - v.y * s, v.x * s + v.y * c); }
+fn swing(p: vec2f, at: vec2f, a: f32) -> vec2f { return at + turn(p - at, -a); }
+// Turns more the farther it is from the joint, so it bends.
+fn bend(p: vec2f, at: vec2f, near: f32, far: f32, a: f32) -> vec2f { return swing(p, at, a * smoothstep(near, far, distance(p, at))); }
+// A tail: the wave runs from the root to the tip.
+fn tail(p: vec2f, at: vec2f, far: f32, a: f32, wave_: f32, speed: f32) -> vec2f {
+    let d = distance(p, at);
+    return swing(p, at, (a + wave_ * sin(frame.time * speed - d / far * 2.6)) * smoothstep(.12 * far, far, d));
+}
+// Turns what lies around the line from the joint to the tip.
+fn limb(p: vec2f, at: vec2f, tip: vec2f, r: f32, a: f32) -> vec2f {
+    let d = turn(tip - at, a);
+    let h = clamp(dot(p - at, d) / dot(d, d), 0., 1.);
+    return swing(p, at, a * smoothstep(r, r * .35, distance(p, at + d * h)));
+}
+fn push(p: vec2f, at: vec2f, r: f32, by: vec2f) -> vec2f { let w = max(0., 1. - dot(p - at, p - at) / (r * r)); return p - by * w * w; }
+fn spine(p: vec2f, at: vec2f, low_: f32, high_: f32, a: f32) -> vec2f { return swing(p, at, a * smoothstep(low_, high_, p.y)); }
+fn wing(p: vec2f, at: vec2f, side: f32) -> vec2f {
+    let d = distance(p, at);
+    return swing(p, at, side * (.62 - .70 * cos(frame.time * 6.2 - d * .0030)));
+}
+fn pose(id: u32, at: vec2f, ph: f32) -> vec2f {
+    var p = at;
+    let t = frame.time;
+    let sway = state(34u);
+    let lag = state(36u);
+    let hop = state(38u);
+    let left = min(state(40u), 1.);
+    let right = min(state(42u), 1.);
+    if (id == 0u) { p.x -= 13. * sin(t * 7. + ph * 3. + p.y * .06) * smoothstep(125., 35., p.y); return p; }
+    if (id == 1u) {
+        // The book flies: both halves beat like wings and the pages ripple.
+        let at_ = vec2f(1520., 318.);
+        let d = distance(p, at_);
+        let side = clamp((p.x - at_.x) / 70., -1., 1.);
+        let a = -.24 * sin(t * 4.2 + ph - d * .006) - (.13 * sin(t * 8.5 + ph * 2. - d * .030) + .10 * hop) * smoothstep(300., 150., p.y);
+        return swing(p, at_, a * side);
+    }
+    // Wings: the tips follow later than the shoulders.
+    if (id == 2u) { return wing(p, vec2f(436., 706.), -1.); }
+    if (id == 3u) { return wing(p, vec2f(542., 706.), 1.); }
+    p = limb(p, vec2f(489., 850.), vec2f(489., 940.), 110., .12 * sin(t * 1.9));
+    p = limb(p, vec2f(489., 780.), vec2f(489., 710.), 95., .10 * sin(t * .9));
+    return p;
+}
+// `foot` of the drawing stands at `on` on the screen.
+fn doll(id: u32, foot: vec2f, on: vec2f, size: f32, lean: f32, grow: f32, shine: f32, ph: f32) -> Sprite {
+    var all = DRAWN;
+    let d = all[id];
+    let k = vec2f(1. - .5 * grow, 1. + grow) * size;
+    return put(on + turn((d.xy - foot) * k, lean), vec2f(sin(lean), -cos(lean)) * d.w * k.y, d.z * k.x, vec4f(2.4, shine, f32(id), ph), d);
+}
+fn doll_light(q: vec2f, a: vec4f, b: vec4f) -> vec4f {
+    var cuts = CUT;
+    var froms = FROM;
+    let id = u32(a.z + .5);
+    let v = (pose(id, b.xy + q * b.zw, a.w) - cuts[id].xy) / cuts[id].zw;
+    let t = fg_tex((froms[id].xy + clamp(v, vec2f(-1.), vec2f(1.)) * froms[id].zw) / ATLAS);
+    let on = t.a * step(max(abs(v.x), abs(v.y)), 1.);
+    return vec4f(light(t.rgb) * a.y * on, on);
+}
+
+fn candle(k: u32) -> vec3f {
+    // Far ones are small. A wave runs through them, and each follows its note.
+    let x = (f32(k) + .5 + .6 * (hash(k + 3u) - .5)) / 54.;
+    let near = hash(k * 5u + 1u);
+    let size = .16 + .50 * near * near * near;
+    let side = abs(x - .5) * 2.;
+    let y = 60. + 120. * hash(k + 70u) + 95. * side * side + 16. * sin(frame.time * .8 + x * 14.) - 74. * level(side * .95) + 26.;
+    return vec3f(40. + 1840. * x + 6. * sin(frame.time * .5 + f32(k)), y, size);
+}
+fn sprite(i: u32) -> Sprite {
+    if (i < 15u) { return lamp(i); }
+    let k = i - 15u;
+    let t = frame.time;
+    if (k < 108u) {
+        let n = k / 2u;
+        let c = candle(n);
+        let l = level(abs((f32(n) + .5) / 54. - .5) * 1.9);
+        if (k % 2u == 0u) { return doll(0u, vec2f(220., 200.), c.xy, .42 * c.z, .03 * sin(t + f32(n)), 0., .70 + .35 * l, f32(n)); }
+        let r = c.z * (85. + 70. * l + 8. * sin(t * 11. + f32(n) * 3.));
+        return box(c.xy - vec2f(0., 48. * c.z), vec2f(r), vec4f(3., 0.20 + .45 * l, 0., 0.), vec4f(1., .50, .12, 0.));
+    }
+    if (k < 113u) {
+        // Books flap with the beat.
+        let n = k - 108u;
+        var at = array<vec4f, 5>(vec4f(215., 330., .95, -.25), vec4f(330., 470., .55, .15), vec4f(1735., 420., 1.05, .28), vec4f(1565., 520., .50, -.12), vec4f(1610., 330., .42, .20));
+        let b = at[n];
+        let y = b.y + 18. * sin(t * 1.1 + f32(n) * 1.9) - 10. * state(0u);
+        return doll(1u, vec2f(1520., 250.), vec2f(b.x + 24. * sin(t * .6 + f32(n)), y - 7. * cos(t * 4.2 + f32(n) * 1.7)), .41 * b.z, b.w + .08 * sin(t * .9 + f32(n)), 0., .85, f32(n) * 1.7);
+    }
+    if (k < 116u) {
+        // The owl circles under the ceiling; each stroke of the wings lifts it.
+        let a = t * .32;
+        let at = vec2f(960. + 700. * cos(a), 330. - 165. * sin(a) * sin(a) + 25. * sin(a * 2.) + 13. * sin(t * 6.2 + .6));
+        return doll(k - 111u, vec2f(489., 740.), at, .33 + .08 * sin(a), .20 * sin(a), 0., .92, 0.);
+    }
+    if (k < 166u) {
+        // Sparks from the wand.
+        let n = k - 116u;
+        let g = n / 25u;
+        let age = beat(g);
+        let life = .5 + .7 * hash(n);
+        if (age > life) { return none(); }
+        let s = n * 7u + 3u;
+        let a = -2.4 + 1.9 * hash(s);
+        let v = vec2f(cos(a), sin(a)) * (120. + 260. * hash(s + 1u));
+        let p = vec2f(1280., 838.) + v * age + vec2f(0., 190. * age * age);
+        return box(p, vec2f(5. + 6. * hash(s + 2u)), vec4f(3., 1.5 * (1. - age / life), 0., 0.), vec4f(1., .62, .15, 0.));
+    }
+    // Gold dust around the title.
+    let n = k - 166u;
+    let f = fract(t * (.05 + .05 * hash(n)) + hash(n + 40u));
+    let x = 380. + 1160. * hash(n + 80u);
+    return box(vec2f(x + 40. * sin(t * .5 + f32(n)), 580. - 260. * f), vec2f(3. + 4. * hash(n + 5u)), vec4f(3., .8 * sin(f * 3.14159) * (.3 + level(hash(n))), 0., 0.), vec4f(1., .60, .16, 0.));
+}
+fn sprite_light(c: vec2f, uv: vec2f, a: vec4f, b: vec4f) -> vec4f {
+    let q = -c;
+    if (a.x < 1.5) { return lamp_light(q, uv, a, b); }
+    if (a.x > 2.3 && a.x < 2.5) { return doll_light(q, a, b); }
+    if (a.x < 2.5) { return cut_light(q, uv, a, b); }
+
+    let d = max(0., 1. - dot(q, q));
+    let v = d * d;
+    return vec4f((b.rgb * v * v + vec3f(1., .85, .5) * pow(v, 8.) * .4) * a.y, 0.);
+}
+fn foreground(uv: vec2f) -> vec4f { return vec4f(0.); }
+"""

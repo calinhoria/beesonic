@@ -1,0 +1,348 @@
+name = "London"
+version = 1
+# The scene is made of pictures that only fit together in this shape.
+aspect = 1.7778
+fragment = "fn visualize(uv: vec2f) -> vec3f { return vec3f(0.); }"
+
+# The palace windows are the spectrum, mirrored in the Thames; the wheel is a second one; Big Ben shows the real time.
+[script]
+init = "pulse = 0; low = 0; high = 0; b0 = 0; b1 = 0; b2 = 0; b3 = 0; b4 = 0; b5 = 0; b6 = 0; b7 = 0; b8 = 0; b9 = 0; b10 = 0; b11 = 0; b12 = 0; b13 = 0; b14 = 0; b15 = 0; t = 0; loud = 0.6; gain = 1; count = 0; clock = 0; roll = 0"
+beat = "pulse = 1; count = count + 1; count = count - 4096 * floor(count / 4096)"
+frame = """
+pulse = pulse * pow(0.02, dt)
+low = low + (bass - low) * min(1, dt * 10)
+high = high + (treble - high) * min(1, dt * 8)
+t = min(1, spectrum(0) * 1.10)
+b0 = max(b0 + (t - b0) * min(1, dt * 5), min(t, b0 + dt * 9))
+t = min(1, spectrum(1) * 1.23)
+b1 = max(b1 + (t - b1) * min(1, dt * 5), min(t, b1 + dt * 9))
+t = min(1, spectrum(2) * 1.36)
+b2 = max(b2 + (t - b2) * min(1, dt * 5), min(t, b2 + dt * 9))
+t = min(1, spectrum(4) * 1.49)
+b3 = max(b3 + (t - b3) * min(1, dt * 5), min(t, b3 + dt * 9))
+t = min(1, spectrum(6) * 1.62)
+b4 = max(b4 + (t - b4) * min(1, dt * 5), min(t, b4 + dt * 9))
+t = min(1, spectrum(8) * 1.75)
+b5 = max(b5 + (t - b5) * min(1, dt * 5), min(t, b5 + dt * 9))
+t = min(1, spectrum(11) * 1.88)
+b6 = max(b6 + (t - b6) * min(1, dt * 5), min(t, b6 + dt * 9))
+t = min(1, spectrum(14) * 2.01)
+b7 = max(b7 + (t - b7) * min(1, dt * 5), min(t, b7 + dt * 9))
+t = min(1, spectrum(18) * 2.14)
+b8 = max(b8 + (t - b8) * min(1, dt * 5), min(t, b8 + dt * 9))
+t = min(1, spectrum(22) * 2.27)
+b9 = max(b9 + (t - b9) * min(1, dt * 5), min(t, b9 + dt * 9))
+t = min(1, spectrum(27) * 2.40)
+b10 = max(b10 + (t - b10) * min(1, dt * 5), min(t, b10 + dt * 9))
+t = min(1, spectrum(32) * 2.53)
+b11 = max(b11 + (t - b11) * min(1, dt * 5), min(t, b11 + dt * 9))
+t = min(1, spectrum(38) * 2.66)
+b12 = max(b12 + (t - b12) * min(1, dt * 5), min(t, b12 + dt * 9))
+t = min(1, spectrum(45) * 2.79)
+b13 = max(b13 + (t - b13) * min(1, dt * 5), min(t, b13 + dt * 9))
+t = min(1, spectrum(52) * 2.92)
+b14 = max(b14 + (t - b14) * min(1, dt * 5), min(t, b14 + dt * 9))
+t = min(1, spectrum(60) * 3.05)
+b15 = max(b15 + (t - b15) * min(1, dt * 5), min(t, b15 + dt * 9))
+t = max(max(max(max(max(max(max(max(max(max(max(max(max(max(max(max(max(spectrum(0), spectrum(1)), spectrum(2)), spectrum(3)), spectrum(4)), spectrum(5)), spectrum(6)), spectrum(8)), spectrum(10)), spectrum(12)), spectrum(14)), spectrum(17)), spectrum(20)), spectrum(24)), spectrum(28)), spectrum(34)), spectrum(42)), spectrum(52))
+loud = max(t, loud + (t - loud) * min(1, dt * 0.2))
+gain = 0.9 / max(loud, 0.38)
+clock = time_of_day
+roll = roll + dt * (0.018 + 0.05 * pulse)
+roll = roll - floor(roll)
+"""
+
+[[image]]
+id = "back"
+source = "london/back.jpg"
+position = [0.5, 0.5]
+size = 1.0
+max_width = 2
+z = 1
+
+[[text]]
+id = "title-glow0"
+value = "${track.title}"
+fallback = "Song title"
+font = "london/DMSerifDisplay-Regular.ttf"
+align = "center"
+position = [0.55312, 0.13889]
+size = 118
+min_size = 58
+reference_height = 1080
+max_width = 0.37
+color = "#FFB547"
+opacity = 0.22
+z = 20
+
+[[text]]
+id = "title-glow1"
+value = "${track.title}"
+fallback = "Song title"
+font = "london/DMSerifDisplay-Regular.ttf"
+align = "center"
+position = [0.55625, 0.13889]
+size = 118
+min_size = 58
+reference_height = 1080
+max_width = 0.37
+color = "#FFB547"
+opacity = 0.22
+z = 20
+
+[[text]]
+id = "title-glow2"
+value = "${track.title}"
+fallback = "Song title"
+font = "london/DMSerifDisplay-Regular.ttf"
+align = "center"
+position = [0.55469, 0.13611]
+size = 118
+min_size = 58
+reference_height = 1080
+max_width = 0.37
+color = "#FFB547"
+opacity = 0.22
+z = 20
+
+[[text]]
+id = "title-glow3"
+value = "${track.title}"
+fallback = "Song title"
+font = "london/DMSerifDisplay-Regular.ttf"
+align = "center"
+position = [0.55469, 0.14167]
+size = 118
+min_size = 58
+reference_height = 1080
+max_width = 0.37
+color = "#FFB547"
+opacity = 0.22
+z = 20
+
+[[text]]
+id = "title"
+value = "${track.title}"
+fallback = "Song title"
+font = "london/DMSerifDisplay-Regular.ttf"
+align = "center"
+position = [0.55469, 0.13889]
+size = 118
+min_size = 58
+reference_height = 1080
+max_width = 0.37
+color = "#FFF3D6"
+opacity = 1
+z = 22
+
+[[text]]
+id = "artist-glow0"
+value = "${track.artist}"
+fallback = "Artist"
+font = "london/DMSerifDisplay-Regular.ttf"
+align = "center"
+position = [0.55312, 0.23519]
+size = 54
+min_size = 36
+reference_height = 1080
+max_width = 0.37
+color = "#FFB547"
+opacity = 0.22
+z = 20
+
+[[text]]
+id = "artist-glow1"
+value = "${track.artist}"
+fallback = "Artist"
+font = "london/DMSerifDisplay-Regular.ttf"
+align = "center"
+position = [0.55625, 0.23519]
+size = 54
+min_size = 36
+reference_height = 1080
+max_width = 0.37
+color = "#FFB547"
+opacity = 0.22
+z = 20
+
+[[text]]
+id = "artist-glow2"
+value = "${track.artist}"
+fallback = "Artist"
+font = "london/DMSerifDisplay-Regular.ttf"
+align = "center"
+position = [0.55469, 0.23241]
+size = 54
+min_size = 36
+reference_height = 1080
+max_width = 0.37
+color = "#FFB547"
+opacity = 0.22
+z = 20
+
+[[text]]
+id = "artist-glow3"
+value = "${track.artist}"
+fallback = "Artist"
+font = "london/DMSerifDisplay-Regular.ttf"
+align = "center"
+position = [0.55469, 0.23796]
+size = 54
+min_size = 36
+reference_height = 1080
+max_width = 0.37
+color = "#FFB547"
+opacity = 0.22
+z = 20
+
+[[text]]
+id = "artist"
+value = "${track.artist}"
+fallback = "Artist"
+font = "london/DMSerifDisplay-Regular.ttf"
+align = "center"
+position = [0.55469, 0.23519]
+size = 54
+min_size = 36
+reference_height = 1080
+max_width = 0.37
+color = "#FFF3D6"
+opacity = 1
+z = 22
+
+[foreground]
+z = 5
+areas = [[0.0, 0.0, 0.001, 0.001]]
+texture = "london/parts.webp"
+sprites = 41
+shader = """
+const SCREEN = vec2f(1920., 1080.);
+fn put(p: vec2f, up: vec2f, wide: f32, a: vec4f, b: vec4f) -> Sprite { return Sprite(p / SCREEN, up / 1080., wide / 1080., a, b); }
+fn box(p: vec2f, half: vec2f, a: vec4f, b: vec4f) -> Sprite { return put(p, vec2f(0., -half.y), half.x, a, b); }
+fn glow(p: vec2f, half: vec2f, color: vec3f) -> Sprite { return box(p, half, vec4f(1., 0., 0., 0.), vec4f(color, 0.)); }
+fn band(x: f32) -> f32 {
+    let v = clamp(x, 0., 1.) * 15.;
+    let i = min(u32(v), 14u);
+    return mix(state(3u + i), state(4u + i), fract(v));
+}
+fn level(x: f32) -> f32 { return clamp(band(x) * state(21u), 0., 1.); }
+fn low() -> f32 { return min(1., state(1u) * state(21u)); }
+fn light(c: vec3f) -> vec3f { return c * (c * (c * .305306 + .682171) + .012523); }
+
+// The picture with everything lit; below it the bus and the cab.
+fn part(p: vec2f) -> vec4f { return fg_tex(p / vec2f(1920., 930.)); }
+const WINDOWS = array<f32, 12>(29., 73., 174., 216., 256., 297., 337., 380., 427., 466., 506., 546.);
+const TINTS = array<vec3f, 12>(vec3f(1., .72, .03), vec3f(1., .50, .02), vec3f(1., .22, .01), vec3f(1., .03, .03), vec3f(1., .02, .35), vec3f(.85, .03, .9), vec3f(.35, .05, 1.), vec3f(.03, .22, 1.), vec3f(.02, .55, 1.), vec3f(.0, .80, .85), vec3f(.03, .9, .12), vec3f(.40, .95, .02));
+// The road on the bridge comes nearer to the right.
+fn road(x: f32) -> f32 { return 590. - (x - 760.) * .0437; }
+fn near(x: f32) -> f32 { return .55 + .00075 * (x - 760.); }
+fn sprite(i: u32) -> Sprite {
+    let hit = state(0u);
+    let t = frame.time;
+    if (i == 0u) { return box(vec2f(960., 752.), vec2f(745., 72.), vec4f(4., 0., 0., 0.), vec4f(0.)); }
+    if (i < 13u) {
+        var w = WINDOWS;
+        return box(vec2f(w[i - 1u], 554.), vec2f(20., 58.), vec4f(2., level(f32(i - 1u) / 11.), 0., 0.), vec4f(0.));
+    }
+    if (i < 25u) {
+        var w = WINDOWS;
+        var c = TINTS;
+        let v = level(f32(i - 13u) / 11.);
+        return box(vec2f(w[i - 13u], 750.), vec2f(24., 78.), vec4f(3., v, 0., 0.), vec4f(c[i - 13u], 0.));
+    }
+    switch i {
+        case 25u: { return box(vec2f(1630., 312.), vec2f(208., 246.), vec4f(5., 0., 0., 0.), vec4f(0.)); }
+        case 26u: { return glow(vec2f(656., 296.), vec2f(70.), vec3f(1., .72, .28) * (.05 + .55 * low() + .15 * hit)); }
+        case 27u: { return box(vec2f(642., 420.), vec2f(56., 200.), vec4f(6., .05 + .45 * low(), 0., 0.), vec4f(0.)); }
+        case 28u: { let a = state(23u) / 43200. * 6.2831853; return hand(a, 13., 1.9); }
+        case 29u: { let a = state(23u) / 3600. * 6.2831853; return hand(a, 19., 1.35); }
+        case 30u: { return glow(vec2f(134., 150.), vec2f(170.), vec3f(1., .55, .16) * (.03 + .16 * low())); }
+        case 31u: { return box(vec2f(1800., 705.), vec2f(70., 215.), vec4f(6., .04 + .30 * level(.5), 0., 0.), vec4f(0.)); }
+        case 32u: { return box(vec2f(450., 110.), vec2f(236., 122.), vec4f(7., 0., 0., 0.), vec4f(0.)); }
+        default: {}
+    }
+    if (i < 35u) {
+        let cab = i == 34u;
+        let s = fract(state(24u) + select(.35, .80, cab));
+        let x = 660. + 1130. * s;
+        let z = near(x) * select(1. / .87, 1. / 1.12, cab);
+        let half = select(vec2f(76., 38.), vec2f(75., 28.), cab) * z;
+        return box(vec2f(x, road(x) + 3. - half.y), half, vec4f(8., select(0., 160., cab), 2. * select(76., 75., cab), 2. * select(38., 28., cab)), vec4f(0.));
+    }
+    // The lamps on the bridge.
+    var lamps = array<vec3f, 6>(vec3f(1345., 446., 62.), vec3f(1021., 515., 42.), vec3f(890., 543., 32.), vec3f(1173., 548., 26.), vec3f(1427., 528., 32.), vec3f(1691., 468., 46.));
+    let l = lamps[i - 35u];
+    return glow(l.xy, vec2f(l.z), vec3f(1., .60, .20) * (.05 + .42 * hit));
+}
+fn hand(a: f32, long: f32, wide: f32) -> Sprite { let d = vec2f(sin(a) * .95, -cos(a)); return put(vec2f(656., 296.5) + d * long * .42, d * long * .58, wide, vec4f(9., 0., 0., 0.), vec4f(0.)); }
+fn rim(a: f32) -> vec3f {
+    // Red at the left, then clockwise from above: violet, blue, cyan, green, yellow.
+    let v = fract(a) * 6.;
+    var c = array<vec3f, 7>(vec3f(.55, .06, 1.), vec3f(.05, .25, 1.), vec3f(.0, .75, .95), vec3f(.10, .95, .05), vec3f(1., .70, .02), vec3f(1., .04, .03), vec3f(.55, .06, 1.));
+    let i = min(u32(v), 5u);
+    return mix(c[i], c[i + 1u], fract(v));
+}
+fn sprite_light(c: vec2f, uv: vec2f, a: vec4f, b: vec4f) -> vec4f {
+    let p = uv * SCREEN;
+    let t = frame.time;
+    if (a.x < 1.5) { let d = max(0., 1. - length(c)); return vec4f(b.rgb * d * d * (.5 + 1.6 * d * d), 0.); }
+    if (a.x < 2.5) {
+        // A palace window is lit from below as high as its note is loud, pane by pane.
+        let y = (612. - p.y) / 114.;
+        let pane = floor(y * 9.) / 9.;
+        let v = clamp((a.y * 1.04 - pane) * 9., 0., 1.) * smoothstep(1., .9, abs(c.x)) * smoothstep(1., .97, abs(c.y));
+        return vec4f(light(part(p).rgb) * (1.1 + .3 * state(0u)) * v, v);
+    }
+    if (a.x < 3.5) {
+        // Its colour on the river, broken by the ripples; the big lamp stands before it.
+        let y = (p.y - 672.) / 156.;
+        let wob = 5. * sin(p.y * .42 - t * 2.6) * (.3 + y);
+        let side = smoothstep(1., .15, abs(c.x + wob / 24.));
+        let broken = .45 + .55 * sin(p.y * .85 - t * 3.1 + sin(p.x * .11 + t) * 1.5);
+        let v = side * broken * smoothstep(0., .04, y) * smoothstep(.30 + .9 * a.y, .05 + .45 * a.y, y) * (.15 + .85 * a.y) * smoothstep(196., 214., p.x);
+        return vec4f(b.rgb * v * 1.1, 0.);
+    }
+    if (a.x < 4.5) {
+        // The golden light on the river moves.
+        let v = smoothstep(1., .80, abs(c.y)) * smoothstep(1., .97, abs(c.x));
+        let dx = v * (2.4 * sin(p.y * .55 - t * 2.4) + 1.6 * sin(p.y * .23 + t * 1.5 + p.x * .01)) * smoothstep(700., 740., p.y);
+        return vec4f(light(part(vec2f(p.x + dx, p.y)).rgb) * v, v);
+    }
+    if (a.x < 5.5) {
+        // The wheel: the rim glows with its note, bars of light stand between the spokes.
+        let q = (p - vec2f(1628., 322.)) / vec2f(180., 224.);
+        let r = length(q);
+        let g = fract(atan2(q.x, -q.y) / 6.2831853 + 1.);
+        let k = floor(g * 72.);
+        let v = level(1. - abs(1. - 2. * (k + .5) / 72.));
+        let s = part(p);
+        if (r > .86) {
+            let l = light(s.rgb);
+            let on = (.12 + .88 * level(1. - abs(1. - 2. * g))) * smoothstep(1.24, 1.16, r) * smoothstep(.86, .89, r) * step(p.y, 548. + 0.) * smoothstep(1712., 1700., p.x - max(0., 412. - p.y) * 9.);
+            return vec4f(l * (1. + .4 * state(0u)) * on, on);
+        }
+        let sky = smoothstep(.02, .10, s.b - s.r * 1.25);
+        let bar = smoothstep(.36, .20, abs(fract(g * 72.) - .5)) * step(.34, r) * smoothstep(.01, -.01, r - .35 - .46 * v);
+        let on = bar * sky * step(p.y, 545.);
+        return vec4f(rim(g) * on * (.7 + .5 * v), on * .85);
+    }
+    if (a.x < 6.5) { let s = light(part(p).rgb); return vec4f(s * smoothstep(.12, .6, s.r) * a.y * smoothstep(1., .85, max(abs(c.x), abs(c.y))), 0.); }
+    if (a.x < 7.5) {
+        // Leaves in the wind.
+        let v = smoothstep(1., .75, abs(c.x)) * smoothstep(1., .75, -c.y);
+        let d = v * (2.5 + 3.5 * low()) * vec2f(sin(t * 1.3 + p.x * .02 + p.y * .015), .7 * sin(t * 1.7 + p.x * .027));
+        return vec4f(light(part(max(p + d, vec2f(.5))).rgb) * v, v);
+    }
+    if (a.x < 8.5) {
+        if (p.x > 1702. || p.x < 738.) { return vec4f(0.); }
+        // Lamp posts stand before the road.
+        let post = min(abs(p.x - 1345.) - select(5., 11., p.y > 535.), abs(p.x - 1021.) - 4.);
+        let s = part(vec2f(a.y + a.z * (.5 - .5 * c.x), 848. + a.w * (.5 - .5 * c.y)));
+        let v = s.a * smoothstep(-.5, .8, post);
+        return vec4f(light(s.rgb) * v * 1.1, v);
+    }
+    let v = smoothstep(1., .5, abs(c.x));
+    return vec4f(vec3f(.012, .008, .004) * v, v);
+}
+fn foreground(uv: vec2f) -> vec4f { return vec4f(0.); }
+"""

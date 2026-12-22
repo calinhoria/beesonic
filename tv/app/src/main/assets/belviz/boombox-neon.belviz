@@ -1,0 +1,381 @@
+name = "Neon Boombox"
+version = 1
+# The scene is made of pictures that only fit together in this shape.
+aspect = 1.7778
+fragment = "fn visualize(uv: vec2f) -> vec3f { return vec3f(0.); }"
+
+# The whole picture is the front of the boombox. Nine sliders follow nine parts of the sound.
+# Sixteen parts of the sound, from deep to high; they rise fast and fall slowly.
+# r1, r2 and r3 are the seconds since the last three beats.
+[script]
+init = "pulse = 0; low = 0; high = 0; b0 = 0; b1 = 0; b2 = 0; b3 = 0; b4 = 0; b5 = 0; b6 = 0; b7 = 0; b8 = 0; b9 = 0; b10 = 0; b11 = 0; b12 = 0; b13 = 0; b14 = 0; b15 = 0; t = 0; spin = 0; r1 = 9; r2 = 9; r3 = 9; slide = 0"
+beat = "pulse = 1; r3 = r2; r2 = r1; r1 = 0"
+frame = """
+pulse = pulse * pow(0.02, dt)
+low = low + (bass - low) * min(1, dt * 12)
+high = high + (treble - high) * min(1, dt * 9)
+spin = spin + dt * 1.9
+r1 = r1 + dt; r2 = r2 + dt; r3 = r3 + dt
+t = min(1, spectrum(0) * 1.10)
+b0 = max(b0 + (t - b0) * min(1, dt * 4), min(t, b0 + dt * 8))
+t = min(1, spectrum(1) * 1.23)
+b1 = max(b1 + (t - b1) * min(1, dt * 4), min(t, b1 + dt * 8))
+t = min(1, spectrum(2) * 1.36)
+b2 = max(b2 + (t - b2) * min(1, dt * 4), min(t, b2 + dt * 8))
+t = min(1, spectrum(4) * 1.49)
+b3 = max(b3 + (t - b3) * min(1, dt * 4), min(t, b3 + dt * 8))
+t = min(1, spectrum(6) * 1.62)
+b4 = max(b4 + (t - b4) * min(1, dt * 4), min(t, b4 + dt * 8))
+t = min(1, spectrum(8) * 1.75)
+b5 = max(b5 + (t - b5) * min(1, dt * 4), min(t, b5 + dt * 8))
+t = min(1, spectrum(11) * 1.88)
+b6 = max(b6 + (t - b6) * min(1, dt * 4), min(t, b6 + dt * 8))
+t = min(1, spectrum(14) * 2.01)
+b7 = max(b7 + (t - b7) * min(1, dt * 4), min(t, b7 + dt * 8))
+t = min(1, spectrum(18) * 2.14)
+b8 = max(b8 + (t - b8) * min(1, dt * 4), min(t, b8 + dt * 8))
+t = min(1, spectrum(22) * 2.27)
+b9 = max(b9 + (t - b9) * min(1, dt * 4), min(t, b9 + dt * 8))
+t = min(1, spectrum(27) * 2.40)
+b10 = max(b10 + (t - b10) * min(1, dt * 4), min(t, b10 + dt * 8))
+t = min(1, spectrum(32) * 2.53)
+b11 = max(b11 + (t - b11) * min(1, dt * 4), min(t, b11 + dt * 8))
+t = min(1, spectrum(38) * 2.66)
+b12 = max(b12 + (t - b12) * min(1, dt * 4), min(t, b12 + dt * 8))
+t = min(1, spectrum(45) * 2.79)
+b13 = max(b13 + (t - b13) * min(1, dt * 4), min(t, b13 + dt * 8))
+t = min(1, spectrum(52) * 2.92)
+b14 = max(b14 + (t - b14) * min(1, dt * 4), min(t, b14 + dt * 8))
+t = min(1, spectrum(60) * 3.05)
+b15 = max(b15 + (t - b15) * min(1, dt * 4), min(t, b15 + dt * 8))
+slide = slide + dt / 13
+slide = slide - int(slide)
+"""
+
+# --- The boombox ---
+[[image]]
+id = "back"
+source = "boombox-neon/back.jpg"
+position = [0.5, 0.5]
+size = 1.0
+max_width = 2
+z = 1
+
+# --- The song moves across the display; the edges hide it where the display ends ---
+[[text]]
+id = "display"
+value = "${track.title}"
+fallback = "Song title"
+font = "boombox-neon/VT323-Regular.ttf"
+align = "left"
+position = ["0.665-1.45*slide", 0.159]
+size = 112
+reference_height = 1080
+color = "#FF4FC3"
+max_width = 4
+z = 2
+
+[[image]]
+id = "edge-left"
+source = "boombox-neon/edge-left.jpg"
+position = [0.0172, 0.1574]
+size = 0.1296
+z = 3
+
+[[image]]
+id = "edge-right"
+source = "boombox-neon/edge-right.jpg"
+position = [0.9839, 0.1574]
+size = 0.1296
+z = 4
+
+# --- The speakers push out with the bass ---
+[[image]]
+id = "cone-left"
+source = "boombox-neon/cone-left.png"
+position = [0.1651, 0.6315]
+size = "0.4296*(1+0.030*low+0.035*pulse)"
+z = 5
+
+[[image]]
+id = "cap-left"
+source = "boombox-neon/cap-left.png"
+position = [0.1708, 0.6352]
+size = "0.1907*(1+0.07*low+0.12*pulse)"
+z = 6
+
+[[image]]
+id = "cone-right"
+source = "boombox-neon/cone-right.png"
+position = [0.8318, 0.6315]
+size = "0.4296*(1+0.030*low+0.035*pulse)"
+z = 7
+
+[[image]]
+id = "cap-right"
+source = "boombox-neon/cap-right.png"
+position = [0.8286, 0.6352]
+size = "0.1907*(1+0.07*low+0.12*pulse)"
+z = 8
+
+# --- The cassette, with the song written on it ---
+[[image]]
+id = "reel-left"
+source = "boombox-neon/reel.png"
+position = [0.4505, 0.6759]
+size = 0.0685
+rotation = "spin"
+z = 9
+
+[[image]]
+id = "reel-right"
+source = "boombox-neon/reel.png"
+position = [0.5536, 0.6759]
+size = 0.0685
+rotation = "spin+0.4"
+z = 10
+
+[[text]]
+id = "title"
+value = "${track.title}"
+fallback = "Song title"
+font = "boombox-neon/CaveatBrush-Regular.ttf"
+align = "center"
+position = [0.5016, 0.6074]
+size = 44
+reference_height = 1080
+color = "#1F1B4A"
+max_width = 0.2
+rotation = -0.008
+z = 11
+
+[[text]]
+id = "artist"
+value = "${track.artist}"
+fallback = "Artist"
+font = "boombox-neon/CaveatBrush-Regular.ttf"
+align = "center"
+position = [0.5016, 0.7241]
+size = 36
+reference_height = 1080
+color = "#8E1266"
+max_width = 0.19
+rotation = -0.008
+z = 12
+
+# --- Nine sliders, from deep to high ---
+[[image]]
+id = "slider-1"
+source = "boombox-neon/knob.png"
+position = [0.3474, "0.494-0.092*min(1,b0)"]
+size = 0.0269
+z = 13
+
+[[image]]
+id = "slider-2"
+source = "boombox-neon/knob.png"
+position = [0.3859, "0.494-0.092*min(1,b2)"]
+size = 0.0269
+z = 14
+
+[[image]]
+id = "slider-3"
+source = "boombox-neon/knob.png"
+position = [0.4245, "0.494-0.092*min(1,b4)"]
+size = 0.0269
+z = 15
+
+[[image]]
+id = "slider-4"
+source = "boombox-neon/knob.png"
+position = [0.4625, "0.494-0.092*min(1,b6)"]
+size = 0.0269
+z = 16
+
+[[image]]
+id = "slider-5"
+source = "boombox-neon/knob.png"
+position = [0.5016, "0.494-0.092*min(1,b8)"]
+size = 0.0269
+z = 17
+
+[[image]]
+id = "slider-6"
+source = "boombox-neon/knob.png"
+position = [0.5406, "0.494-0.092*min(1,b10)"]
+size = 0.0269
+z = 18
+
+[[image]]
+id = "slider-7"
+source = "boombox-neon/knob.png"
+position = [0.5786, "0.494-0.092*min(1,b12)"]
+size = 0.0269
+z = 19
+
+[[image]]
+id = "slider-8"
+source = "boombox-neon/knob.png"
+position = [0.6172, "0.494-0.092*min(1,b13)"]
+size = 0.0269
+z = 20
+
+[[image]]
+id = "slider-9"
+source = "boombox-neon/knob.png"
+position = [0.6557, "0.494-0.092*min(1,b15)"]
+size = 0.0269
+z = 21
+
+# Only the display is worked out pixel by pixel. All other light is made of small pieces.
+[foreground]
+areas = [[0.0333, 0.1185, 0.9688, 0.1963]]
+sprites = 313
+shader = """
+const SCREEN = vec2f(1920., 1080.);
+// `up` and `wide` are half the height and half the width, in pixels of 1920x1080.
+fn put(p: vec2f, up: vec2f, wide: f32, a: vec4f, b: vec4f) -> Sprite { return Sprite(p / SCREEN, up / 1080., wide / 1080., a, b); }
+fn none() -> Sprite { return Sprite(vec2f(-9.), vec2f(0., .0001), .0001, vec4f(0.), vec4f(0.)); }
+// Loudness of one part of the sound: 0 is the deepest, 1 the highest.
+fn band(at: f32) -> f32 {
+    let x = clamp(at, 0., 1.) * 15.;
+    let i = min(u32(x), 14u);
+    return mix(state(3u + i), state(4u + i), smoothstep(0., 1., fract(x)));
+}
+// The sound itself, smoothed a little.
+fn sound(at: f32) -> f32 {
+    let i = u32(clamp(at, 0., 1.) * 2030.);
+    return (wave(i) + wave(i + 4u) + wave(i + 8u) + wave(i + 12u)) * .25;
+}
+
+const PINK = vec3f(1., .10, .66);
+const CYAN = vec3f(.05, .85, 1.);
+// Pink to cyan by way of violet, so the middle stays a colour.
+fn blend(x: f32) -> vec3f {
+    let violet = vec3f(.38, .16, 1.);
+    return mix(mix(PINK, violet, smoothstep(0., .5, x)), CYAN, smoothstep(.5, 1., x));
+}
+
+const LEFT = vec2f(317., 682.);
+const RIGHT = vec2f(1597., 682.);
+// Distance from the middle of the neon at one end of a piece.
+fn bend(a: f32) -> f32 { return 250. + sound(abs(a) / 6.28318) * 46. + 9. * state(0u); }
+fn piece(at: vec2f, side: f32, a: f32, r: f32, tall: f32, half: f32, x: vec4f, color: vec3f) -> Sprite {
+    let d = vec2f(cos(a) * side, sin(a));
+    return put(at + d * r, d * tall, (r + tall) * tan(half) + 1., x, vec4f(color, tall));
+}
+fn sprite(i: u32) -> Sprite {
+    let low = state(1u);
+    let pulse = state(0u);
+    if (i < 128u) {
+        // Neon round the speakers, bent by the sound.
+        let side = select(1., -1., i >= 64u);
+        let half = 3.14159 / 64.;
+        let a = (f32(i % 64u) + .5) * 2. * half - 3.14159;
+        let first = bend(a - half);
+        let last = bend(a + half);
+        let r = .5 * (first + last);
+        let color = blend(.5 + .5 * sin(a + frame.time * .6)) * (.35 + .9 * low);
+        return piece(select(LEFT, RIGHT, i >= 64u), side, a, r, 60. + .5 * abs(last - first), half, vec4f(1., r, (first - r) * side, (last - r) * side), color);
+    }
+    if (i < 296u) {
+        // Every beat sends a ring out.
+        let k = i - 128u;
+        let age = state(21u + (k / 28u) % 3u);
+        if (age >= .7) { return none(); }
+        let half = 3.14159 / 28.;
+        let a = (f32(k % 28u) + .5) * 2. * half - 3.14159;
+        let color = blend(.5 + .5 * sin(a + frame.time * .6)) * pow(1. - age / .7, 1.5) * .55;
+        let r = 95. + 400. * age;
+        return piece(select(LEFT, RIGHT, k >= 84u), select(1., -1., k >= 84u), a, r, 2.4 * (3. + 12. * age), half, vec4f(2., r, half, 0.), color);
+    }
+    if (i < 305u) {
+        // Light in the slots, up to the sliders.
+        let k = i - 296u;
+        var which = array<u32, 9>(0u, 2u, 4u, 6u, 8u, 10u, 12u, 13u, 15u);
+        let loud = min(1., state(3u + which[k]));
+        let top = 548. - 99.4 * loud;
+        return put(vec2f(667. + f32(k) * 74., .5 * (top + 551.)), vec2f(0., .5 * (551. - top)), 16., vec4f(4., loud, 0., 0.), vec4f(blend(f32(k) / 8.), 0.));
+    }
+    if (i < 307u) {
+        return put(vec2f(select(772., 1142., i == 306u), 316.), vec2f(0., 65.), 166., vec4f(5., 0., 0., 0.), vec4f(vec3f(1., .55, .15) * low * .28, 0.));
+    }
+    if (i < 309u) {
+        // Needles: deep sounds on the left, high ones on the right.
+        let right = i == 308u;
+        let loud = select(.12 + .78 * low + .1 * pulse, .10 + .55 * band(.45) + .45 * band(.8), right);
+        let a = mix(-.60, .60, clamp(loud, 0., 1.));
+        let along = vec2f(sin(a), -cos(a));
+        let middle = select(772., 1142., right);
+        return put(vec2f(middle, 525.) + along * 196., along * 56., 13., vec4f(6., middle, 5. * (along.y - along.x), 0.), vec4f(0.));
+    }
+    if (i < 311u) {
+        // The tubes on the wall.
+        let right = i == 310u;
+        return put(vec2f(select(90., 1835., right), 88.), vec2f(0., 150.), 230., vec4f(7., select(145., 1780., right), select(1., -1., right), 0.), vec4f(select(PINK, CYAN, right) * (low + .5 * pulse), 0.));
+    }
+    if (i < 313u) {
+        // The wet table.
+        let right = i == 312u;
+        return put(vec2f(select(317., 1597., right), 1040.), vec2f(0., 40.), 300., vec4f(8., 0., 0., 0.), vec4f(select(PINK, CYAN, right) * (low + pulse) * .30, 0.));
+    }
+    return none();
+}
+fn sprite_light(c: vec2f, uv: vec2f, a: vec4f, b: vec4f) -> vec4f {
+    let p = uv * SCREEN;
+    if (a.x < 1.5) {
+        // c.x goes from one end of the piece to the other; neighbours meet exactly.
+        let q = p - select(LEFT, RIGHT, p.x > 960.);
+        let r = length(q);
+        let t = c.x * ((a.y + b.w) * .0491268 + 1.) / ((a.y + c.y * b.w) * .0491268);
+        if (abs(t) > 1.) { return vec4f(0.); }
+        let off = abs(r - a.y - mix(a.w, a.z, .5 + .5 * t));
+        let edge = max(0., 1. - off * off / 3600.);
+        return vec4f((b.rgb * (exp(-off * .16) * .75 + exp(-off * .035) * .20) + (b.rgb + .3) * .7 * exp(-off * off * .12)) * edge, 0.);
+    }
+    if (a.x < 2.5) {
+        let t = c.x * ((a.y + b.w) * .1126744 + 1.) / ((a.y + c.y * b.w) * .1126744);
+        if (abs(t) > 1.) { return vec4f(0.); }
+        return vec4f(b.rgb * max(0., exp(-c.y * c.y * 5.8) - .003), 0.);
+    }
+    if (a.x < 4.5) {
+        let off = abs(c.x) * 16.;
+        return vec4f(b.rgb * (smoothstep(5., 2.5, off) * 1.1 + exp(-off * .12) * .22 * a.y * (1. - abs(c.x))), 0.);
+    }
+    if (a.x < 5.5) {
+        let d = vec2f(c.x * .87, (c.y * 65. - 74.) / 120.);
+        return vec4f(b.rgb * exp(-dot(d, d) * 1.6), 0.);
+    }
+    if (a.x < 6.5) {
+        if (p.y < 250. || p.y > 381. || abs(p.x - a.y) > 168.) { return vec4f(0.); }
+        let x = -c.x * 13.;
+        let line = smoothstep(3.2, 1.7, abs(x));
+        return vec4f(vec3f(.35, .02, .03) * line, max(line, smoothstep(7., 1., abs(x + a.z)) * .3));
+    }
+    if (a.x < 7.5) {
+        let d = length(vec2f(max((p.x - a.y) * a.z, 0.), p.y - 88.));
+        let edge = max(0., 1. - d / 150.);
+        return vec4f(b.rgb * (exp(-d * .02) * .5 + .1) * edge, 0.);
+    }
+    let ripple = .5 + .5 * sin(p.y * .55 + 2. * sin(p.x * .021 + frame.time * 1.3) + sin(p.x * .057 - frame.time));
+    let edge = (1. - c.x * c.x) * (1. - c.y * c.y);
+    return vec4f(b.rgb * ripple * edge * edge, 0.);
+}
+fn foreground(uv: vec2f) -> vec4f {
+    // The display is made of dots. The song on the left, the sound on the right.
+    let p = uv * SCREEN;
+    let q = (p - vec2f(64., 128.)) / 6.;
+    let cell = floor(q);
+    let dot_at = fract(q) - .5;
+    let lamp = smoothstep(.25, .115, dot(dot_at, dot_at));
+    if (p.x < 1264.) { return vec4f(vec3f(.035, .012, .04) * lamp, 1. - lamp); }
+    if (cell.x < 202.) { return vec4f(0., 0., 0., 1.); }
+    let x = (cell.x - 200.) / 99.;
+    let ends = min(1., 8. * x) * min(1., 8. * (1. - x));
+    // Two ribbons of sound cross each other.
+    let y = cell.y - 6.5;
+    let way = clamp((wave(u32(x * 1218.)) * 13. + 2.2 * sin(x * 9. + frame.time * 2.) * (.4 + state(1u))) * ends, -6., 6.);
+    let light = vec3f(.03, .012, .04) + PINK * exp(-(y - way) * (y - way) * 1.1) * 1.2 + CYAN * exp(-(y + way) * (y + way) * 1.1) * 1.1;
+    return vec4f(light * lamp, 1.);
+}
+"""

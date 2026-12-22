@@ -1,0 +1,282 @@
+name = "Christmas Room"
+version = 1
+# The scene is made of pictures that only fit together in this shape.
+aspect = 1.7778
+fragment = "fn visualize(uv: vec2f) -> vec3f { return vec3f(0.); }"
+
+# The room from the first BeeSonic visualizer. The lights on the tree and the garland step with
+# the beat and change their way of blinking every sixteen steps; without beats they go on by themselves.
+[script]
+init = "pulse = 0; low = 0; steps = 0; sweep = 0; since = 0; slow = 0"
+beat = "pulse = 1; steps = steps + 1; since = 0"
+frame = """
+pulse = pulse * pow(0.03, dt)
+low = low + (bass - low) * min(1, dt * 8)
+since = since + dt
+slow = floor(clamp(since / 1.1, 0, 1))
+steps = steps + slow
+since = since * (1 - slow)
+sweep = sweep + dt * (0.3 + 0.6 * low)
+"""
+
+[[image]]
+id = "back"
+source = "christmas-room/back.jpg"
+position = [0.5, 0.5]
+size = 1.0
+max_width = 2
+z = 1
+
+[[image]]
+id = "cover"
+source = "${track.cover}"
+position = [0.50945, 0.184]
+size = 0.3218
+aspect = 1.097
+z = 2
+
+# --- The song, engraved in the brass ---
+[[text]]
+id = "title-edge"
+value = "${track.title}"
+fallback = "Song title"
+font = "christmas-room/DancingScript-Bold.ttf"
+align = "center"
+position = [0.5096, 0.4952]
+size = 78
+min_size = 50
+reference_height = 1080
+color = "#FFE296"
+opacity = 0.75
+max_width = 0.262
+z = 3
+
+[[text]]
+id = "title"
+value = "${track.title}"
+fallback = "Song title"
+font = "christmas-room/DancingScript-Bold.ttf"
+align = "center"
+position = [0.5096, 0.4935]
+size = 78
+min_size = 50
+reference_height = 1080
+color = "#341A06"
+opacity = 1
+max_width = 0.262
+z = 4
+
+[[text]]
+id = "artist-edge"
+value = "${track.artist}"
+fallback = "Artist"
+font = "christmas-room/DancingScript-Bold.ttf"
+align = "center"
+position = [0.5096, 0.5452]
+size = 44
+min_size = 34
+reference_height = 1080
+color = "#FFE296"
+opacity = 0.75
+max_width = 0.262
+z = 5
+
+[[text]]
+id = "artist"
+value = "${track.artist}"
+fallback = "Artist"
+font = "christmas-room/DancingScript-Bold.ttf"
+align = "center"
+position = [0.5096, 0.5435]
+size = 44
+min_size = 34
+reference_height = 1080
+color = "#341A06"
+opacity = 1
+max_width = 0.262
+z = 6
+
+[foreground]
+# The fire and its shine on the floor, drawn small; everything else that moves is a small sprite.
+coarse = 2
+areas = [[0.366, 0.60, 0.652, 0.895], [0.394, 0.895, 0.621, 1.0]]
+texture = "christmas-room/moving.png"
+sprites = 271
+shader = """
+// Places are in heights of the screen, 0 to 1.7778 from the left, as in the painting.
+const LIGHTS = 179u;
+const FLAKES = 76u;
+const SPARKS = 9u;
+// The place, the colour and the depth of four lights in each.
+const PLACES = array<vec4u, 45>(vec4u(1018255u, 26274198u, 3041691u, 24170914u), vec4u(21660067u, 25942437u, 20148646u, 5351847u), vec4u(3142055u, 23728560u, 18026928u, 26403255u), vec4u(17430968u, 7469505u, 5487052u, 25817549u), vec4u(19526130u, 23716380u, 17416736u, 25819697u), vec4u(19538532u, 23759480u, 17457786u, 25850554u), vec4u(19548872u, 23749454u, 17484639u, 25858927u), vec4u(19559342u, 23739323u, 17421313u, 25807883u), vec4u(19575842u, 23727188u, 17433694u, 25818209u), vec4u(19637353u, 26039403u, 19547249u, 23731314u), vec4u(17497212u, 21697663u, 22301068u, 26505577u), vec4u(18110810u, 24412485u, 1270140u, 3301771u), vec4u(3391778u, 3336535u, 22274300u, 26435842u), vec4u(1308885u, 1227049u, 18034941u, 1161569u), vec4u(3387575u, 5361976u, 3348699u, 5503131u), vec4u(3289360u, 3187064u, 22200514u, 18088028u), vec4u(18018469u, 26351839u, 24146260u, 26429577u), vec4u(20158577u, 26261817u, 22128881u, 24191252u), vec4u(22298668u, 1167555u, 5200238u, 3283110u), vec4u(5449813u, 3107155u, 1089788u, 3405834u), vec4u(3356729u, 5239072u, 7242109u, 7395533u), vec4u(5322927u, 1202269u, 7446652u, 9339226u), vec4u(981297u, 9504915u, 3098892u, 5083524u), vec4u(5239001u, 3166387u, 1216530u, 5380144u), vec4u(7299312u, 26318924u, 5118270u, 2982247u), vec4u(1050776u, 5300316u, 5134599u, 9388228u), vec4u(20006946u, 19773722u, 17885238u, 23918925u), vec4u(17598829u, 26040626u, 17713387u, 24117354u), vec4u(19892354u, 24047782u, 3025093u, 9435203u), vec4u(2851197u, 5038363u, 2888009u, 9255158u), vec4u(1003608u, 7092526u, 4944223u, 913559u), vec4u(5081263u, 7133405u, 5126256u, 2906356u), vec4u(776469u, 7247936u, 2977921u, 678230u), vec4u(782553u, 9193664u, 893010u, 4923641u), vec4u(800930u, 5019780u, 2761004u, 9077008u), vec4u(6916428u, 7014609u, 2830514u, 9132183u), vec4u(21569844u, 7061622u, 17408266u, 8956239u), vec4u(23679263u, 23716076u, 17440967u, 23750819u), vec4u(17492093u, 8937757u, 2699484u, 8962294u), vec4u(4817077u, 17281327u, 2752636u, 2603275u), vec4u(6856897u, 528613u, 4634927u, 25643223u), vec4u(23488786u, 21473462u, 17301656u, 8767793u), vec4u(2537707u, 2437404u, 366843u, 6682846u), vec4u(393394u, 8700159u, 21242137u, 21276900u), vec4u(19208387u, 23318798u, 17041645u, 0u));
+
+fn own(k: f32) -> f32 { return fract(sin(k * 12.9898) * 437.585); }
+fn at(x: f32, y: f32) -> vec2f { return vec2f(x / 1.7778, y); }
+fn bulb_color(k: u32) -> vec3f {
+    if k == 0u { return vec3f(1., .13, .08); }
+    if k == 1u { return vec3f(.10, 1., .22); }
+    if k == 2u { return vec3f(.16, .42, 1.); }
+    if k == 3u { return vec3f(1., .64, .06); }
+    return vec3f(1., .20, .72);
+}
+// How lit a light is: its number along the strings, its colour and where it hangs.
+fn bulb_light(n: f32, k: f32, p: vec2f) -> f32 {
+    let steps = floor(state(2u) + .5);
+    let sweep = state(3u);
+    let way = floor(steps / 16.) % 6.;
+    let mine = own(n);
+    var on = .10;
+    if way < .5 { on += step(fract((n + steps) / 3.), .2); }
+    else if way < 1.5 { let d = ((.80 - p.y) / .72 - fract(sweep * .9) * 1.3 + .15) * 4.5; on += exp(-d * d); }
+    else if way < 2.5 { on += step(abs(k - steps % 5.), .4) + .6 * step(abs(k - (steps + 2.) % 5.), .4); }
+    else if way < 3.5 { on += smoothstep(.1, 1., sin(sweep * (9. + 11. * mine) + mine * 40.)); }
+    else if way < 4.5 { on += smoothstep(.1, .9, sin((p.x * 1.2 + p.y * 1.7) * 11. - sweep * 11.)); }
+    else { on += step(fract((n + steps) / 2.), .25); }
+    return clamp(on + .30 * state(0u), 0., 1.);
+}
+fn sprite(i: u32) -> Sprite {
+    let t = frame.time;
+    if i < LIGHTS {
+        var places = PLACES;
+        let w = places[i / 4u][i % 4u];
+        let p = vec2f(f32(w & 2047u), f32((w >> 11u) & 1023u)) / 864.;
+        let k = (w >> 21u) & 7u;
+        let near = select(.5, 1., (w >> 24u) == 1u);
+        let size = 21. / 864.;
+        return Sprite(at(p.x, p.y), vec2f(0., size), size, vec4f(0., bulb_light(f32(i), f32(k), p), near, 0.), vec4f(bulb_color(k), 0.));
+    }
+    if i < LIGHTS + FLAKES {
+        // Snow behind the window, near flakes larger and faster.
+        let k = f32(i - LIGHTS);
+        let a = fract(k * .75487767 + .31);
+        let b = fract(k * .56984029 + .67);
+        let depth = fract(k * .41421356 + .13);
+        let fall = t * (.018 + .05 * depth) * (.8 + .4 * a) + b;
+        let x = 1.40 + .3778 * fract(a + fract(k * .2360679) + .02 * sin(t * .17 + k) + t * .004 * (depth - .3));
+        let size = .0016 + .0048 * depth * depth;
+        return Sprite(at(x + .006 * sin(t * (.6 + b) + k * 2.), fract(fall) * .57 - .01), vec2f(0., size), size, vec4f(1., .5 + .4 * depth, 0., 0.), vec4f(0.));
+    }
+    if i < LIGHTS + FLAKES + SPARKS {
+        // Sparks swaying as they climb.
+        let k = f32(i - LIGHTS - FLAKES);
+        let life = fract(t * (.22 + .16 * own(k + 3.)) + own(k));
+        let round_ = floor(t * (.22 + .16 * own(k + 3.)) + own(k));
+        let x = .902 + .16 * (own(k * 7. + round_) - .5) + .012 * sin(t * 1.9 + k * 3. + life * 9.);
+        let light = smoothstep(0., .15, life) * smoothstep(1., .5, life) * (.6 + .4 * sin(t * 9. + k * 5.));
+        return Sprite(at(x, .855 - .165 * life), vec2f(0., .0042), .003, vec4f(2., light, 0., 0.), vec4f(0.));
+    }
+    // Candles and lanterns: the last number is the flame.
+    let c = i - LIGHTS - FLAKES - SPARKS;
+    var p = vec3f(1.648, .855, 0.);
+    if c == 0u { p = vec3f(.596, .313, 1.); }
+    if c == 1u { p = vec3f(1.211, .309, 1.); }
+    if c == 2u { p = vec3f(.545, .326, 0.); }
+    if c == 3u { p = vec3f(1.258, .326, 0.); }
+    if c > 4u { return Sprite(vec2f(-1.), vec2f(0., .001), .001, vec4f(9.), vec4f(0.)); }
+    let seed = f32(c) * .27 + .1;
+    let waver = .16 * sin(t * 8.3 + seed * 20.) + .11 * sin(t * 14.7 + seed * 47.);
+    return Sprite(at(p.x, p.y), vec2f(0., .09), .09, vec4f(3., waver, p.z, 0.), vec4f(0.));
+}
+fn light_of(c: vec3f) -> vec3f { return pow(max(c, vec3f(0.)), vec3f(2.2)); }
+fn sprite_light(c: vec2f, uv: vec2f, a: vec4f, b: vec4f) -> vec4f {
+    let r = length(c);
+    if a.x < .5 {
+        // A pinpoint with a white-hot middle and a small halo of its colour.
+        let on = a.y;
+        let near = a.z;
+        let d = r * 14. / (.62 + .38 * near);
+        let core = smoothstep(4.2, 1.8, d);
+        let halo = b.rgb * exp(-d * d / 48.) * on * on * .85 * near * smoothstep(1., .75, r);
+        let hot = mix(b.rgb, vec3f(1.), .70 * smoothstep(2.8, .6, d)) * (.55 + .55 * near);
+        let cover = core * mix(.6, 1., on);
+        return vec4f(light_of(halo) * (1. - cover) + light_of(mix(b.rgb * .28, hot, on)) * cover, cover);
+    }
+    if a.x < 1.5 {
+        let night = fg_tex(vec2f((uv.x * 1.7778 - 1.40) / .3778 * .498, uv.y / .55)).r * step(uv.y, .55);
+        let flake = smoothstep(1., .25, r) * a.y * night;
+        return vec4f(vec3f(.76, .85, 1.) * flake, flake);
+    }
+    if a.x < 2.5 { return vec4f(vec3f(1., .42, .06) * smoothstep(1., .1, r) * a.y, 0.); }
+    if a.x > 8. { return vec4f(0.); }
+    // A candle: the flame leans, its light wavers.
+    var d = c * .09;
+    d.x += (a.y * .010) * clamp(-d.y * 50., 0., 1.);
+    let flame = smoothstep(1., .3, length(d * vec2f(200., 85. - a.y * 40.))) * a.z;
+    let halo = exp(-length(d) * 34.) * (.75 + a.y * 1.1) * smoothstep(1., .6, r) * .42;
+    return vec4f(vec3f(1., .68, .17) * flame + vec3f(.79, .20, .01) * halo * .5, flame * .6);
+}
+
+// --- The fire ---
+fn noise(c: vec2f) -> vec2f {
+    let u = fract(c);
+    return fg_tex(vec2f(.001 + .498 * u.x, u.y)).gb;
+}
+fn turb(c: vec2f) -> f32 { return noise(c).x * .66 + noise(c * 2.31 + .37).y * .34; }
+// A soft teardrop that grows, shrinks and sways at its own pace.
+fn tongue(p: vec2f, x: f32, base: f32, w: f32, h: f32, power: f32, pace: vec2f, start: vec2f) -> f32 {
+    let a = sin(frame.time * pace.x + start.x);
+    let b = sin(frame.time * pace.y + start.y);
+    let up = (base - p.y) / (h * (1. + .22 * a + .14 * b));
+    let high = clamp(up, 0., 1.);
+    let d = (p.x - x - .010 * a * high) / (w * clamp(1. - .80 * high, .08, 1.));
+    return power * (1. + .10 * b) * exp(-d * d * 1.7) * smoothstep(1.15, .15, up) * smoothstep(-.22, .06, up);
+}
+// Dark red at the thin edges, pale only where tongues pile up.
+fn blaze(h: f32) -> vec3f {
+    var c = mix(vec3f(0.), vec3f(.30, .02, 0.), clamp(h / .10, 0., 1.));
+    c = mix(c, vec3f(.80, .14, 0.), clamp((h - .10) / .16, 0., 1.));
+    c = mix(c, vec3f(1., .38, .01), clamp((h - .26) / .20, 0., 1.));
+    c = mix(c, vec3f(1., .62, .07), clamp((h - .46) / .24, 0., 1.));
+    c = mix(c, vec3f(1., .82, .26), clamp((h - .70) / .28, 0., 1.));
+    return mix(c, vec3f(1., .95, .66), clamp((h - .98) / .47, 0., 1.));
+}
+fn foreground(uv: vec2f) -> vec4f {
+    let p = vec2f(uv.x * 1.7778, uv.y);
+    let t = frame.time;
+    let flick = .09 * sin(t * 5.1) + .06 * sin(t * 8.3 + 1.7) + .035 * sin(t * 13.7 + .6);
+    if p.y > .895 {
+        // Seen in the polished floor: a soft, broken streak.
+        let x = (p.x - .902) * 8.5;
+        let down = smoothstep(.895, .92, p.y) * smoothstep(1., .925, p.y) * (1. - .45 * smoothstep(.945, .958, p.y));
+        let broken = noise(vec2f(p.x * .33 + .003 * sin(p.y * 330. + t * 6.), p.y * .03 - t * .012)).x;
+        return vec4f(vec3f(1., .25, .02) * exp(-x * x) * down * (.35 + 1.1 * broken * broken) * (.10 + .14 * flick + .10 * state(1u)), 0.);
+    }
+    // The music feeds it.
+    let strong = .92 + .30 * state(1u) + .12 * state(0u);
+    let eddy = vec2f(turb(p * vec2f(.16, .10) + vec2f(0., t * .052)), turb(p * vec2f(.19, .12) + vec2f(.41, t * .061))) - .5;
+    let torn = (turb(p * vec2f(1.15, .36) + vec2f(0., t * .230)) - .5) * 2.6 + (turb(p * vec2f(2.30, .76) + vec2f(.23, t * .540)) - .5) * 1.8;
+    let box = abs(p - vec2f(.902, .752)) - vec2f(.224, .138) + .075;
+    let inside = smoothstep(.012, -.006, length(max(box, vec2f(0.))) + min(max(box.x, box.y), 0.) - .075);
+    var lift = clamp((.875 - p.y) / .14, 0., 1.3);
+    let q = p + eddy * vec2f(.085, .055) * (.2 + lift);
+    var heat = tongue(q, .838, .838, .030, .086 * strong, 1.05, vec2f(3.30, 5.80), vec2f(0.));
+    heat += tongue(q, .903, .806, .038, .128 * strong, 1.15, vec2f(3.88, 6.63), vec2f(2.3, 5.1));
+    heat += tongue(q, .968, .836, .028, .092 * strong, 1.0, vec2f(4.46, 7.46), vec2f(4.6, 10.2));
+    heat = clamp(heat * clamp(1. + torn * (.35 + lift), 0., 2.3), 0., 1.6) * inside;
+    // Everything is put over the painting: `color` on top, `keep` is how much of it stays.
+    let middle = (p - vec2f(.902, .800)) * vec2f(11., 13.);
+    var color = vec3f(.34, .10, .008) * exp(-dot(middle, middle)) * inside * (.45 + .5 * strong * .6);
+    var keep = 1. - smoothstep(.05, .75, heat) * .75;
+    color = color * keep + blaze(heat);
+    // The coals; their glowing cracks breathe.
+    let k = (p - vec2f(.732, .786)) / vec2f(.340, .100);
+    let pulse = turb(p * vec2f(.55, .60) + vec2f(t * .010, t * .022));
+    if all(k > vec2f(0.)) && all(k < vec2f(1.)) {
+        let coal = fg_tex(vec2f(.5015 + k.x * .497, k.y * .2812));
+        let ember = clamp((coal.r - coal.b - .35) * 2., 0., 1.);
+        color = color * (1. - coal.a) + coal.rgb * coal.a * (.66 + .12 * flick + ember * (1.9 * pulse - .50 + .35 * state(1u)));
+        keep *= 1. - coal.a;
+    }
+    let hot = (p - vec2f(.902, .842)) * vec2f(9., 24.);
+    color += vec3f(.45, .13, .01) * exp(-dot(hot, hot)) * (.30 + .9 * pulse);
+    // Smaller tongues licking up out of the heap.
+    lift = clamp((.908 - p.y) / .14, 0., 1.3);
+    var near = tongue(q, .866, .872, .020, .040 * strong, .85, vec2f(5.04, 5.80), vec2f(6.9, 15.3));
+    near += tongue(q, .942, .874, .017, .032 * strong, .75, vec2f(5.62, 6.63), vec2f(9.2, 20.4));
+    near = clamp(near * clamp(1. + torn * (.75 + lift), 0., 2.3), 0., 1.6) * smoothstep(.894, .874, p.y);
+    let hide = 1. - smoothstep(.10, .90, near) * .55;
+    color = color * hide + blaze(near * .92) * .92;
+    keep *= hide;
+    return vec4f(light_of(color), 1. - pow(keep, 2.2));
+}
+"""

@@ -1,0 +1,424 @@
+name = "Living Graffiti"
+version = 1
+# The scene is made of pictures that only fit together in this shape.
+aspect = 1.7778
+fragment = "fn visualize(uv: vec2f) -> vec3f { return vec3f(0.); }"
+
+# The monster shouts the music onto the wall. Its small friends jump, each to its own part of the sound.
+# The shout itself is in shout.wgsl.
+# Sixteen parts of the sound, from deep to high; they rise fast and fall slowly.
+# r1, r2 and r3 are the seconds since the last three beats.
+[script]
+init = "pulse = 0; low = 0; high = 0; b0 = 0; b1 = 0; b2 = 0; b3 = 0; b4 = 0; b5 = 0; b6 = 0; b7 = 0; b8 = 0; b9 = 0; b10 = 0; b11 = 0; b12 = 0; b13 = 0; b14 = 0; b15 = 0; t = 0; spin = 0; r1 = 9; r2 = 9; r3 = 9; side = 1; mouth = 0; lean = 0; sway = 0; shot = 0"
+beat = "pulse = 1; r3 = r2; r2 = r1; r1 = 0; side = 0 - side; shot = shot + 1; shot = shot - 1000 * floor(shot / 1000)"
+frame = """
+pulse = pulse * pow(0.02, dt)
+low = low + (bass - low) * min(1, dt * 12)
+high = high + (treble - high) * min(1, dt * 9)
+spin = spin + dt * 1.9
+r1 = r1 + dt; r2 = r2 + dt; r3 = r3 + dt
+t = min(1, spectrum(0) * 1.10)
+b0 = max(b0 + (t - b0) * min(1, dt * 4), min(t, b0 + dt * 8))
+t = min(1, spectrum(1) * 1.23)
+b1 = max(b1 + (t - b1) * min(1, dt * 4), min(t, b1 + dt * 8))
+t = min(1, spectrum(2) * 1.36)
+b2 = max(b2 + (t - b2) * min(1, dt * 4), min(t, b2 + dt * 8))
+t = min(1, spectrum(4) * 1.49)
+b3 = max(b3 + (t - b3) * min(1, dt * 4), min(t, b3 + dt * 8))
+t = min(1, spectrum(6) * 1.62)
+b4 = max(b4 + (t - b4) * min(1, dt * 4), min(t, b4 + dt * 8))
+t = min(1, spectrum(8) * 1.75)
+b5 = max(b5 + (t - b5) * min(1, dt * 4), min(t, b5 + dt * 8))
+t = min(1, spectrum(11) * 1.88)
+b6 = max(b6 + (t - b6) * min(1, dt * 4), min(t, b6 + dt * 8))
+t = min(1, spectrum(14) * 2.01)
+b7 = max(b7 + (t - b7) * min(1, dt * 4), min(t, b7 + dt * 8))
+t = min(1, spectrum(18) * 2.14)
+b8 = max(b8 + (t - b8) * min(1, dt * 4), min(t, b8 + dt * 8))
+t = min(1, spectrum(22) * 2.27)
+b9 = max(b9 + (t - b9) * min(1, dt * 4), min(t, b9 + dt * 8))
+t = min(1, spectrum(27) * 2.40)
+b10 = max(b10 + (t - b10) * min(1, dt * 4), min(t, b10 + dt * 8))
+t = min(1, spectrum(32) * 2.53)
+b11 = max(b11 + (t - b11) * min(1, dt * 4), min(t, b11 + dt * 8))
+t = min(1, spectrum(38) * 2.66)
+b12 = max(b12 + (t - b12) * min(1, dt * 4), min(t, b12 + dt * 8))
+t = min(1, spectrum(45) * 2.79)
+b13 = max(b13 + (t - b13) * min(1, dt * 4), min(t, b13 + dt * 8))
+t = min(1, spectrum(52) * 2.92)
+b14 = max(b14 + (t - b14) * min(1, dt * 4), min(t, b14 + dt * 8))
+t = min(1, spectrum(60) * 3.05)
+b15 = max(b15 + (t - b15) * min(1, dt * 4), min(t, b15 + dt * 8))
+mouth = mouth + (min(1, max(0, (0.45 * low + 0.9 * pulse - 0.28) * 6)) - mouth) * min(1, dt * 26)
+sway = sway + (side - sway) * min(1, dt * 8)
+lean = 0.020 * sway + 0.010 * sin(time * 1.1) - 0.025 * pulse
+"""
+
+# --- The wall ---
+[[image]]
+id = "back"
+source = "graffiti-monster/back.jpg"
+position = [0.5, 0.5]
+size = 1.0
+max_width = 2
+z = 1
+
+# --- The monster stands on its shoe and opens its mouth when the music is loud ---
+[[image]]
+id = "monster-shadow"
+source = "graffiti-monster/monster-shadow.png"
+position = ["0.2365+(-0.0060*cos(lean)-(-0.2573)*sin(lean))", "0.9537+(-0.0106*sin(lean)+(-0.4574)*cos(lean))"]
+size = 1.0037
+rotation = "lean"
+opacity = 0.55
+z = 2
+
+[[image]]
+id = "monster-shut"
+source = "graffiti-monster/monster-shut.png"
+position = ["0.2188+(-0.0060*cos(lean)-(-0.2573)*sin(lean))", "0.9352+(-0.0106*sin(lean)+(-0.4574)*cos(lean))"]
+size = 0.9537
+rotation = "lean"
+opacity = "min(1,2-2*mouth)"
+z = 3
+
+[[image]]
+id = "monster-open"
+source = "graffiti-monster/monster-open.png"
+position = ["0.2188+(-0.0060*cos(lean)-(-0.2573)*sin(lean))", "0.9352+(-0.0106*sin(lean)+(-0.4574)*cos(lean))"]
+size = 0.9537
+rotation = "lean"
+opacity = "min(1,2*mouth)"
+z = 4
+
+# --- The title in bubble letters ---
+[[text]]
+id = "title-deep-1"
+value = "${track.title}"
+fallback = "Song title"
+font = "graffiti-monster/Modak-Regular.ttf"
+align = "center"
+position = [0.6929, "0.1437-0.006*pulse"]
+size = 128
+reference_height = 1080
+color = "#0B0614"
+max_width = 0.6
+lines = 2
+line_height = 0.56
+rotation = "-0.012+0.006*sway"
+z = 5
+
+[[text]]
+id = "title-edge-2"
+value = "${track.title}"
+fallback = "Song title"
+font = "graffiti-monster/Modak-Regular.ttf"
+align = "center"
+position = [0.6871, "0.1336-0.006*pulse"]
+size = 128
+reference_height = 1080
+color = "#0B0614"
+max_width = 0.6
+lines = 2
+line_height = 0.56
+rotation = "-0.012+0.006*sway"
+z = 8
+
+[[text]]
+id = "title-edge-4"
+value = "${track.title}"
+fallback = "Song title"
+font = "graffiti-monster/Modak-Regular.ttf"
+align = "center"
+position = [0.6809, "0.1336-0.006*pulse"]
+size = 128
+reference_height = 1080
+color = "#0B0614"
+max_width = 0.6
+lines = 2
+line_height = 0.56
+rotation = "-0.012+0.006*sway"
+z = 10
+
+[[text]]
+id = "title-edge-6"
+value = "${track.title}"
+fallback = "Song title"
+font = "graffiti-monster/Modak-Regular.ttf"
+align = "center"
+position = [0.6809, "0.1224-0.006*pulse"]
+size = 128
+reference_height = 1080
+color = "#0B0614"
+max_width = 0.6
+lines = 2
+line_height = 0.56
+rotation = "-0.012+0.006*sway"
+z = 12
+
+[[text]]
+id = "title-edge-8"
+value = "${track.title}"
+fallback = "Song title"
+font = "graffiti-monster/Modak-Regular.ttf"
+align = "center"
+position = [0.6871, "0.1224-0.006*pulse"]
+size = 128
+reference_height = 1080
+color = "#0B0614"
+max_width = 0.6
+lines = 2
+line_height = 0.56
+rotation = "-0.012+0.006*sway"
+z = 14
+
+[[text]]
+id = "title-shine"
+value = "${track.title}"
+fallback = "Song title"
+font = "graffiti-monster/Modak-Regular.ttf"
+align = "center"
+position = [0.6832, "0.1257-0.006*pulse"]
+size = 128
+reference_height = 1080
+color = "#F4FFFF"
+max_width = 0.6
+lines = 2
+line_height = 0.56
+rotation = "-0.012+0.006*sway"
+z = 15
+
+[[text]]
+id = "title"
+value = "${track.title}"
+fallback = "Song title"
+font = "graffiti-monster/Modak-Regular.ttf"
+align = "center"
+position = [0.6848, "0.1303-0.006*pulse"]
+size = 128
+reference_height = 1080
+color = "#12CFC9"
+max_width = 0.6
+lines = 2
+line_height = 0.56
+rotation = "-0.012+0.006*sway"
+z = 16
+
+[[text]]
+id = "artist"
+value = "${track.artist}"
+fallback = "Artist"
+font = "graffiti-monster/SedgwickAveDisplay-Regular.ttf"
+align = "center"
+position = [0.8839, 0.7611]
+size = 92
+reference_height = 1080
+color = "#140A1E"
+max_width = 0.185
+rotation = -0.075
+z = 17
+
+# --- Small friends ---
+[[image]]
+id = "splat"
+source = "graffiti-monster/splat.png"
+position = [0.5599, "0.9370-0.03*pulse"]
+size = "0.02+0.17*pulse"
+opacity = "min(1,6*pulse)"
+z = 18
+
+[[image]]
+id = "friend-1-shadow"
+source = "graffiti-monster/friend1-shadow.png"
+position = ["0.4146+0.004*sin(time*1.6+0)+0.012*b2", "0.6796-0.120*b2"]
+size = 0.3104
+rotation = "0.09*sin(time*2.0+0)-0.12*b2"
+opacity = "0.5-0.2*b2"
+z = 19
+
+[[image]]
+id = "friend-1"
+source = "graffiti-monster/friend1.png"
+position = ["0.4010+0.004*sin(time*1.6+0)", "0.6481-0.15*b2"]
+size = "0.2778*(1+0.05*pulse)"
+rotation = "0.09*sin(time*2.0+0)-0.12*b2"
+z = 20
+
+[[image]]
+id = "friend-2-shadow"
+source = "graffiti-monster/friend2-shadow.png"
+position = ["0.6281+0.004*sin(time*1.8+1)+0.012*b11", "0.5778-0.056*b11"]
+size = 0.2854
+rotation = "0.06*sin(time*2.3+2)-0.12*b11"
+opacity = "0.5-0.2*b11"
+z = 21
+
+[[image]]
+id = "friend-2"
+source = "graffiti-monster/friend2.png"
+position = ["0.6146+0.004*sin(time*1.8+1)", "0.5463-0.07*b11"]
+size = "0.2454*(1+0.05*pulse)"
+rotation = "0.06*sin(time*2.3+2)-0.12*b11"
+z = 22
+
+[[image]]
+id = "friend-3-shadow"
+source = "graffiti-monster/friend3-shadow.png"
+position = ["0.5734+0.004*sin(time*2.0+2)+0.012*b0", "0.8185-0.088*b0"]
+size = 0.2825
+rotation = "0.07*sin(time*2.6+4)-0.12*b0"
+opacity = "0.5-0.2*b0"
+z = 23
+
+[[image]]
+id = "friend-3"
+source = "graffiti-monster/friend3.png"
+position = ["0.5599+0.004*sin(time*2.0+2)", "0.7870-0.11*b0"]
+size = "0.2500*(1+0.05*pulse)"
+rotation = "0.07*sin(time*2.6+4)-0.12*b0"
+z = 24
+
+[[image]]
+id = "friend-4-shadow"
+source = "graffiti-monster/friend4-shadow.png"
+position = ["0.7635+0.004*sin(time*2.2+3)+0.012*b5", "0.7213-0.120*b5"]
+size = 0.3141
+rotation = "0.09*sin(time*2.9+6)-0.12*b5"
+opacity = "0.5-0.2*b5"
+z = 25
+
+[[image]]
+id = "friend-4"
+source = "graffiti-monster/friend4.png"
+position = ["0.7500+0.004*sin(time*2.2+3)", "0.6898-0.15*b5"]
+size = "0.2778*(1+0.05*pulse)"
+rotation = "0.09*sin(time*2.9+6)-0.12*b5"
+z = 26
+
+[[image]]
+id = "friend-5-shadow"
+source = "graffiti-monster/friend5-shadow.png"
+position = ["0.9224+0.004*sin(time*2.4+4)+0.012*b8", "0.5454-0.096*b8"]
+size = 0.2763
+rotation = "0.1*sin(time*3.2+8)-0.12*b8"
+opacity = "0.5-0.2*b8"
+z = 27
+
+[[image]]
+id = "friend-5"
+source = "graffiti-monster/friend5.png"
+position = ["0.9089+0.004*sin(time*2.4+4)", "0.5139-0.12*b8"]
+size = "0.2454*(1+0.05*pulse)"
+rotation = "0.1*sin(time*3.2+8)-0.12*b8"
+z = 28
+
+# --- Drops of paint fly out of the mouth ---
+# The shout of the monster: stripes of wet paint that run out of its mouth and draw the
+# music on the wall, in narrow strips. With drops of paint that fly along.
+[foreground]
+z = 4
+areas = [[0.0, 0.0, 0.001, 0.001]]
+sprites = 232
+shader = """
+const SCREEN = vec2f(1920., 1080.);
+// `up` and `wide` are half the height and half the width, in pixels of 1920x1080.
+fn put(p: vec2f, up: vec2f, wide: f32, a: vec4f, b: vec4f) -> Sprite { return Sprite(p / SCREEN, up / 1080., wide / 1080., a, b); }
+fn none() -> Sprite { return Sprite(vec2f(-9.), vec2f(0., .0001), .0001, vec4f(0.), vec4f(0.)); }
+fn hash(n: u32) -> f32 {
+    var h = n * 747796405u + 2891336453u;
+    h = ((h >> ((h >> 28u) + 4u)) ^ h) * 277803737u;
+    return f32((h >> 22u) ^ h) / 4294967296.;
+}
+fn band(at: f32) -> f32 {
+    let x = clamp(at, 0., 1.) * 15.;
+    let i = min(u32(x), 14u);
+    return mix(state(3u + i), state(4u + i), smoothstep(0., 1., fract(x)));
+}
+const FROM = vec2f(478., 398.);
+const TO = vec2f(1935., 372.);
+fn way(x: f32) -> f32 { return clamp((x - FROM.x) / (TO.x - FROM.x), 0., 1.); }
+// Middle of the paint at x, for its upper or its lower edge.
+fn middle(x: f32, lag: f32) -> f32 {
+    let s = way(x);
+    let t = frame.time;
+    let loud = band(s * .95);
+    let hump = pow(.5 + .5 * sin(x * .0262 - t * 4.2 - lag), 2.2);
+    let calm = sin(x * .011 - t * 2.1 - lag * .6) * 12. + sin(x * .047 - t * 6. + lag) * (4. + 12. * loud);
+    return mix(FROM.y, TO.y, s) + smoothstep(.02, .26, s) * (calm + 34. * loud - hump * (14. + 135. * loud));
+}
+fn wide(x: f32) -> f32 {
+    let s = way(x);
+    return (5. + 19. * smoothstep(-.01, .22, s) * (.72 + .55 * band(s * .95) + .18 * state(0u))) * mix(smoothstep(.08, .16, s), 1., state(25u));
+}
+const PINK = vec3f(.86, .012, .33);
+const YELLOW = vec3f(1., .70, .012);
+const TEAL = vec3f(.008, .62, .60);
+const VIOLET = vec3f(.20, .018, .46);
+const INK = vec3f(.010, .006, .018);
+fn sprite(i: u32) -> Sprite {
+    if (i < 62u) {
+        // Paint runs down from some places, further where the music is louder.
+        let x = FROM.x + 14. + f32(i) * 23.;
+        if (hash(i + 500u) > .42 || i < 7u) { return none(); }
+        let w = wide(x);
+        let top = middle(x, .8) + 1.6 * w;
+        let long = (18. + 120. * hash(i + 900u)) * (.25 + 1.1 * band(way(x) * .95)) + .6 * w + 8.;
+        let half = 3.2 + 2.6 * hash(i + 200u);
+        return put(vec2f(x, top + .5 * long), vec2f(0., .5 * long + 5.), half + 5., vec4f(1., half, .5 * long, 0.), vec4f(0.));
+    }
+    if (i < 184u) {
+        let x = FROM.x - 4. + f32(i - 62u) * 12.;
+        let w = vec2f(wide(x), wide(x + 12.));
+        if (w.x + w.y < 1.2) { return none(); }
+        let up = vec2f(middle(x, 0.), middle(x + 12., 0.)) - 2. * w;
+        let down = vec2f(middle(x, .8), middle(x + 12., .8)) + 2.2 * w;
+        let top = min(up.x, up.y) - 7.;
+        let end = max(down.x, down.y) + 7.;
+        return put(vec2f(x + 6., .5 * (top + end)), vec2f(0., .5 * (end - top)), 6., vec4f(2., x, 0., 0.), vec4f(up, down));
+    }
+    // Drops.
+    let k = i - 184u;
+    let burst = k / 16u;
+    let seed = (u32(state(28u)) + 1000u - burst) * 32u + k % 16u;
+    let life = .8 + .5 * hash(seed + 7000u);
+    let age = state(21u + burst);
+    if (age >= life) { return none(); }
+    let a = 1.45 + .75 * (hash(seed + 14000u) - .5);
+    let v = vec2f(sin(a), -cos(a)) * (380. + 520. * hash(seed + 21000u));
+    var paint = array<vec3f, 3>(PINK, YELLOW, TEAL);
+    let now = v + vec2f(0., 810. * age);
+    let size = (4. + 4.5 * hash(seed + 28000u)) * min(1., (life - age) * 5.);
+    return put(vec2f(500., 405.) + v * age + vec2f(0., 405. * age * age), normalize(now) * size * 1.35, size, vec4f(3., 0., 0., 0.), vec4f(paint[k % 3u], 0.));
+}
+fn sprite_light(c: vec2f, uv: vec2f, a: vec4f, b: vec4f) -> vec4f {
+    if (a.x < 1.5) {
+        // A drip with a drop at its end.
+        let q = vec2f(c.x * (a.y + 5.), c.y * (a.z + 5.));
+        let d = length(vec2f(q.x, max(q.y - a.z + a.y, 0.))) - a.y * (.85 + .3 * smoothstep(a.z - 26., a.z - 4., q.y));
+        return vec4f(mix(INK, VIOLET, smoothstep(.8, -.8, d)), 1.) * smoothstep(4.6, 3.4, d);
+    }
+    if (a.x < 2.5) {
+        let p = uv * SCREEN;
+        let t = (p.x - a.y) / 12.;
+        let top = mix(b.x, b.y, t);
+        let tall = mix(b.z, b.w, t) - top;
+        let y = (p.y - top) / tall * 4.;
+        let body = min(p.y - top, top + tall - p.y);
+        let soft = 4. / tall;
+        var color = mix(PINK, YELLOW, smoothstep(1.1 - soft, 1.1 + soft, y));
+        color = mix(color, TEAL, smoothstep(2.05 - soft, 2.05 + soft, y));
+        color = mix(color, VIOLET, smoothstep(2.95 - soft, 2.95 + soft, y));
+        // Dots in the lower part of the first and the third stripe.
+        let deep = smoothstep(.5, 1.1, y) * step(y, 1.1) + smoothstep(2.4, 2.95, y) * step(2.05, y) * step(y, 2.95);
+        let g = fract(vec2f(p.x + p.y, p.y - p.x) * .0786) - .5;
+        color *= 1. - .55 * smoothstep(.06, -.04, length(g) - .46 * deep) * step(.02, deep);
+        // A wet highlight along the top, broken like the stroke of a brush.
+        let wet = smoothstep(2.2, .8, abs(p.y - top - 10.)) * smoothstep(-.1, .4, sin(p.x * .021 - frame.time * 1.6 + 2. * sin(p.x * .0083)));
+        color = mix(color, vec3f(1.), wet * .9 * smoothstep(40., 60., tall));
+        return vec4f(mix(INK, color, smoothstep(-.8, .8, body)), 1.) * smoothstep(-5.5, -4.2, body);
+    }
+    let r = length(c);
+    return vec4f(mix(INK, b.rgb, smoothstep(.82, .68, r)), 1.) * smoothstep(1., .9, r);
+}
+fn foreground(uv: vec2f) -> vec4f { return vec4f(0.); }
+"""

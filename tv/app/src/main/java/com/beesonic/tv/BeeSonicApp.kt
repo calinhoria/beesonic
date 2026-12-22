@@ -14,8 +14,7 @@ import com.beesonic.tv.data.Api
 import com.beesonic.tv.data.Connect
 import com.beesonic.tv.data.LanServer
 import com.beesonic.tv.data.ServerState
-import com.beesonic.tv.viz.PresetPack
-import com.beesonic.tv.viz.presetNames
+import com.beesonic.tv.viz.Presets
 import com.beesonic.tv.data.guestAccount
 import com.beesonic.tv.playback.PlaybackService
 import com.beesonic.tv.playback.Player
@@ -63,7 +62,8 @@ class BeeSonicApp : Application() {
             play = control::playPreset,
             favorite = control::favorite,
             playlist = control::playlist,
-            presets = PresetPack.entries.associate { it.key to presetNames(this, it) },
+            presets = Presets.all(this).map { it.name },
+            packs = com.beesonic.tv.viz.VizPack.entries.associate { pack -> pack.key to Presets.all(this).filter(pack::has).map { it.name }.toSet() },
         )
     }
 
@@ -93,6 +93,8 @@ class BeeSonicApp : Application() {
         deviceName = prefs.getString("name", null) ?: defaultName()
         val deviceId = prefs.getString("device", null) ?: UUID.randomUUID().toString().replace("-", "").take(10).also { prefs.edit().putString("device", it).apply() }
         api = Api(account, cacheDir)
+        // The visualizer reads its presets as files: made now, so the first one does not wait for it.
+        Thread { runCatching { com.beesonic.tv.viz.Presets.files(this) } }.apply { priority = Thread.MIN_PRIORITY }.start()
         connect = Connect(deviceId)
         connect.owner = object : Connect.Owner {
             override fun joined(user: String, token: String) {

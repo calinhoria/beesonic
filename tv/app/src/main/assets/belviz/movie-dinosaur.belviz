@@ -1,0 +1,360 @@
+name = "Dinosaur Storm"
+version = 1
+# The scene is made of pictures that only fit together in this shape.
+aspect = 1.7778
+fragment = "fn visualize(uv: vec2f) -> vec3f { return vec3f(0.); }"
+
+# Every bass hit shakes rings into the cup of water, the lamps on the fence are the spectrum, it roars with every second flash of lightning.
+[script]
+init = "pulse = 0; low = 0; high = 0; b0 = 0; b1 = 0; b2 = 0; b3 = 0; b4 = 0; b5 = 0; b6 = 0; b7 = 0; b8 = 0; b9 = 0; b10 = 0; b11 = 0; b12 = 0; b13 = 0; b14 = 0; b15 = 0; t = 0; spin = 0; r1 = 9; r2 = 9; r3 = 9; step = 0; loud = 0.6; gain = 1; hold = 9; r4 = 9; r5 = 9; koi = 9; go = 0; shot = 0; fl = 0; sw = 0; sv = 0; tw = 0; tv = 0; hp = 0; hv = 0; la = 0; lv = 0; ra = 0; rv = 0; sd = 1; dd = 0"
+beat = "pulse = 1; r5 = r4; r4 = r3; r3 = r2; r2 = r1; r1 = 0; step = step + min(1, floor(hold / 0.34)); step = step - 64 * floor(step / 64); hold = hold * (1 - min(1, floor(hold / 0.34))); go = min(1, floor(koi / 5)); koi = koi * (1 - go); shot = shot + 1; shot = shot - 1000 * floor(shot / 1000); fl = max(fl, 1 - min(1, step - 4 * floor(step / 4))); hv = hv + 20; sd = 1 - 2 * (step - 2 * floor(step / 2)); rv = rv + 36 * (1 - shot + 2 * floor(shot / 2))"
+frame = """
+pulse = pulse * pow(0.02, dt)
+low = low + (bass - low) * min(1, dt * 12)
+high = high + (treble - high) * min(1, dt * 9)
+spin = spin + dt * 1.9
+r1 = r1 + dt; r2 = r2 + dt; r3 = r3 + dt; r4 = r4 + dt; r5 = r5 + dt; koi = koi + dt
+t = min(1, spectrum(0) * 1.10)
+b0 = max(b0 + (t - b0) * min(1, dt * 4), min(t, b0 + dt * 8))
+t = min(1, spectrum(1) * 1.23)
+b1 = max(b1 + (t - b1) * min(1, dt * 4), min(t, b1 + dt * 8))
+t = min(1, spectrum(2) * 1.36)
+b2 = max(b2 + (t - b2) * min(1, dt * 4), min(t, b2 + dt * 8))
+t = min(1, spectrum(4) * 1.49)
+b3 = max(b3 + (t - b3) * min(1, dt * 4), min(t, b3 + dt * 8))
+t = min(1, spectrum(6) * 1.62)
+b4 = max(b4 + (t - b4) * min(1, dt * 4), min(t, b4 + dt * 8))
+t = min(1, spectrum(8) * 1.75)
+b5 = max(b5 + (t - b5) * min(1, dt * 4), min(t, b5 + dt * 8))
+t = min(1, spectrum(11) * 1.88)
+b6 = max(b6 + (t - b6) * min(1, dt * 4), min(t, b6 + dt * 8))
+t = min(1, spectrum(14) * 2.01)
+b7 = max(b7 + (t - b7) * min(1, dt * 4), min(t, b7 + dt * 8))
+t = min(1, spectrum(18) * 2.14)
+b8 = max(b8 + (t - b8) * min(1, dt * 4), min(t, b8 + dt * 8))
+t = min(1, spectrum(22) * 2.27)
+b9 = max(b9 + (t - b9) * min(1, dt * 4), min(t, b9 + dt * 8))
+t = min(1, spectrum(27) * 2.40)
+b10 = max(b10 + (t - b10) * min(1, dt * 4), min(t, b10 + dt * 8))
+t = min(1, spectrum(32) * 2.53)
+b11 = max(b11 + (t - b11) * min(1, dt * 4), min(t, b11 + dt * 8))
+t = min(1, spectrum(38) * 2.66)
+b12 = max(b12 + (t - b12) * min(1, dt * 4), min(t, b12 + dt * 8))
+t = min(1, spectrum(45) * 2.79)
+b13 = max(b13 + (t - b13) * min(1, dt * 4), min(t, b13 + dt * 8))
+t = min(1, spectrum(52) * 2.92)
+b14 = max(b14 + (t - b14) * min(1, dt * 4), min(t, b14 + dt * 8))
+t = min(1, spectrum(60) * 3.05)
+b15 = max(b15 + (t - b15) * min(1, dt * 4), min(t, b15 + dt * 8))
+hold = hold + dt
+t = max(max(max(max(max(max(max(max(max(max(max(max(max(max(max(max(max(spectrum(0), spectrum(1)), spectrum(2)), spectrum(3)), spectrum(4)), spectrum(5)), spectrum(6)), spectrum(8)), spectrum(10)), spectrum(12)), spectrum(14)), spectrum(17)), spectrum(20)), spectrum(24)), spectrum(28)), spectrum(34)), spectrum(42)), spectrum(52))
+loud = max(t, loud + (t - loud) * min(1, dt * 0.2))
+fl = fl * pow(0.03, dt)
+dd = min(dt, 0.033)
+sv = sv + ((sd - sw) * 80 - sv * 10) * dd
+sw = sw + sv * dd
+tv = tv + ((sw - tw) * 70 - tv * 8) * dd
+tw = tw + tv * dd
+hv = hv - (hp * 190 + hv * 12) * dd
+hp = hp + hv * dd
+lv = lv + (((1 - min(1, floor((step - 8 * floor(step / 8)) / 2))) * max(0, min(1, 6 - 4 * r1)) - la) * 90 - lv * 12) * dd
+la = la + lv * dd
+rv = rv - (ra * 230 + rv * 13) * dd
+ra = ra + rv * dd
+gain = 0.88 / max(loud, 0.38)
+"""
+
+[[image]]
+id = "back"
+source = "movie-dinosaur/back.jpg"
+position = [0.5, 0.5]
+size = 1.0
+max_width = 2
+z = 1
+
+[[text]]
+id = "title-1"
+value = "${track.title}"
+fallback = "Song title"
+font = "movie-dinosaur/Bungee-Regular.ttf"
+align = "center"
+position = [0.26542, 0.14241]
+size = 76
+rotation = 0.145
+reference_height = 1080
+max_width = 0.25
+min_size = 40
+color = "#080402"
+opacity = 0.8
+z = 20
+
+[[text]]
+id = "title-2"
+value = "${track.title}"
+fallback = "Song title"
+font = "movie-dinosaur/Bungee-Regular.ttf"
+align = "center"
+position = [0.26438, 0.14009]
+size = 76
+rotation = 0.145
+reference_height = 1080
+max_width = 0.25
+min_size = 40
+color = "#3B3D40"
+z = 21
+
+[[text]]
+id = "title-3"
+value = "${track.title}"
+fallback = "Song title"
+font = "movie-dinosaur/Bungee-Regular.ttf"
+align = "center"
+position = [0.26271, 0.13648]
+size = 76
+rotation = 0.145
+reference_height = 1080
+max_width = 0.25
+min_size = 40
+color = "#F2EEE2"
+z = 22
+
+[[text]]
+id = "title"
+value = "${track.title}"
+fallback = "Song title"
+font = "movie-dinosaur/Bungee-Regular.ttf"
+align = "center"
+position = [0.26333, 0.13778]
+size = 76
+rotation = 0.145
+reference_height = 1080
+max_width = 0.25
+min_size = 40
+color = "#B9B7AC"
+z = 23
+
+[[text]]
+id = "artist-1"
+value = "${track.artist}"
+fallback = "Artist"
+font = "movie-dinosaur/Bungee-Regular.ttf"
+align = "center"
+position = [0.25354, 0.22500]
+size = 34
+rotation = 0.14
+reference_height = 1080
+max_width = 0.22
+min_size = 24
+color = "#080402"
+opacity = 0.8
+z = 24
+
+[[text]]
+id = "artist"
+value = "${track.artist}"
+fallback = "Artist"
+font = "movie-dinosaur/Bungee-Regular.ttf"
+align = "center"
+position = [0.25250, 0.22222]
+size = 34
+rotation = 0.14
+reference_height = 1080
+max_width = 0.22
+min_size = 24
+color = "#D9D3C0"
+z = 25
+
+[foreground]
+z = 5
+areas = [[0.0, 0.0, 0.001, 0.001]]
+texture = "movie-dinosaur/lit.webp"
+sprites = 99
+shader = """
+const SCREEN = vec2f(1920., 1080.);
+fn put(p: vec2f, up: vec2f, wide: f32, a: vec4f, b: vec4f) -> Sprite { return Sprite(p / SCREEN, up / 1080., wide / 1080., a, b); }
+fn none() -> Sprite { return Sprite(vec2f(-9.), vec2f(0., .0001), .0001, vec4f(0.), vec4f(0.)); }
+fn box(p: vec2f, half: vec2f, a: vec4f, b: vec4f) -> Sprite { return put(p, vec2f(0., -half.y), half.x, a, b); }
+fn hash(n: u32) -> f32 {
+    var h = n * 747796405u + 2891336453u;
+    h = ((h >> ((h >> 28u) + 4u)) ^ h) * 277803737u;
+    return f32((h >> 22u) ^ h) / 4294967296.;
+}
+fn band(x: f32) -> f32 {
+    let v = clamp(x, 0., 1.) * 15.;
+    let i = min(u32(v), 14u);
+    return mix(state(3u + i), state(4u + i), fract(v));
+}
+fn level(x: f32) -> f32 { return clamp(band(x) * state(26u), 0., 1.); }
+fn light(c: vec3f) -> vec3f { return c * (c * (c * .305306 + .682171) + .012523); }
+// Seconds since the last five beats.
+fn beat(k: u32) -> f32 { return state(select(25u, 21u, k < 3u) + k); }
+
+// The picture has the scene with every light on; the background is the same scene in the dark.
+const ATLAS = vec2f(1920., 1674.);
+// Lights: left, top, right, bottom; then their note (under 0: the bass), how bright they are at
+// rest, how much the note adds and how much the beat adds; then the softness of the edge (under 0: round).
+const PLACE = array<vec4f, 22>(vec4f(-48, -48, 1968, 832), vec4f(80, -32, 928, 704), vec4f(688, -48, 1888, 480), vec4f(1360, 96, 1968, 832), vec4f(896, 616, 1536, 808), vec4f(128, 368, 576, 784), vec4f(840, 400, 1136, 672), vec4f(1480, 224, 1808, 456), vec4f(1384, 560, 1528, 712), vec4f(1744, 136, 1864, 280), vec4f(1638.4, 355.2, 1724.8, 451.2), vec4f(1400, 444.8, 1465.6, 512), vec4f(1571.2, 464, 1635.2, 528), vec4f(1340.8, 483.2, 1395.2, 547.2), vec4f(1520, 499.2, 1580.8, 560), vec4f(1272, 515.2, 1340.8, 579.2), vec4f(60.8, 880, 339.2, 1160), vec4f(380.8, 864, 678.4, 1160), vec4f(1344, 944, 1488, 1089.6), vec4f(1512, 944, 1657.6, 1089.6), vec4f(1667.2, 940.8, 1811.2, 1088), vec4f(824, 680, 1152, 1040));
+const POWER = array<vec4f, 22>(vec4f(-1, 0.22, 0.12, 0), vec4f(-1, 0.42, 0.35, 0.05), vec4f(-2, 0, 1, 0), vec4f(-2, 0.1, 0.55, 0), vec4f(-1, 0.25, 0.45, 0), vec4f(-1, 0.25, 0.6, 0.15), vec4f(-1, 0, 0.1, 0.9), vec4f(-1, 0, 0.1, 0.9), vec4f(-1, 0, 0.1, 0.9), vec4f(0.04, 0.1, 1.2, 0.1), vec4f(0.2, 0.1, 1.2, 0.1), vec4f(0.36, 0.1, 1.2, 0.1), vec4f(0.52, 0.1, 1.2, 0.1), vec4f(0.68, 0.1, 1.2, 0.1), vec4f(0.84, 0.1, 1.2, 0.1), vec4f(0.95, 0.1, 1.2, 0.1), vec4f(-1, 0.36, 0.22, 0), vec4f(-1, 0.36, 0.22, 0), vec4f(0.3, 0.36, 0.22, 0), vec4f(0.5, 0.36, 0.22, 0), vec4f(0.7, 0.36, 0.22, 0), vec4f(-1, 0.35, 0.5, 0.15));
+const SOFT = array<f32, 22>(30., 50., 60., 40., 26., 40., 30., 24., 18., -0.5, -0.5, -0.5, -0.5, -0.5, -0.5, -0.5, -0.25, -0.25, -0.25, -0.25, -0.25, 14.);
+fn bass() -> f32 { return min(1., state(1u) * state(26u)); }
+// Under 0: the bass; under -1.5: the lightning.
+fn note(x: f32) -> f32 { return select(select(level(x), bass(), x < 0.), state(33u), x < -1.5); }
+fn power(i: u32) -> f32 {
+    var all = POWER;
+    let w = all[i];
+    return clamp(w.y + w.z * note(w.x) + w.w * state(0u), 0., 1.);
+}
+fn lamp(i: u32) -> Sprite {
+    var place = PLACE;
+    var soft = SOFT;
+    let r = place[i];
+    let h = .5 * (r.zw - r.xy);
+    return box(.5 * (r.xy + r.zw), h, vec4f(1., power(i), soft[i], 0.), vec4f(h, 0., 0.));
+}
+// A cut-out: `from_` has its middle and half its size in the picture.
+fn cut(p: vec2f, turn: f32, size: f32, from_: vec4f, shine: f32, below: f32) -> Sprite {
+    return put(p, vec2f(sin(turn), -cos(turn)) * from_.w * size, from_.z * size, vec4f(2., shine, below, 0.), from_);
+}
+fn lamp_light(q: vec2f, uv: vec2f, a: vec4f, b: vec4f) -> vec4f {
+    var v = a.y;
+    if (a.z < 0.) { v *= smoothstep(1., 1. + a.z, length(q)); }
+    else { let e = (1. - abs(q)) * b.xy / a.z; v *= smoothstep(0., 1., e.x) * smoothstep(0., 1., e.y); }
+    return vec4f(light(fg_tex(uv * SCREEN / ATLAS).rgb) * v, v);
+}
+fn cut_light(q: vec2f, uv: vec2f, a: vec4f, b: vec4f) -> vec4f {
+    let t = fg_tex((b.xy + q * b.zw) / ATLAS);
+    let v = t.a * select(1., smoothstep(a.z, a.z - 5., uv.y * 1080.), a.z > 0.);
+    return vec4f(light(t.rgb) * a.y * v, v);
+}
+fn hue(x: f32) -> vec3f {
+    let k = clamp(abs(fract(x + vec3f(0., .6667, .3333)) * 6. - 3.) - 1., vec3f(0.), vec3f(1.));
+    return k * k;
+}
+const DRAWN = array<vec4f, 3>(vec4f(1188, 406, 297, 202), vec4f(1670, 579, 122, 147), vec4f(1489.5, 529, 519.5, 525));
+const CUT = array<vec4f, 3>(vec4f(1188, 406, 207, 112), vec4f(1670, 579, 62, 87), vec4f(1489.5, 529, 399.5, 405));
+const FROM = array<vec4f, 3>(vec4f(156, 1168, 148, 80), vec4f(356.5, 1150, 44.5, 62), vec4f(694, 1377, 285, 289));
+
+// Figures with joints. Each layer has its frame, its outline in the drawing and its place in the
+// picture; pose() tells which point of the drawing is seen at a place, once the limbs have moved.
+fn turn(v: vec2f, a: f32) -> vec2f { let s = sin(a); let c = cos(a); return vec2f(v.x * c - v.y * s, v.x * s + v.y * c); }
+fn swing(p: vec2f, at: vec2f, a: f32) -> vec2f { return at + turn(p - at, -a); }
+// Turns more the farther it is from the joint, so it bends.
+fn bend(p: vec2f, at: vec2f, near: f32, far: f32, a: f32) -> vec2f { return swing(p, at, a * smoothstep(near, far, distance(p, at))); }
+// A tail: the wave runs from the root to the tip.
+fn tail(p: vec2f, at: vec2f, far: f32, a: f32, wave_: f32, speed: f32) -> vec2f {
+    let d = distance(p, at);
+    return swing(p, at, (a + wave_ * sin(frame.time * speed - d / far * 2.6)) * smoothstep(.12 * far, far, d));
+}
+// Turns what lies around the line from the joint to the tip.
+fn limb(p: vec2f, at: vec2f, tip: vec2f, r: f32, a: f32) -> vec2f {
+    let d = turn(tip - at, a);
+    let h = clamp(dot(p - at, d) / dot(d, d), 0., 1.);
+    return swing(p, at, a * smoothstep(r, r * .35, distance(p, at + d * h)));
+}
+fn push(p: vec2f, at: vec2f, r: f32, by: vec2f) -> vec2f { let w = max(0., 1. - dot(p - at, p - at) / (r * r)); return p - by * w * w; }
+fn spine(p: vec2f, at: vec2f, low_: f32, high_: f32, a: f32) -> vec2f { return swing(p, at, a * smoothstep(low_, high_, p.y)); }
+fn pose(id: u32, at: vec2f, ph: f32) -> vec2f {
+    var p = at;
+    let t = frame.time;
+    let sway = state(34u);
+    let lag = state(36u);
+    let hop = state(38u);
+    let left = min(state(40u), 1.);
+    let right = min(state(42u), 1.);
+    let roar = clamp(state(40u), -.1, 1.15);
+    // It breathes, shifts its weight and lunges when it roars.
+    p.y -= (7. * sin(t * 1.3) + 9. * hop) * smoothstep(890., 600., p.y);
+    p.x -= (16. * sin(t * .55) + 22. * roar) * smoothstep(890., 480., p.y);
+    if (id == 0u) { return tail(p, vec2f(1375., 335.), 390., .07 * lag, .13, 1.1); }
+    let w = smoothstep(1460., 1670., p.x + .35 * (420. - p.y)) * smoothstep(640., 430., p.y);
+    p = swing(p, vec2f(1530., 400.), w * (.22 * (1. - roar) + .05 * sin(t * .8) + .02 * roar * sin(t * 47.)));
+    if (id == 1u) { return bend(p, vec2f(1630., 520.), 10., 130., .22 * sin(t * 1.6 + 1.) + .10 * lag); }
+    p = limb(p, vec2f(1408., 495.), vec2f(1465., 600.), 75., .14 * sin(t * 1.9) - .10 * lag);
+    // The lower jaw opens around the corner of the mouth.
+    let o = p - vec2f(1600., 335.);
+    let r = length(o);
+    let f = atan2(o.y, o.x);
+    let k = clamp(.12 + .88 * roar, .09, 1.1);
+    let wide = .76;
+    if (f > -.07 && f < 1.75) {
+        var g = -.07 + (f + .07) / k;
+        let shut = wide * (1. - k);
+        let under = .97 - shut;
+        if (f > wide * k - .07) { g = f + shut; }
+        if (f > under) { g = mix(.97, 1.75, (f - under) / (1.75 - under)); }
+        g = mix(g, f, smoothstep(325., 430., r));
+        p = vec2f(1600., 335.) + r * vec2f(cos(g), sin(g));
+    }
+    return p;
+}
+// `foot` of the drawing stands at `on` on the screen.
+fn doll(id: u32, foot: vec2f, on: vec2f, size: f32, lean: f32, grow: f32, shine: f32, ph: f32) -> Sprite {
+    var all = DRAWN;
+    let d = all[id];
+    let k = vec2f(1. - .5 * grow, 1. + grow) * size;
+    return put(on + turn((d.xy - foot) * k, lean), vec2f(sin(lean), -cos(lean)) * d.w * k.y, d.z * k.x, vec4f(2.4, shine, f32(id), ph), d);
+}
+fn doll_light(q: vec2f, a: vec4f, b: vec4f) -> vec4f {
+    var cuts = CUT;
+    var froms = FROM;
+    let id = u32(a.z + .5);
+    let v = (pose(id, b.xy + q * b.zw, a.w) - cuts[id].xy) / cuts[id].zw;
+    let t = fg_tex((froms[id].xy + clamp(v, vec2f(-1.), vec2f(1.)) * froms[id].zw) / ATLAS);
+    let on = t.a * step(max(abs(v.x), abs(v.y)), 1.);
+    return vec4f(light(t.rgb) * a.y * on, on);
+}
+
+fn drop(n: u32, left: f32, right: f32, low: f32, size: f32) -> Sprite {
+    let way = frame.time * (1.1 + .8 * hash(n)) + hash(n + 30u);
+    let m = n + 128u * (u32(way) % 1024u);
+    let f = fract(way);
+    return put(vec2f(mix(left, right, hash(m + 7u)) - 40. * f, -20. + (low + 20.) * f), vec2f(2., -18.) * size, 1.2 * size, vec4f(9., .16 + .14 * hash(n + 3u), 0., 0.), vec4f(0.));
+}
+fn drop_light(q: vec2f, v: f32) -> vec4f { let s = (1. - q.x * q.x) * (1. - q.y * q.y) * v; return vec4f(vec3f(.62, .75, .95) * s, s * .4); }
+
+fn needle(at: vec2f, long: f32, x: f32, lag: f32) -> Sprite {
+    let a = -1.15 + 2.3 * clamp(x + .02 * sin(frame.time * 21. + lag), 0., 1.);
+    let d = vec2f(sin(a), -cos(a));
+    return put(at + d * long * .42, d * long * .58, 3.4, vec4f(4., 0., 0., 0.), vec4f(0.));
+}
+fn sprite(i: u32) -> Sprite {
+    if (i < 22u) { return lamp(i); }
+    let k = i - 22u;
+    if (k < 3u) { return doll(k, vec2f(1436., 941.), vec2f(1182., 648.), .714, 0., 0., .62 + .20 * bass() + .9 * state(33u), 0.); }
+    if (k < 71u) { return drop(k, 60., 1880., 700., 1.); }
+    if (k == 71u) { return needle(vec2f(200., 1021.), 98., bass(), 0.); }
+    if (k == 72u) { return none(); }
+    if (k == 73u) { return needle(vec2f(1416., 1016.), 52., level(.3), 2.); }
+    if (k == 74u) { return needle(vec2f(1584., 1013.), 52., level(.5), 3.); }
+    if (k == 75u) { return needle(vec2f(1739., 1010.), 52., level(.7), 4.); }
+    // The surface of the water, shaken by the steps.
+    return box(vec2f(987., 806.), vec2f(125., 25.), vec4f(5., 0., 0., 0.), vec4f(beat(0u), beat(1u), beat(2u), .35 + .65 * bass()));
+}
+fn sprite_light(c: vec2f, uv: vec2f, a: vec4f, b: vec4f) -> vec4f {
+    let q = -c;
+    if (a.x < 1.5) { return lamp_light(q, uv, a, b); }
+    if (a.x > 2.3 && a.x < 2.5) { return doll_light(q, a, b); }
+    if (a.x < 2.5) { return cut_light(q, uv, a, b); }
+
+    if (a.x > 8.) { return drop_light(q, a.y); }
+    if (a.x < 4.5) {
+        let v = smoothstep(1., .5, abs(q.x)) * smoothstep(1., .96, abs(q.y));
+        return vec4f(vec3f(.95, .04, .015) * v, v);
+    }
+    let r = length(q);
+    if (r > 1.) { return vec4f(0.); }
+    var h = 0.;
+    for (var n = 0; n < 3; n++) {
+        let age = b[n];
+        // Rings run outwards and die away.
+        h += sin(r * 34. - age * 26.) * exp(-age * 2.6) * smoothstep(0., .12, age * 2.4 - r + .25);
+    }
+    h *= b.w * (1. - .35 * r);
+    let edge = smoothstep(1., .94, r);
+    let rim = smoothstep(.90, .97, r) * edge * .35;
+    let light_ = max(0., h) * .85 + rim;
+    let dark = max(0., -h) * .55;
+    return vec4f((vec3f(.55, .82, 1.) * light_ + vec3f(.012, .05, .09) * .5) * edge, clamp(.50 + dark, 0., .9) * edge);
+}
+fn foreground(uv: vec2f) -> vec4f { return vec4f(0.); }
+"""

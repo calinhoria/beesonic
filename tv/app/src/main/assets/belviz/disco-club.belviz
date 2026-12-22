@@ -1,0 +1,338 @@
+name = "Disco Club"
+version = 1
+# The scene is made of pictures that only fit together in this shape.
+aspect = 1.7778
+fragment = "fn visualize(uv: vec2f) -> vec3f { return vec3f(0.); }"
+
+# The walls of lamps and the front of the booth are the spectrum, the floor changes on the beat, the mirror ball turns.
+[script]
+init = "pulse = 0; low = 0; high = 0; b0 = 0; b1 = 0; b2 = 0; b3 = 0; b4 = 0; b5 = 0; b6 = 0; b7 = 0; b8 = 0; b9 = 0; b10 = 0; b11 = 0; b12 = 0; b13 = 0; b14 = 0; b15 = 0; t = 0; spin = 0; r1 = 9; r2 = 9; r3 = 9; step = 0; loud = 0.6; gain = 1; hold = 9"
+beat = "pulse = 1; r3 = r2; r2 = r1; r1 = 0; step = step + min(1, floor(hold / 0.34)); step = step - 64 * floor(step / 64); hold = hold * (1 - min(1, floor(hold / 0.34)))"
+frame = """
+pulse = pulse * pow(0.02, dt)
+low = low + (bass - low) * min(1, dt * 12)
+high = high + (treble - high) * min(1, dt * 9)
+spin = spin + dt * 1.9
+r1 = r1 + dt; r2 = r2 + dt; r3 = r3 + dt
+t = min(1, spectrum(0) * 1.10)
+b0 = max(b0 + (t - b0) * min(1, dt * 4), min(t, b0 + dt * 8))
+t = min(1, spectrum(1) * 1.23)
+b1 = max(b1 + (t - b1) * min(1, dt * 4), min(t, b1 + dt * 8))
+t = min(1, spectrum(2) * 1.36)
+b2 = max(b2 + (t - b2) * min(1, dt * 4), min(t, b2 + dt * 8))
+t = min(1, spectrum(4) * 1.49)
+b3 = max(b3 + (t - b3) * min(1, dt * 4), min(t, b3 + dt * 8))
+t = min(1, spectrum(6) * 1.62)
+b4 = max(b4 + (t - b4) * min(1, dt * 4), min(t, b4 + dt * 8))
+t = min(1, spectrum(8) * 1.75)
+b5 = max(b5 + (t - b5) * min(1, dt * 4), min(t, b5 + dt * 8))
+t = min(1, spectrum(11) * 1.88)
+b6 = max(b6 + (t - b6) * min(1, dt * 4), min(t, b6 + dt * 8))
+t = min(1, spectrum(14) * 2.01)
+b7 = max(b7 + (t - b7) * min(1, dt * 4), min(t, b7 + dt * 8))
+t = min(1, spectrum(18) * 2.14)
+b8 = max(b8 + (t - b8) * min(1, dt * 4), min(t, b8 + dt * 8))
+t = min(1, spectrum(22) * 2.27)
+b9 = max(b9 + (t - b9) * min(1, dt * 4), min(t, b9 + dt * 8))
+t = min(1, spectrum(27) * 2.40)
+b10 = max(b10 + (t - b10) * min(1, dt * 4), min(t, b10 + dt * 8))
+t = min(1, spectrum(32) * 2.53)
+b11 = max(b11 + (t - b11) * min(1, dt * 4), min(t, b11 + dt * 8))
+t = min(1, spectrum(38) * 2.66)
+b12 = max(b12 + (t - b12) * min(1, dt * 4), min(t, b12 + dt * 8))
+t = min(1, spectrum(45) * 2.79)
+b13 = max(b13 + (t - b13) * min(1, dt * 4), min(t, b13 + dt * 8))
+t = min(1, spectrum(52) * 2.92)
+b14 = max(b14 + (t - b14) * min(1, dt * 4), min(t, b14 + dt * 8))
+t = min(1, spectrum(60) * 3.05)
+b15 = max(b15 + (t - b15) * min(1, dt * 4), min(t, b15 + dt * 8))
+hold = hold + dt
+t = max(max(max(max(max(max(max(max(max(max(max(max(max(max(max(max(max(spectrum(0), spectrum(1)), spectrum(2)), spectrum(3)), spectrum(4)), spectrum(5)), spectrum(6)), spectrum(8)), spectrum(10)), spectrum(12)), spectrum(14)), spectrum(17)), spectrum(20)), spectrum(24)), spectrum(28)), spectrum(34)), spectrum(42)), spectrum(52))
+loud = max(t, loud + (t - loud) * min(1, dt * 0.2))
+gain = 0.88 / max(loud, 0.38)
+"""
+
+[[image]]
+id = "back"
+source = "disco-club/back.jpg"
+position = [0.5, 0.5]
+size = 1.0
+max_width = 2
+z = 1
+
+[[text]]
+id = "title-glow"
+value = "${track.title}"
+fallback = "Song title"
+font = "disco-club/Lobster-Regular.ttf"
+align = "center"
+position = [0.49948, 0.38889]
+size = 116
+reference_height = 1080
+max_width = 0.315
+min_size = 66
+color = "#FF8A1E"
+opacity = 0.35
+z = 20
+
+[[text]]
+id = "title-edge"
+value = "${track.title}"
+fallback = "Song title"
+font = "disco-club/Lobster-Regular.ttf"
+align = "center"
+position = [0.50104, 0.39259]
+size = 116
+reference_height = 1080
+max_width = 0.315
+min_size = 66
+color = "#8A3D08"
+z = 21
+
+[[text]]
+id = "title"
+value = "${track.title}"
+fallback = "Song title"
+font = "disco-club/Lobster-Regular.ttf"
+align = "center"
+position = [0.49948, 0.38889]
+size = 116
+reference_height = 1080
+max_width = 0.315
+min_size = 66
+color = "#FFE3A0"
+z = 22
+
+[[text]]
+id = "artist-edge"
+value = "${track.artist}"
+fallback = "Artist"
+font = "disco-club/Poppins-ExtraBold.ttf"
+align = "center"
+position = [0.50052, 0.49167]
+size = 52
+reference_height = 1080
+max_width = 0.31
+min_size = 38
+color = "#8A3D08"
+z = 20
+
+[[text]]
+id = "artist"
+value = "${track.artist}"
+fallback = "Artist"
+font = "disco-club/Poppins-ExtraBold.ttf"
+align = "center"
+position = [0.49948, 0.48889]
+size = 52
+reference_height = 1080
+max_width = 0.31
+min_size = 38
+color = "#FFD36E"
+z = 21
+
+# Floor, lamps, beams, mirror ball, speakers and bulbs: nothing else is drawn.
+[foreground]
+z = 5
+areas = [[0.0, 0.0, 0.001, 0.001]]
+texture = "disco-club/parts.png"
+sprites = 126
+shader = """
+const SCREEN = vec2f(1920., 1080.);
+fn put(p: vec2f, up: vec2f, wide: f32, a: vec4f, b: vec4f) -> Sprite { return Sprite(p / SCREEN, up / 1080., wide / 1080., a, b); }
+fn none() -> Sprite { return Sprite(vec2f(-9.), vec2f(0., .0001), .0001, vec4f(0.), vec4f(0.)); }
+fn box(p: vec2f, half: vec2f, a: vec4f, b: vec4f) -> Sprite { return put(p, vec2f(0., -half.y), half.x, a, b); }
+fn hash(n: u32) -> f32 {
+    var h = n * 747796405u + 2891336453u;
+    h = ((h >> ((h >> 28u) + 4u)) ^ h) * 277803737u;
+    return f32((h >> 22u) ^ h) / 4294967296.;
+}
+fn band(x: f32) -> f32 {
+    let v = clamp(x, 0., 1.) * 15.;
+    let i = min(u32(v), 14u);
+    return mix(state(3u + i), state(4u + i), fract(v));
+}
+fn light(c: vec3f) -> vec3f { return c * (c * (c * .305306 + .682171) + .012523); }
+// Soft light added to the picture.
+fn glow(p: vec2f, half: vec2f, color: vec3f) -> Sprite { return box(p, half, vec4f(1., 0., 0., 0.), vec4f(color, 0.)); }
+// A needle from `near` to `far` from its pin, `a` from straight up.
+fn needle(pin: vec2f, a: f32, near: f32, far: f32, wide: f32, color: vec3f, alpha: f32) -> Sprite {
+    let d = vec2f(sin(a), -cos(a));
+    return put(pin + d * .5 * (near + far), d * .5 * (far - near), wide + 1., vec4f(2., wide, alpha, 0.), vec4f(color, 0.));
+}
+
+const ATLAS = vec2f(960., 404.);
+const BALL = vec2f(960., 190.);
+const SPOTS = array<f32, 8>(226., 411., 568., 712., 1208., 1351., 1511., 1695.);
+const BULBS = array<vec2f, 54>(vec2f(620., 458.), vec2f(619., 422.), vec2f(632., 390.), vec2f(683., 345.), vec2f(715., 345.), vec2f(741., 345.), vec2f(763., 345.), vec2f(794., 345.), vec2f(836., 345.), vec2f(869., 345.), vec2f(902., 345.), vec2f(925., 345.), vec2f(959., 345.), vec2f(992., 345.), vec2f(1025., 345.), vec2f(1056., 345.), vec2f(1087., 345.), vec2f(1118., 345.), vec2f(1139., 345.), vec2f(1161., 345.), vec2f(1201., 344.), vec2f(1234., 345.), vec2f(1286., 392.), vec2f(1298., 422.), vec2f(1298., 458.), vec2f(1298., 492.), vec2f(1299., 513.), vec2f(1291., 539.), vec2f(1279., 550.), vec2f(1263., 559.), vec2f(1250., 569.), vec2f(1234., 575.), vec2f(1202., 575.), vec2f(1165., 575.), vec2f(1127., 576.), vec2f(1105., 575.), vec2f(1088., 575.), vec2f(1056., 575.), vec2f(1025., 575.), vec2f(993., 575.), vec2f(959., 575.), vec2f(925., 575.), vec2f(902., 576.), vec2f(868., 575.), vec2f(835., 575.), vec2f(794., 575.), vec2f(763., 575.), vec2f(726., 575.), vec2f(689., 575.), vec2f(657., 563.), vec2f(638., 550.), vec2f(628., 539.), vec2f(620., 514.), vec2f(620., 492.));
+fn level(x: f32) -> f32 { return clamp(band(x) * state(26u), 0., 1.); }
+// Red, orange, yellow, green, turquoise, blue, violet, pink and back to red.
+fn hue(x: f32) -> vec3f {
+    let k = clamp(abs(fract(x + vec3f(0., .6667, .3333)) * 6. - 3.) - 1., vec3f(0.), vec3f(1.));
+    return k * k * vec3f(1., .80, 1.) + vec3f(.012);
+}
+fn spot(k: u32) -> vec3f {
+    var colors = array<vec3f, 8>(vec3f(1., .48, .08), vec3f(1., .04, .06), vec3f(0., .80, .62), vec3f(.05, .25, 1.), vec3f(.05, .25, 1.), vec3f(.05, .85, .12), vec3f(1., .08, .48), vec3f(1., .48, .08));
+    return colors[k];
+}
+fn sprite(i: u32) -> Sprite {
+    let low = state(1u);
+    let step_ = state(24u);
+    if (i == 0u) { return box(vec2f(960., 938.), vec2f(960., 142.), vec4f(3., step_, state(0u), 0.), vec4f(0.)); }
+    if (i < 8u) {
+        // The front of the booth in the glass of the floor.
+        let k = f32(i - 1u);
+        return glow(vec2f(690. + 90. * k, 868.), vec2f(62., 62.), hue(.94 + k * .145) * .30 * level(k / 6.));
+    }
+    if (i < 16u) {
+        // Beams swing, every second one the other way, stronger with their notes.
+        var spots = SPOTS;
+        let k = i - 8u;
+        let a = .42 * sin(frame.time * .75 + f32(k) * .9) * select(-1., 1., k % 2u == 0u);
+        let d = vec2f(sin(a), cos(a));
+        return put(vec2f(spots[k], 150.) + d * 215., -d * 215., 105., vec4f(4., .16 + .50 * level(f32(k) / 7.) + .18 * state(0u), 0., 0.), vec4f(spot(k), 0.));
+    }
+    if (i < 24u) {
+        var spots = SPOTS;
+        let k = i - 16u;
+        return box(vec2f(spots[k], 144.), vec2f(44.), vec4f(5., .65 + .35 * level(f32(k) / 7.), 13., 0.), vec4f(spot(k), 0.));
+    }
+    if (i < 60u) {
+        // Spots of the mirror ball travel over the walls.
+        let k = i - 24u;
+        let way = frame.time * mix(.020, .036, hash(k + 40u)) + hash(k);
+        let x = fract(way) * 2000. - 40.;
+        let y = select(15. + 310. * hash(k + 90u), 330. + 440. * hash(k + 90u), k > 27u);
+        let d = vec2f(x, y) - BALL;
+        let far = length(d) + 1.;
+        return put(vec2f(x, y), d / far * mix(10., 24., min(1., far / 900.)), 8., vec4f(1., 0., 0., 0.), vec4f(mix(vec3f(1., .85, .65), hue(hash(k + 200u)), .45) * (.07 + .42 * band(hash(k + 7u)) * state(26u)), 0.));
+    }
+    if (i == 60u) { return needle(vec2f(960., 0.), 3.14159265, 0., 64., 1.6, vec3f(.10, .075, .05), 1.); }
+    if (i == 61u) { return box(BALL, vec2f(131.), vec4f(6., frame.time * .32, .9 + .5 * low, 0.), vec4f(0.)); }
+    if (i < 65u) {
+        // Glints.
+        let k = i - 62u;
+        let on = pow(max(0., sin(frame.time * (1.7 + .6 * f32(k)) + 2.1 * f32(k))), 6.);
+        var at = array<vec2f, 3>(vec2f(-70., -62.), vec2f(58., -84.), vec2f(88., -8.));
+        return box(BALL + at[k], vec2f(34.), vec4f(7., on, 0., 0.), vec4f(0.));
+    }
+    if (i < 67u) {
+        let right = i == 66u;
+        return box(vec2f(select(241.5, 1677.3, right), 541.5), vec2f(select(172.2, 173., right), 194.4), vec4f(8., select(1., -1., right), 0., 0.), vec4f(0.));
+    }
+    if (i == 67u) { return box(vec2f(961., 743.), vec2f(315., 61.), vec4f(9., 0., 0., 0.), vec4f(0.)); }
+    if (i < 72u) {
+        let k = i - 68u;
+        let small = k % 2u == 0u;
+        let r = select(57., 44., small);
+        return box(vec2f(select(516., 1404., k > 1u), select(668., 532., small)), vec2f(r), vec4f(10., .12 * min(1., low * state(26u)) + .07 * state(0u), 0., 0.), vec4f(select(0., 140., k > 1u) + select(60., 46., small), select(160., 46., small), r, r));
+    }
+    // The bulbs run around the sign.
+    var bulbs = BULBS;
+    let k = i - 72u;
+    let run = .5 + .5 * cos((f32(k) - frame.time * 5.) * 2.0943951);
+    return box(bulbs[k], vec2f(20.), vec4f(5., .30 + .70 * run * run + .35 * state(0u), 6., 0.), vec4f(1., .42, .07, 0.));
+}
+fn sprite_light(c: vec2f, uv: vec2f, a: vec4f, b: vec4f) -> vec4f {
+    if (a.x < 1.5) {
+        let d = max(0., 1. - dot(c, c));
+        return vec4f(b.rgb * d * d, 0.);
+    }
+    if (a.x < 2.5) {
+        let v = clamp(a.y - abs(c.x) * (a.y + 1.) + .5, 0., 1.) * a.z;
+        return vec4f(b.rgb * v, v);
+    }
+    let p = uv * SCREEN;
+    if (a.x < 3.5) {
+        // Tiles in the perspective of the picture: rows have equal distances in depth.
+        let h = p.y - 654.5;
+        let x = (p.x - 936.3) / (h * .611) + .2858;
+        let z = (1. / h - .002557) / .000426 + 20.;
+        let tile = vec2f(floor(x), floor(z));
+        let q = vec2f(fract(x), fract(z)) * 2. - 1.;
+        let id = u32(tile.x + 40.) * 64u + u32(tile.y);
+        // Half of the tiles change on one beat, the other half on the next.
+        let turn = floor((a.y + f32(id % 2u)) * .5);
+        let m = hash(id + 4096u * u32(turn));
+        let v = level(abs(tile.x) / 9.);
+        let on = (.16 + .55 * v + .45 * a.z * step(.55, hash(id + 77u + u32(a.y) * 131u)));
+        let edge = clamp((1. - abs(q.x)) * h * .30 - 1.2, 0., 1.) * clamp((1. - abs(q.y)) * h * h * .000213 - 1., 0., 1.);
+        let inside = clamp(p.y - select(798., 823., abs(p.x - 960.) < 522.), 0., 1.);
+        let glass = fg_tex(vec2f(p.x * .5, 262. + clamp((p.y - 797.) * .5, .5, 141.)) / ATLAS).r * 2.38;
+        let shine = glass * glass * (1.08 - .30 * dot(q, q)) + .5 * max(0., glass - 1.15);
+        let far = smoothstep(125., 250., h);
+        return vec4f(hue(floor(m * 8.) / 8. + .02) * on * shine * edge * inside * (.40 + .60 * far), 0.);
+    }
+    if (a.x < 4.5) {
+        let u = .5 - .5 * c.y;
+        let x = abs(c.x) / (.10 + .90 * u);
+        let v = max(0., 1. - x * x);
+        return vec4f(b.rgb * v * v * (1. - u) * (1. - .5 * u) * a.y, 0.);
+    }
+    if (a.x < 5.5) {
+        let r = length(c);
+        let core = clamp((a.z / 44. * select(1., 2.2, a.z < 10.) - r) * 12., 0., 1.);
+        let halo = max(0., 1. - r);
+        return vec4f((mix(b.rgb, vec3f(1., .92, .75), core * .75) * core + b.rgb * halo * halo * .75) * a.y, core);
+    }
+    if (a.x < 6.5) {
+        // A real ball: every small mirror shows the part of the room it looks at.
+        let q = vec2f(-c.x, c.y);
+        let rr = dot(q, q);
+        if (rr > 1.) { return vec4f(0.); }
+        let lat = asin(clamp(q.y, -1., 1.)) * 12.0958;
+        let row = floor(lat);
+        let mid = (row + .5) / 12.0958;
+        let n = max(4., floor(76. * cos(mid)));
+        let lon = (atan2(q.x, sqrt(1. - rr)) + a.y) / 6.2831853 * n;
+        let cell = floor(lon);
+        let id = u32(row + 40.) * 128u + u32(cell % n);
+        let at = (cell + .5) / n * 6.2831853 - a.y + (hash(id) - .5) * .16;
+        let tilt = mid + (hash(id + 9000u) - .5) * .16;
+        let nrm = vec3f(sin(at) * cos(tilt), sin(tilt), cos(at) * cos(tilt));
+        let look = 2. * nrm.z * nrm - vec3f(0., 0., 1.);
+        let place = vec2f(.5 + .48 * look.x, .5 - .48 * look.y);
+        let room = light(fg_tex((vec2f(238., 0.) + place * vec2f(59., 33.) + .5) / ATLAS).rgb);
+        // A white lamp above at the left.
+        let lamp = pow(max(0., dot(nrm, vec3f(-.42, .46, .782))), 60.) * 3. + pow(max(0., dot(nrm, vec3f(.40, .30, .866))), 90.) * 1.6;
+        let f = abs(vec2f(fract(lon), fract(lat)) * 2. - 1.);
+        let edge = clamp((.90 - max(f.x, f.y)) * 8., 0., 1.);
+        let grey = .02 + .34 * hash(id + 700u) * hash(id + 500u) * (.5 + .5 * nrm.y);
+        let v = clamp((1. - sqrt(rr)) * 100., 0., 1.);
+        return vec4f(((room * 2.1 * (.4 + .9 * hash(id + 300u)) + grey * vec3f(.85, .92, 1.)) * a.z + lamp) * (.14 + .86 * edge) * (.45 + .55 * sqrt(1. - rr)) * v, v);
+    }
+    if (a.x < 7.5) {
+        let d = abs(c);
+        let v = max(0., 1. - d.x * 14.) * max(0., 1. - d.y) + max(0., 1. - d.y * 14.) * max(0., 1. - d.x) + pow(max(0., 1. - length(c) * 2.4), 2.);
+        return vec4f(vec3f(1., .95, .85) * v * a.y, 0.);
+    }
+    if (a.x < 8.5) {
+        // Eleven columns of twelve round lamps; the low notes are at the outer edge.
+        let g = vec2f(.5 - .5 * c.x, .5 + .5 * c.y) * vec2f(11., 12.);
+        let col = floor(g.x);
+        let x = select(10. - col, col, a.y > 0.) / 10.;
+        let q = (fract(g) - .5) * 2.;
+        let r = length(q);
+        let on = clamp((level(x) * 12.6 - floor(g.y)) * 2., 0., 1.);
+        let tint = hue(x * .88);
+        let core = clamp((.90 - r) * 7., 0., 1.);
+        let t = fg_tex((vec2f(352., 32.) + q * 31.) / ATLAS).r;
+        return vec4f((tint * core * (.10 + 1.25 * t * t) + vec3f(1.) * core * pow(t, 7.) * .75 + tint * max(0., 1.35 - r) * .10) * on, core * on * .85);
+    }
+    if (a.x < 9.5) {
+        let g = vec2f(.5 - .5 * c.x, .5 + .5 * c.y) * vec2f(42., 16.);
+        let col = floor(g.x);
+        let f = abs(fract(g) * 2. - 1.);
+        let v = clamp((.84 - max(f.x, f.y)) * 8., 0., 1.);
+        // Low notes in the middle.
+        let x = abs(col - 20.5) / 20.5;
+        let on = step(floor(g.y) + .5, level(x) * (12.5 + 4. * hash(u32(col) + 31u)));
+        return vec4f(hue(.93 + col / 42.) * v * (on * 1.1 + .012), v * on);
+    }
+    let r = length(c);
+    let t = light(fg_tex((b.xy - c * (1. - a.y * (1. - r * r)) * b.zw) / ATLAS).rgb);
+    let v = clamp((1. - r) * 20., 0., 1.);
+    return vec4f(t * (1.25 + 5. * a.y * (1. - r)) * v, v);
+}
+fn foreground(uv: vec2f) -> vec4f { return vec4f(0.); }
+"""

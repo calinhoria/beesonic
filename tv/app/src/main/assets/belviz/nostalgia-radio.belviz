@@ -1,0 +1,271 @@
+name = "Grandma's Radio"
+version = 1
+# The scene is made of pictures that only fit together in this shape.
+aspect = 1.7778
+fragment = "fn visualize(uv: vec2f) -> vec3f { return vec3f(0.); }"
+
+# The glass fish shines with the music, the magic eye closes with the volume, the marks of the dial are the spectrum.
+[script]
+init = "pulse = 0; low = 0; high = 0; b0 = 0; b1 = 0; b2 = 0; b3 = 0; b4 = 0; b5 = 0; b6 = 0; b7 = 0; b8 = 0; b9 = 0; b10 = 0; b11 = 0; b12 = 0; b13 = 0; b14 = 0; b15 = 0; t = 0; spin = 0; r1 = 9; r2 = 9; r3 = 9; step = 0; loud = 0.6; gain = 1; hold = 9; r4 = 9; r5 = 9; koi = 9; go = 0; shot = 0"
+beat = "pulse = 1; r5 = r4; r4 = r3; r3 = r2; r2 = r1; r1 = 0; step = step + min(1, floor(hold / 0.34)); step = step - 64 * floor(step / 64); hold = hold * (1 - min(1, floor(hold / 0.34))); go = min(1, floor(koi / 5)); koi = koi * (1 - go); shot = shot + 1; shot = shot - 1000 * floor(shot / 1000)"
+frame = """
+pulse = pulse * pow(0.02, dt)
+low = low + (bass - low) * min(1, dt * 12)
+high = high + (treble - high) * min(1, dt * 9)
+spin = spin + dt * 1.9
+r1 = r1 + dt; r2 = r2 + dt; r3 = r3 + dt; r4 = r4 + dt; r5 = r5 + dt; koi = koi + dt
+t = min(1, spectrum(0) * 1.10)
+b0 = max(b0 + (t - b0) * min(1, dt * 4), min(t, b0 + dt * 8))
+t = min(1, spectrum(1) * 1.23)
+b1 = max(b1 + (t - b1) * min(1, dt * 4), min(t, b1 + dt * 8))
+t = min(1, spectrum(2) * 1.36)
+b2 = max(b2 + (t - b2) * min(1, dt * 4), min(t, b2 + dt * 8))
+t = min(1, spectrum(4) * 1.49)
+b3 = max(b3 + (t - b3) * min(1, dt * 4), min(t, b3 + dt * 8))
+t = min(1, spectrum(6) * 1.62)
+b4 = max(b4 + (t - b4) * min(1, dt * 4), min(t, b4 + dt * 8))
+t = min(1, spectrum(8) * 1.75)
+b5 = max(b5 + (t - b5) * min(1, dt * 4), min(t, b5 + dt * 8))
+t = min(1, spectrum(11) * 1.88)
+b6 = max(b6 + (t - b6) * min(1, dt * 4), min(t, b6 + dt * 8))
+t = min(1, spectrum(14) * 2.01)
+b7 = max(b7 + (t - b7) * min(1, dt * 4), min(t, b7 + dt * 8))
+t = min(1, spectrum(18) * 2.14)
+b8 = max(b8 + (t - b8) * min(1, dt * 4), min(t, b8 + dt * 8))
+t = min(1, spectrum(22) * 2.27)
+b9 = max(b9 + (t - b9) * min(1, dt * 4), min(t, b9 + dt * 8))
+t = min(1, spectrum(27) * 2.40)
+b10 = max(b10 + (t - b10) * min(1, dt * 4), min(t, b10 + dt * 8))
+t = min(1, spectrum(32) * 2.53)
+b11 = max(b11 + (t - b11) * min(1, dt * 4), min(t, b11 + dt * 8))
+t = min(1, spectrum(38) * 2.66)
+b12 = max(b12 + (t - b12) * min(1, dt * 4), min(t, b12 + dt * 8))
+t = min(1, spectrum(45) * 2.79)
+b13 = max(b13 + (t - b13) * min(1, dt * 4), min(t, b13 + dt * 8))
+t = min(1, spectrum(52) * 2.92)
+b14 = max(b14 + (t - b14) * min(1, dt * 4), min(t, b14 + dt * 8))
+t = min(1, spectrum(60) * 3.05)
+b15 = max(b15 + (t - b15) * min(1, dt * 4), min(t, b15 + dt * 8))
+hold = hold + dt
+t = max(max(max(max(max(max(max(max(max(max(max(max(max(max(max(max(max(spectrum(0), spectrum(1)), spectrum(2)), spectrum(3)), spectrum(4)), spectrum(5)), spectrum(6)), spectrum(8)), spectrum(10)), spectrum(12)), spectrum(14)), spectrum(17)), spectrum(20)), spectrum(24)), spectrum(28)), spectrum(34)), spectrum(42)), spectrum(52))
+loud = max(t, loud + (t - loud) * min(1, dt * 0.2))
+gain = 0.88 / max(loud, 0.38)
+"""
+
+[[image]]
+id = "back"
+source = "nostalgia-radio/back.jpg"
+position = [0.5, 0.5]
+size = 1.0
+max_width = 2
+z = 1
+
+[[text]]
+id = "title-1"
+value = "${track.title}"
+fallback = "Song title"
+font = "nostalgia-radio/CrimsonText-BoldItalic.ttf"
+align = "center"
+position = [0.49583, 0.55389]
+size = 104
+reference_height = 1080
+max_width = 0.235
+min_size = 56
+color = "#FF7A10"
+opacity = 0.35
+z = 20
+
+[[text]]
+id = "title-2"
+value = "${track.title}"
+fallback = "Song title"
+font = "nostalgia-radio/CrimsonText-BoldItalic.ttf"
+align = "center"
+position = [0.49583, 0.54833]
+size = 104
+reference_height = 1080
+max_width = 0.235
+min_size = 56
+color = "#FF7A10"
+opacity = 0.35
+z = 21
+
+[[text]]
+id = "title-3"
+value = "${track.title}"
+fallback = "Song title"
+font = "nostalgia-radio/CrimsonText-BoldItalic.ttf"
+align = "center"
+position = [0.49740, 0.55111]
+size = 104
+reference_height = 1080
+max_width = 0.235
+min_size = 56
+color = "#FF7A10"
+opacity = 0.35
+z = 22
+
+[[text]]
+id = "title-4"
+value = "${track.title}"
+fallback = "Song title"
+font = "nostalgia-radio/CrimsonText-BoldItalic.ttf"
+align = "center"
+position = [0.49427, 0.55111]
+size = 104
+reference_height = 1080
+max_width = 0.235
+min_size = 56
+color = "#FF7A10"
+opacity = 0.35
+z = 23
+
+[[text]]
+id = "title"
+value = "${track.title}"
+fallback = "Song title"
+font = "nostalgia-radio/CrimsonText-BoldItalic.ttf"
+align = "center"
+position = [0.49583, 0.55111]
+size = 104
+reference_height = 1080
+max_width = 0.235
+min_size = 56
+color = "#FFD775"
+z = 24
+
+[[text]]
+id = "artist-1"
+value = "${track.artist}"
+fallback = "Artist"
+font = "nostalgia-radio/CrimsonText-BoldItalic.ttf"
+align = "center"
+position = [0.49583, 0.63296]
+size = 50
+reference_height = 1080
+max_width = 0.225
+min_size = 36
+color = "#FF7A10"
+opacity = 0.4
+z = 25
+
+[[text]]
+id = "artist"
+value = "${track.artist}"
+fallback = "Artist"
+font = "nostalgia-radio/CrimsonText-BoldItalic.ttf"
+align = "center"
+position = [0.49583, 0.63111]
+size = 50
+reference_height = 1080
+max_width = 0.225
+min_size = 36
+color = "#FFC863"
+z = 26
+
+[foreground]
+z = 5
+areas = [[0.0, 0.0, 0.001, 0.001]]
+texture = "nostalgia-radio/lit.webp"
+sprites = 12
+shader = """
+const SCREEN = vec2f(1920., 1080.);
+fn put(p: vec2f, up: vec2f, wide: f32, a: vec4f, b: vec4f) -> Sprite { return Sprite(p / SCREEN, up / 1080., wide / 1080., a, b); }
+fn none() -> Sprite { return Sprite(vec2f(-9.), vec2f(0., .0001), .0001, vec4f(0.), vec4f(0.)); }
+fn box(p: vec2f, half: vec2f, a: vec4f, b: vec4f) -> Sprite { return put(p, vec2f(0., -half.y), half.x, a, b); }
+fn hash(n: u32) -> f32 {
+    var h = n * 747796405u + 2891336453u;
+    h = ((h >> ((h >> 28u) + 4u)) ^ h) * 277803737u;
+    return f32((h >> 22u) ^ h) / 4294967296.;
+}
+fn band(x: f32) -> f32 {
+    let v = clamp(x, 0., 1.) * 15.;
+    let i = min(u32(v), 14u);
+    return mix(state(3u + i), state(4u + i), fract(v));
+}
+fn level(x: f32) -> f32 { return clamp(band(x) * state(26u), 0., 1.); }
+fn light(c: vec3f) -> vec3f { return c * (c * (c * .305306 + .682171) + .012523); }
+// Seconds since the last five beats.
+fn beat(k: u32) -> f32 { return state(select(25u, 21u, k < 3u) + k); }
+
+// The picture has the scene with every light on; the background is the same scene in the dark.
+const ATLAS = vec2f(1920., 1080.);
+// Lights: left, top, right, bottom; then their note (under 0: the bass), how bright they are at
+// rest, how much the note adds and how much the beat adds; then the softness of the edge (under 0: round).
+const PLACE = array<vec4f, 9>(vec4f(-96, -96, 672, 960), vec4f(-32, 844.8, 1952, 1120), vec4f(1464, 240, 1952, 872), vec4f(473.6, 528, 1414.4, 787.2), vec4f(520, 275.2, 1400, 428.8), vec4f(648, 67.2, 864, 297.6), vec4f(768, 67.2, 1024, 297.6), vec4f(928, 67.2, 1184, 297.6), vec4f(1088, 67.2, 1320, 297.6));
+const POWER = array<vec4f, 9>(vec4f(-1, 0.6, 0.25, 0.08), vec4f(-1, 0.25, 0.5, 0.1), vec4f(0.7, 0.12, 0.8, 0), vec4f(-1, 0.22, 0.16, 0.06), vec4f(-1, 0.1, 0.75, 0.1), vec4f(0.05, 0.12, 0.95, 0.1), vec4f(0.28, 0.12, 0.95, 0.1), vec4f(0.5, 0.12, 0.95, 0.1), vec4f(0.75, 0.12, 0.95, 0.1));
+const SOFT = array<f32, 9>(110., 14., 40., 9., 16., 45., 45., 45., 45.);
+fn bass() -> f32 { return min(1., state(1u) * state(26u)); }
+fn note(x: f32) -> f32 { return select(level(x), bass(), x < 0.); }
+fn power(i: u32) -> f32 {
+    var all = POWER;
+    let w = all[i];
+    return clamp(w.y + w.z * note(w.x) + w.w * state(0u), 0., 1.);
+}
+fn lamp(i: u32) -> Sprite {
+    var place = PLACE;
+    var soft = SOFT;
+    let r = place[i];
+    let h = .5 * (r.zw - r.xy);
+    return box(.5 * (r.xy + r.zw), h, vec4f(1., power(i), soft[i], 0.), vec4f(h, 0., 0.));
+}
+// A cut-out: `from_` has its middle and half its size in the picture.
+fn cut(p: vec2f, turn: f32, size: f32, from_: vec4f, shine: f32, below: f32) -> Sprite {
+    return put(p, vec2f(sin(turn), -cos(turn)) * from_.w * size, from_.z * size, vec4f(2., shine, below, 0.), from_);
+}
+fn lamp_light(q: vec2f, uv: vec2f, a: vec4f, b: vec4f) -> vec4f {
+    var v = a.y;
+    if (a.z < 0.) { v *= smoothstep(1., 1. + a.z, length(q)); }
+    else { let e = (1. - abs(q)) * b.xy / a.z; v *= smoothstep(0., 1., e.x) * smoothstep(0., 1., e.y); }
+    return vec4f(light(fg_tex(uv * SCREEN / ATLAS).rgb) * v, v);
+}
+fn cut_light(q: vec2f, uv: vec2f, a: vec4f, b: vec4f) -> vec4f {
+    let t = fg_tex((b.xy + q * b.zw) / ATLAS);
+    let v = t.a * select(1., smoothstep(a.z, a.z - 5., uv.y * 1080.), a.z > 0.);
+    return vec4f(light(t.rgb) * a.y * v, v);
+}
+fn hue(x: f32) -> vec3f {
+    let k = clamp(abs(fract(x + vec3f(0., .6667, .3333)) * 6. - 3.) - 1., vec3f(0.), vec3f(1.));
+    return k * k;
+}
+
+fn sprite(i: u32) -> Sprite {
+    if (i < 9u) { return lamp(i); }
+    let k = i - 9u;
+    // The magic eye, the dial with its marks, the needle.
+    if (k == 0u) { return box(vec2f(1297.6, 432.), vec2f(31.), vec4f(3., clamp(.25 + .55 * bass() + .3 * state(0u), 0., 1.), 0., 0.), vec4f(0.)); }
+    if (k == 1u) { return box(vec2f(952., 727.), vec2f(300., 34.), vec4f(4., 0., 0., 0.), vec4f(0.)); }
+    return box(vec2f(952. + 270. * sin(frame.time * .11) * cos(frame.time * .043), 727.), vec2f(9., 36.), vec4f(5., 0., 0., 0.), vec4f(0.));
+}
+fn sprite_light(c: vec2f, uv: vec2f, a: vec4f, b: vec4f) -> vec4f {
+    let q = -c;
+    if (a.x < 1.5) { return lamp_light(q, uv, a, b); }
+    if (a.x < 3.5) {
+        let r = length(q);
+        let open = 1.15 * (1. - a.y) + .04;
+        let away = abs(atan2(q.x, q.y));
+        let on = smoothstep(open - .05, open + .05, away);
+        let v = smoothstep(1., .93, r);
+        let color = vec3f(.03, .75, .12) * (.10 + .75 * r * r) * (.82 + .18 * sin(away * 46.)) * (.10 + .90 * on) * smoothstep(.20, .28, r);
+        let shine = pow(max(0., 1. - length(q - vec2f(-.35, -.45)) * 2.4), 2.) * .25;
+        return vec4f((color + shine) * v, v);
+    }
+    if (a.x < 4.5) {
+        // Fifty marks, each as tall as its note.
+        let x = (q.x * .5 + .5) * 50.;
+        let n = floor(x);
+        let main = n % 5. < .5;
+        let l = level(n / 49.);
+        let h = select(.12, .24, main) + .74 * l * l;
+        let y = -q.y * .5 + .5;
+        let line = smoothstep(.22, .10, abs(fract(x) - .5)) * step(.06, y) * smoothstep(h + .05, h, y);
+        let base = smoothstep(.05, .02, abs(y - .05));
+        let v = max(line, base);
+        return vec4f(vec3f(1., .52, .10) * v, v * .7);
+    }
+    let v = smoothstep(.32, .18, abs(q.x));
+    let halo = max(0., 1. - abs(q.x)) * .22;
+    return vec4f(vec3f(.90, .035, .01) * v + vec3f(1., .12, .02) * halo * halo, v);
+}
+fn foreground(uv: vec2f) -> vec4f { return vec4f(0.); }
+"""

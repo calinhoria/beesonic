@@ -1,48 +1,39 @@
 #!/usr/bin/env bash
-# Builds the MilkDrop visualizer's native library, libbeesonicviz.so (projectM with projectm.patch applied, and the
-# app's JNI bridge), for the TV app.
-# The result is committed under app/src/main/jniLibs, so building the app itself needs no NDK; run this only to change
-# the projectM version or viz.cpp.
+# Builds libbeesonicbelviz.so, the BelViz engine and the app's bridge to it, and copies BelViz's presets into the app's
+# assets. MilkDrop presets are not played by it: projectM does that (build-projectm.sh). Its result is kept in the repository, so building the app needs neither Rust nor the NDK.
 #
-#   ANDROID_HOME=~/Library/Android/sdk tv/native/build.sh
+#   tv/native/build.sh
 #
-# Needs the Android NDK (r27 is what it was built with) and CMake 3.22 or newer.
+# Needs Rust with the targets aarch64-linux-android and armv7-linux-androideabi, NDK 27, and the belviz folder beside
+# beesonic (its presets are taken from BELVIZ_PRESETS, else from its presets/themes).
 set -euo pipefail
 
-PROJECTM_VERSION=4.1.8
-PROJECTM_SHA256=f72135e8b8e5fd807f908537255b41ac7ba4830309265e830cb756535487239e
-ABIS=(arm64-v8a armeabi-v7a)
-
 here="$(cd "$(dirname "$0")" && pwd)"
-out="$here/../app/src/main/jniLibs"
+app="$here/../app/src/main"
+presets="${BELVIZ_PRESETS:-$here/../../../belviz/presets/themes}"
 sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Library/Android/sdk}}"
 ndk="${ANDROID_NDK:-$(ls -d "$sdk"/ndk/27.* 2>/dev/null | sort -V | tail -1)}"
 [ -d "$ndk" ] || { echo "No NDK 27 in $sdk/ndk: set ANDROID_NDK" >&2; exit 1; }
-cmake="$(ls -d "$sdk"/cmake/*/bin/cmake 2>/dev/null | sort -V | tail -1)"
-cmake="${cmake:-$(command -v cmake)}"
-strip="$(ls "$ndk"/toolchains/llvm/prebuilt/*/bin/llvm-strip | head -1)"
+bin="$(ls -d "$ndk"/toolchains/llvm/prebuilt/*/bin | head -1)"
 
-work="${TMPDIR:-/tmp}/beesonicviz-build"
-mkdir -p "$work"
-tarball="$work/libprojectM-$PROJECTM_VERSION.tar.gz"
-if [ ! -f "$tarball" ]; then
-  curl -fsSL -o "$tarball" "https://github.com/projectM-visualizer/projectm/releases/download/v$PROJECTM_VERSION/libprojectM-$PROJECTM_VERSION.tar.gz"
-fi
-echo "$PROJECTM_SHA256  $tarball" | shasum -a 256 -c - >/dev/null || { echo "projectM tarball checksum mismatch" >&2; rm -f "$tarball"; exit 1; }
-# A fresh copy each time, with BeeSonic's changes (projectm.patch: song images and values for presets) on top.
-src="$work/libprojectM-$PROJECTM_VERSION"
-rm -rf "$src"
-tar -xzf "$tarball" -C "$work"
-patch -d "$src" -p1 --forward --silent < "$here/projectm.patch" || { echo "projectm.patch does not apply to projectM $PROJECTM_VERSION" >&2; exit 1; }
+export CARGO_TARGET_DIR="${TMPDIR:-/tmp}/beesonicbelviz-build"
+export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$bin/aarch64-linux-android26-clang"
+export CARGO_TARGET_ARMV7_LINUX_ANDROIDEABI_LINKER="$bin/armv7a-linux-androideabi26-clang"
+export RUSTFLAGS="-Clink-arg=-Wl,-z,max-page-size=16384"
+export ANDROID_NDK_HOME="$ndk" ANDROID_NDK_ROOT="$ndk"
+cargo build --release --locked --manifest-path "$here/belviz/Cargo.toml" \
+  --target aarch64-linux-android --target armv7-linux-androideabi
 
-for abi in "${ABIS[@]}"; do
-  build="$work/build-$abi"
-  "$cmake" -S "$here" -B "$build" -G "Unix Makefiles" \
-    -DCMAKE_TOOLCHAIN_FILE="$ndk/build/cmake/android.toolchain.cmake" \
-    -DANDROID_ABI="$abi" -DANDROID_PLATFORM=android-26 -DANDROID_STL=c++_static \
-    -DCMAKE_BUILD_TYPE=Release -DPROJECTM_SRC="$src" >/dev/null
-  "$cmake" --build "$build" --target beesonicviz -j "$(getconf _NPROCESSORS_ONLN)" >/dev/null
-  mkdir -p "$out/$abi"
-  "$strip" --strip-unneeded -o "$out/$abi/libbeesonicviz.so" "$build/libbeesonicviz.so"
-  echo "$abi: $(du -h "$out/$abi/libbeesonicviz.so" | cut -f1)"
+for pair in arm64-v8a:aarch64-linux-android armeabi-v7a:armv7-linux-androideabi; do
+  mkdir -p "$app/jniLibs/${pair%%:*}"
+  cp "$CARGO_TARGET_DIR/${pair##*:}/release/libbeesonicbelviz.so" "$app/jniLibs/${pair%%:*}/"
+  echo "${pair%%:*}: $(du -h "$app/jniLibs/${pair%%:*}/libbeesonicbelviz.so" | cut -f1)"
 done
+rsync -a --delete --exclude .DS_Store "$presets/" "$app/assets/belviz/"
+# The picture shown for a song without a cover lies a folder above the presets: an app's presets have it beside them.
+if [ -f "$presets/../fire-cover.png" ]; then
+  cp "$presets/../fire-cover.png" "$app/assets/belviz/"
+  perl -pi -e 's#"\.\./fire-cover\.png"#"fire-cover.png"#' "$app"/assets/belviz/*.belviz
+fi
+if grep -l '"\.\./' "$app"/assets/belviz/*.belviz; then echo "these read files outside the presets' folder" >&2; exit 1; fi
+echo "presets: $(find "$app/assets/belviz" -maxdepth 1 -name '*.belviz' | wc -l | tr -d ' ')"

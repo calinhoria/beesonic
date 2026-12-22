@@ -1,0 +1,307 @@
+name = "Hyperspace"
+version = 1
+# The scene is made of pictures that only fit together in this shape.
+aspect = 1.7778
+fragment = "fn visualize(uv: vec2f) -> vec3f { return vec3f(0.); }"
+
+# The stars fly as fast as the bass, the buttons are the spectrum, the screens draw the sound.
+[script]
+init = "pulse = 0; low = 0; high = 0; b0 = 0; b1 = 0; b2 = 0; b3 = 0; b4 = 0; b5 = 0; b6 = 0; b7 = 0; b8 = 0; b9 = 0; b10 = 0; b11 = 0; b12 = 0; b13 = 0; b14 = 0; b15 = 0; t = 0; spin = 0; r1 = 9; r2 = 9; r3 = 9; step = 0; loud = 0.6; gain = 1; hold = 9; r4 = 9; r5 = 9; koi = 9; go = 0; shot = 0; warp = 0"
+beat = "pulse = 1; r5 = r4; r4 = r3; r3 = r2; r2 = r1; r1 = 0; step = step + min(1, floor(hold / 0.34)); step = step - 64 * floor(step / 64); hold = hold * (1 - min(1, floor(hold / 0.34))); go = min(1, floor(koi / 5)); koi = koi * (1 - go); shot = shot + 1; shot = shot - 1000 * floor(shot / 1000)"
+frame = """
+pulse = pulse * pow(0.02, dt)
+low = low + (bass - low) * min(1, dt * 12)
+high = high + (treble - high) * min(1, dt * 9)
+spin = spin + dt * 1.9
+r1 = r1 + dt; r2 = r2 + dt; r3 = r3 + dt; r4 = r4 + dt; r5 = r5 + dt; koi = koi + dt
+t = min(1, spectrum(0) * 1.10)
+b0 = max(b0 + (t - b0) * min(1, dt * 4), min(t, b0 + dt * 8))
+t = min(1, spectrum(1) * 1.23)
+b1 = max(b1 + (t - b1) * min(1, dt * 4), min(t, b1 + dt * 8))
+t = min(1, spectrum(2) * 1.36)
+b2 = max(b2 + (t - b2) * min(1, dt * 4), min(t, b2 + dt * 8))
+t = min(1, spectrum(4) * 1.49)
+b3 = max(b3 + (t - b3) * min(1, dt * 4), min(t, b3 + dt * 8))
+t = min(1, spectrum(6) * 1.62)
+b4 = max(b4 + (t - b4) * min(1, dt * 4), min(t, b4 + dt * 8))
+t = min(1, spectrum(8) * 1.75)
+b5 = max(b5 + (t - b5) * min(1, dt * 4), min(t, b5 + dt * 8))
+t = min(1, spectrum(11) * 1.88)
+b6 = max(b6 + (t - b6) * min(1, dt * 4), min(t, b6 + dt * 8))
+t = min(1, spectrum(14) * 2.01)
+b7 = max(b7 + (t - b7) * min(1, dt * 4), min(t, b7 + dt * 8))
+t = min(1, spectrum(18) * 2.14)
+b8 = max(b8 + (t - b8) * min(1, dt * 4), min(t, b8 + dt * 8))
+t = min(1, spectrum(22) * 2.27)
+b9 = max(b9 + (t - b9) * min(1, dt * 4), min(t, b9 + dt * 8))
+t = min(1, spectrum(27) * 2.40)
+b10 = max(b10 + (t - b10) * min(1, dt * 4), min(t, b10 + dt * 8))
+t = min(1, spectrum(32) * 2.53)
+b11 = max(b11 + (t - b11) * min(1, dt * 4), min(t, b11 + dt * 8))
+t = min(1, spectrum(38) * 2.66)
+b12 = max(b12 + (t - b12) * min(1, dt * 4), min(t, b12 + dt * 8))
+t = min(1, spectrum(45) * 2.79)
+b13 = max(b13 + (t - b13) * min(1, dt * 4), min(t, b13 + dt * 8))
+t = min(1, spectrum(52) * 2.92)
+b14 = max(b14 + (t - b14) * min(1, dt * 4), min(t, b14 + dt * 8))
+t = min(1, spectrum(60) * 3.05)
+b15 = max(b15 + (t - b15) * min(1, dt * 4), min(t, b15 + dt * 8))
+hold = hold + dt
+t = max(max(max(max(max(max(max(max(max(max(max(max(max(max(max(max(max(spectrum(0), spectrum(1)), spectrum(2)), spectrum(3)), spectrum(4)), spectrum(5)), spectrum(6)), spectrum(8)), spectrum(10)), spectrum(12)), spectrum(14)), spectrum(17)), spectrum(20)), spectrum(24)), spectrum(28)), spectrum(34)), spectrum(42)), spectrum(52))
+loud = max(t, loud + (t - loud) * min(1, dt * 0.2))
+warp = warp + dt * (0.10 + 0.75 * min(1, low * gain) + 0.25 * pulse)
+warp = warp - 1000 * floor(warp / 1000)
+gain = 0.88 / max(loud, 0.38)
+"""
+
+[[image]]
+id = "back"
+source = "movie-hyperspace/back.jpg"
+position = [0.5, 0.5]
+size = 1.0
+max_width = 2
+z = 1
+
+[[text]]
+id = "title-1"
+value = "${track.title}"
+fallback = "Song title"
+font = "movie-hyperspace/ChakraPetch-SemiBoldItalic.ttf"
+align = "center"
+position = [0.50000, 0.30000]
+size = 150
+reference_height = 1080
+max_width = 0.42
+min_size = 76
+color = "#FF8A00"
+opacity = 0.3
+z = 20
+
+[[text]]
+id = "title-2"
+value = "${track.title}"
+fallback = "Song title"
+font = "movie-hyperspace/ChakraPetch-SemiBoldItalic.ttf"
+align = "center"
+position = [0.50000, 0.29259]
+size = 150
+reference_height = 1080
+max_width = 0.42
+min_size = 76
+color = "#FF8A00"
+opacity = 0.3
+z = 21
+
+[[text]]
+id = "title-3"
+value = "${track.title}"
+fallback = "Song title"
+font = "movie-hyperspace/ChakraPetch-SemiBoldItalic.ttf"
+align = "center"
+position = [0.50208, 0.29630]
+size = 150
+reference_height = 1080
+max_width = 0.42
+min_size = 76
+color = "#FF8A00"
+opacity = 0.3
+z = 22
+
+[[text]]
+id = "title-4"
+value = "${track.title}"
+fallback = "Song title"
+font = "movie-hyperspace/ChakraPetch-SemiBoldItalic.ttf"
+align = "center"
+position = [0.49792, 0.29630]
+size = 150
+reference_height = 1080
+max_width = 0.42
+min_size = 76
+color = "#FF8A00"
+opacity = 0.3
+z = 23
+
+[[text]]
+id = "title"
+value = "${track.title}"
+fallback = "Song title"
+font = "movie-hyperspace/ChakraPetch-SemiBoldItalic.ttf"
+align = "center"
+position = [0.50000, 0.29630]
+size = 150
+reference_height = 1080
+max_width = 0.42
+min_size = 76
+color = "#FFD049"
+z = 24
+
+[[text]]
+id = "artist-1"
+value = "${track.artist}"
+fallback = "Artist"
+font = "movie-hyperspace/ChakraPetch-SemiBoldItalic.ttf"
+align = "center"
+position = [0.50000, 0.44130]
+size = 64
+reference_height = 1080
+max_width = 0.36
+min_size = 42
+color = "#FF8A00"
+opacity = 0.35
+z = 25
+
+[[text]]
+id = "artist"
+value = "${track.artist}"
+fallback = "Artist"
+font = "movie-hyperspace/ChakraPetch-SemiBoldItalic.ttf"
+align = "center"
+position = [0.50000, 0.43852]
+size = 64
+reference_height = 1080
+max_width = 0.36
+min_size = 42
+color = "#FFC23A"
+z = 26
+
+[foreground]
+z = 5
+areas = [[0.0, 0.0, 0.001, 0.001]]
+texture = "movie-hyperspace/lit.webp"
+sprites = 337
+shader = """
+const SCREEN = vec2f(1920., 1080.);
+fn put(p: vec2f, up: vec2f, wide: f32, a: vec4f, b: vec4f) -> Sprite { return Sprite(p / SCREEN, up / 1080., wide / 1080., a, b); }
+fn none() -> Sprite { return Sprite(vec2f(-9.), vec2f(0., .0001), .0001, vec4f(0.), vec4f(0.)); }
+fn box(p: vec2f, half: vec2f, a: vec4f, b: vec4f) -> Sprite { return put(p, vec2f(0., -half.y), half.x, a, b); }
+fn hash(n: u32) -> f32 {
+    var h = n * 747796405u + 2891336453u;
+    h = ((h >> ((h >> 28u) + 4u)) ^ h) * 277803737u;
+    return f32((h >> 22u) ^ h) / 4294967296.;
+}
+fn band(x: f32) -> f32 {
+    let v = clamp(x, 0., 1.) * 15.;
+    let i = min(u32(v), 14u);
+    return mix(state(3u + i), state(4u + i), fract(v));
+}
+fn level(x: f32) -> f32 { return clamp(band(x) * state(26u), 0., 1.); }
+fn light(c: vec3f) -> vec3f { return c * (c * (c * .305306 + .682171) + .012523); }
+// Seconds since the last five beats.
+fn beat(k: u32) -> f32 { return state(select(25u, 21u, k < 3u) + k); }
+
+// The picture has the scene with every light on; the background is the same scene in the dark.
+const ATLAS = vec2f(1920., 1388.);
+// Lights: left, top, right, bottom; then their note (under 0: the bass), how bright they are at
+// rest, how much the note adds and how much the beat adds; then the softness of the edge (under 0: round).
+const PLACE = array<vec4f, 29>(vec4f(-32, -32, 1952, 1120), vec4f(-96, 80, 160, 400), vec4f(1776, 64, 2016, 384), vec4f(776, 688, 1148.8, 1120), vec4f(844.8, 616, 1059.2, 728), vec4f(1528, 419.2, 1656, 560), vec4f(328, 656, 465.6, 771.2), vec4f(476.8, 652.8, 585.6, 752), vec4f(1115.2, 652.8, 1248, 771.2), vec4f(275.2, 624, 329.6, 745.6), vec4f(328, 592, 496, 628.8), vec4f(568, 582.4, 678.4, 622.4), vec4f(704, 582.4, 790.4, 622.4), vec4f(616, 777.6, 699.2, 876.8), vec4f(707.2, 764.8, 787.2, 883.2), vec4f(328, 774.4, 608, 883.2), vec4f(472, 747.2, 587.2, 777.6), vec4f(800, 768, 841.6, 864), vec4f(1062.4, 764.8, 1107.2, 819.2), vec4f(1116.8, 582.4, 1224, 622.4), vec4f(1222.4, 582.4, 1334.4, 622.4), vec4f(1352, 582.4, 1478.4, 622.4), vec4f(1432, 636.8, 1481.6, 752), vec4f(1136, 779.2, 1228.8, 880), vec4f(1251.2, 774.4, 1331.2, 880), vec4f(1331.2, 774.4, 1420.8, 880), vec4f(1424, 774.4, 1539.2, 880), vec4f(1468.8, 697.6, 1619.2, 771.2), vec4f(1528, 764.8, 1628.8, 883.2));
+const POWER = array<vec4f, 29>(vec4f(-1, 0.18, 0.5, 0.12), vec4f(-1, 0.75, 0.2, 0.05), vec4f(-1, 0.75, 0.2, 0.05), vec4f(-1, 0.1, 0.85, 0.1), vec4f(-1, 0.35, 0.5, 0.15), vec4f(-1, 0.15, 0.15, 0.7), vec4f(0.2, 0.6, 0.35, 0), vec4f(0.4, 0.6, 0.35, 0), vec4f(0.6, 0.6, 0.35, 0), vec4f(0, 0.08, 1.15, 0), vec4f(0.35, 0.08, 1.15, 0), vec4f(0.7, 0.08, 1.15, 0), vec4f(0.05, 0.08, 1.15, 0), vec4f(0.4, 0.08, 1.15, 0), vec4f(0.75, 0.08, 1.15, 0), vec4f(0.1, 0.08, 1.15, 0), vec4f(0.45, 0.08, 1.15, 0), vec4f(0.8, 0.08, 1.15, 0), vec4f(0.15, 0.08, 1.15, 0), vec4f(0.5, 0.08, 1.15, 0), vec4f(0.85, 0.08, 1.15, 0), vec4f(0.2, 0.08, 1.15, 0), vec4f(0.55, 0.08, 1.15, 0), vec4f(0.9, 0.08, 1.15, 0), vec4f(0.25, 0.08, 1.15, 0), vec4f(0.6, 0.08, 1.15, 0), vec4f(0.95, 0.08, 1.15, 0), vec4f(0.3, 0.08, 1.15, 0), vec4f(0.65, 0.08, 1.15, 0));
+const SOFT = array<f32, 29>(1., 40., 40., 20., 14., -0.4, 8., 8., 8., 5., 5., 5., 5., 5., 5., 5., 5., 5., 5., 5., 5., 5., 5., 5., 5., 5., 5., 5., 5.);
+fn bass() -> f32 { return min(1., state(1u) * state(26u)); }
+// Under 0: the bass; under -1.5: the lightning.
+fn note(x: f32) -> f32 { return select(select(level(x), bass(), x < 0.), state(33u), x < -1.5); }
+fn power(i: u32) -> f32 {
+    var all = POWER;
+    let w = all[i];
+    return clamp(w.y + w.z * note(w.x) + w.w * state(0u), 0., 1.);
+}
+fn lamp(i: u32) -> Sprite {
+    var place = PLACE;
+    var soft = SOFT;
+    let r = place[i];
+    let h = .5 * (r.zw - r.xy);
+    return box(.5 * (r.xy + r.zw), h, vec4f(1., power(i), soft[i], 0.), vec4f(h, 0., 0.));
+}
+// A cut-out: `from_` has its middle and half its size in the picture.
+fn cut(p: vec2f, turn: f32, size: f32, from_: vec4f, shine: f32, below: f32) -> Sprite {
+    return put(p, vec2f(sin(turn), -cos(turn)) * from_.w * size, from_.z * size, vec4f(2., shine, below, 0.), from_);
+}
+fn lamp_light(q: vec2f, uv: vec2f, a: vec4f, b: vec4f) -> vec4f {
+    var v = a.y;
+    if (a.z < 0.) { v *= smoothstep(1., 1. + a.z, length(q)); }
+    else { let e = (1. - abs(q)) * b.xy / a.z; v *= smoothstep(0., 1., e.x) * smoothstep(0., 1., e.y); }
+    return vec4f(light(fg_tex(uv * SCREEN / ATLAS).rgb) * v, v);
+}
+fn cut_light(q: vec2f, uv: vec2f, a: vec4f, b: vec4f) -> vec4f {
+    let t = fg_tex((b.xy + q * b.zw) / ATLAS);
+    let v = t.a * select(1., smoothstep(a.z, a.z - 5., uv.y * 1080.), a.z > 0.);
+    return vec4f(light(t.rgb) * a.y * v, v);
+}
+fn hue(x: f32) -> vec3f {
+    let k = clamp(abs(fract(x + vec3f(0., .6667, .3333)) * 6. - 3.) - 1., vec3f(0.), vec3f(1.));
+    return k * k;
+}
+
+fn needle(at: vec2f, long: f32, x: f32) -> Sprite {
+    let a = -1.1 + 2.2 * clamp(x, 0., 1.);
+    let d = vec2f(sin(a), -cos(a));
+    return put(at + d * long * .45, d * long * .55, 2.6, vec4f(5., 0., 0., 0.), vec4f(0.));
+}
+fn sprite(i: u32) -> Sprite {
+    if (i < 29u) { return lamp(i); }
+    let k = i - 29u;
+    if (k < 300u) {
+        // Stars run out of the middle and stretch.
+        let way = state(33u) * (.55 + .65 * hash(k)) + hash(k + 400u);
+        let m = k + 512u * (u32(way) % 1024u);
+        let f = fract(way);
+        let a = 6.2831853 * hash(m + 9u);
+        let d = vec2f(cos(a), sin(a));
+        let far = 40. + 1150. * f * f * (.75 + .5 * hash(m + 3u));
+        let long = 4. + (.10 + .26 * f) * far * (.50 + 1.1 * bass());
+        let p = vec2f(960., 372.) + d * (far + long * .5);
+        let blue_ = hash(m + 5u);
+        return put(p, d * long * .5, 1.5 + 2.8 * f, vec4f(3., min(1., f * 5.) * (.75 + .75 * bass()), 0., 0.), vec4f(mix(vec3f(.10, .30, 1.), vec3f(.70, .85, 1.), blue_ * blue_), 0.));
+    }
+    if (k == 300u) { return box(vec2f(960., 372.), vec2f(330., 250.), vec4f(4., .10 + .35 * bass() + .15 * state(0u), 0., 0.), vec4f(0.)); }
+    if (k == 301u) { var s = cut(vec2f(325. - 14. * sin(frame.time * .13), 205. + 6. * sin(frame.time * .17)), -.10, 1., vec4f(228, 1234, 220, 146), .95, 0.); s.a.x = 6.; return s; }
+    if (k == 302u) { return needle(vec2f(395., 746.), 44., bass()); }
+    if (k == 303u) { return needle(vec2f(530., 730.), 36., level(.4)); }
+    if (k == 304u) { return box(vec2f(695., 713.), vec2f(82., 47.), vec4f(7., 0., 0., 0.), vec4f(0.)); }
+    if (k == 305u) { return box(vec2f(1345., 713.), vec2f(75., 45.), vec4f(8., 0., 0., 0.), vec4f(0.)); }
+    if (k == 306u) { let a = frame.time * 1.6; return put(vec2f(1181., 712.) + vec2f(sin(a), -cos(a)) * 24., vec2f(sin(a), -cos(a)) * 25., 3.2, vec4f(5., 0., 0., 0.), vec4f(0.)); }
+    // The light that carries the title.
+    return box(vec2f(951., 545.), vec2f(400., 90.), vec4f(10., .30 + .35 * bass() + .2 * state(0u), 0., 0.), vec4f(0.));
+}
+fn sprite_light(c: vec2f, uv: vec2f, a: vec4f, b: vec4f) -> vec4f {
+    let q = -c;
+    if (a.x < 1.5) { return lamp_light(q, uv, a, b); }
+    if (a.x < 2.5) { return cut_light(q, uv, a, b); }
+
+    let p = uv * SCREEN;
+    if (a.x < 3.5) {
+        let v = (1. - q.x * q.x) * smoothstep(1., .2, abs(q.y)) * a.y * fg_tex(p / ATLAS).a;
+        return vec4f(b.rgb * v + vec3f(.8) * v * v * .5, v * .4);
+    }
+    if (a.x < 4.5) {
+        let d = max(0., 1. - dot(q, q));
+        return vec4f(vec3f(.05, .14, .50) * d * d * a.y * fg_tex(p / ATLAS).a, 0.);
+    }
+    if (a.x < 5.5) {
+        let v = smoothstep(1., .4, abs(q.x));
+        return vec4f(vec3f(.75, .05, .01) * v, v);
+    }
+    if (a.x < 6.5) { return cut_light(q, uv, a, b) * fg_tex(p / ATLAS).a; }
+    if (a.x < 7.5) {
+        // Twelve bars.
+        let g = vec2f(q.x * .5 + .5, .5 - .5 * q.y) * vec2f(12., 9.);
+        let on = step(floor(g.y) + .5, level(floor(g.x) / 11.) * 9.);
+        let e = abs(fract(g) - .5);
+        let v = step(max(e.x, e.y), .36);
+        return vec4f(vec3f(.05, .45, 1.) * v * (on * .9 + .05), v * on);
+    }
+    if (a.x < 8.5) {
+        let n = u32(clamp(q.x * .5 + .5, 0., 1.) * 1000.);
+        let y = (wave(n) + wave(n + 3u) + wave(n + 6u) + wave(n + 9u)) * .22 * smoothstep(1., .8, abs(q.x));
+        let d = abs(q.y + y);
+        return vec4f(vec3f(.15, .75, 1.) * (smoothstep(.09, .02, d) + .25 * max(0., 1. - d * 3.)), 0.);
+    }
+    // A fan of light from the projector.
+    let y = .5 - .5 * q.y;
+    let x = q.x / (.14 + .86 * y);
+    let rays = .55 + .45 * sin(x * 37. + 2. * sin(frame.time * .7)) * sin(x * 13. - frame.time * .9);
+    let v = max(0., 1. - x * x) * (1. - y) * (1. - .4 * y) * rays * a.y;
+    return vec4f(vec3f(1., .48, .06) * v, 0.);
+}
+fn foreground(uv: vec2f) -> vec4f { return vec4f(0.); }
+"""

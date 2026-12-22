@@ -1,0 +1,401 @@
+name = "Studio Spectrum Analyzer"
+version = 1
+# The device is a picture that only fits in this shape.
+aspect = 1.7778
+fragment = "fn visualize(uv: vec2f) -> vec3f { return vec3f(0.); }"
+
+# 64 real bands from 20 Hz to 20 kHz with held peaks; below them the last three seconds.
+[script]
+init = "pulse = 0; low = 0; loud = 0.6; gain = 1; d = 0; tick = 0; adv = 0; part = 0; turn = 0; t = 0; body = 0"
+beat = "pulse = 1"
+frame = """
+d = min(dt, 0.05)
+pulse = pulse * pow(0.02, dt)
+low = low + (min(1, bass) - low) * min(1, dt * 12)
+t = max(max(spectrum(8), spectrum(14)), max(spectrum(20), max(spectrum(28), spectrum(38))))
+loud = max(t, loud + (t - loud) * min(1, dt * 0.15))
+gain = 1.08 / max(loud, 0.35)
+adv = floor(time * 30) - tick
+tick = floor(time * 30)
+part = time * 30 - tick
+body = body + (min(1, 0.6 * bass + 0.4 * mid) - body) * min(1, dt * 2.5)
+turn = turn + (body * 4 - 2 - turn) * min(1, dt * 3)
+"""
+
+[[image]]
+id = "back"
+source = "studio-analyzer/back.jpg"
+position = [0.5, 0.5]
+size = 1.0
+max_width = 2
+z = 1
+
+[[text]]
+id = "title"
+value = "${track.title}"
+fallback = "Song title"
+font = "studio-analyzer/Inter-Bold.ttf"
+align = "left"
+position = [0.09115, 0.21667]
+size = 40
+min_size = 30
+reference_height = 1080
+max_width = 0.42
+color = "#F4F5F7"
+z = 20
+
+[[text]]
+id = "artist"
+value = "${track.artist}"
+fallback = "Artist"
+font = "studio-analyzer/Inter-Medium.ttf"
+align = "left"
+position = [0.09115, 0.25278]
+size = 28
+min_size = 24
+reference_height = 1080
+max_width = 0.42
+color = "#A3A9B8"
+z = 20
+
+[[text]]
+id = "time"
+value = "${track.position}"
+font = "studio-analyzer/Inter-Medium.ttf"
+align = "right"
+position = [0.91979, 0.21667]
+size = 34
+min_size = 26
+reference_height = 1080
+max_width = 0.12
+color = "#FFC46B"
+z = 20
+
+[[text]]
+id = "length"
+value = "${track.duration}"
+font = "studio-analyzer/Inter-Medium.ttf"
+align = "right"
+position = [0.91979, 0.25278]
+size = 26
+min_size = 22
+reference_height = 1080
+max_width = 0.12
+color = "#A3A9B8"
+z = 20
+
+[[text]]
+id = "db0"
+value = "0"
+font = "studio-analyzer/Inter-Medium.ttf"
+align = "right"
+position = [0.08438, 0.27778]
+size = 19
+min_size = 15
+reference_height = 1080
+max_width = 0.04
+color = "#8D93A1"
+z = 20
+
+[[text]]
+id = "db-6"
+value = "-6"
+font = "studio-analyzer/Inter-Medium.ttf"
+align = "right"
+position = [0.08438, 0.34593]
+size = 19
+min_size = 15
+reference_height = 1080
+max_width = 0.04
+color = "#8D93A1"
+z = 20
+
+[[text]]
+id = "db-12"
+value = "-12"
+font = "studio-analyzer/Inter-Medium.ttf"
+align = "right"
+position = [0.08438, 0.39416]
+size = 19
+min_size = 15
+reference_height = 1080
+max_width = 0.04
+color = "#8D93A1"
+z = 20
+
+[[text]]
+id = "db-24"
+value = "-24"
+font = "studio-analyzer/Inter-Medium.ttf"
+align = "right"
+position = [0.08438, 0.45250]
+size = 19
+min_size = 15
+reference_height = 1080
+max_width = 0.04
+color = "#8D93A1"
+z = 20
+
+[[text]]
+id = "hz-0"
+value = "30"
+font = "studio-analyzer/Inter-Medium.ttf"
+align = "center"
+position = [0.14380, 0.52870]
+size = 19
+min_size = 15
+reference_height = 1080
+max_width = 0.05
+color = "#A3A9B8"
+z = 20
+
+[[text]]
+id = "hz-1"
+value = "50"
+font = "studio-analyzer/Inter-Medium.ttf"
+align = "center"
+position = [0.20234, 0.52870]
+size = 19
+min_size = 15
+reference_height = 1080
+max_width = 0.05
+color = "#A3A9B8"
+z = 20
+
+[[text]]
+id = "hz-2"
+value = "100"
+font = "studio-analyzer/Inter-Medium.ttf"
+align = "center"
+position = [0.28178, 0.52870]
+size = 19
+min_size = 15
+reference_height = 1080
+max_width = 0.05
+color = "#A3A9B8"
+z = 20
+
+[[text]]
+id = "hz-3"
+value = "200"
+font = "studio-analyzer/Inter-Medium.ttf"
+align = "center"
+position = [0.36122, 0.52870]
+size = 19
+min_size = 15
+reference_height = 1080
+max_width = 0.05
+color = "#A3A9B8"
+z = 20
+
+[[text]]
+id = "hz-4"
+value = "500"
+font = "studio-analyzer/Inter-Medium.ttf"
+align = "center"
+position = [0.46623, 0.52870]
+size = 19
+min_size = 15
+reference_height = 1080
+max_width = 0.05
+color = "#A3A9B8"
+z = 20
+
+[[text]]
+id = "hz-5"
+value = "1k"
+font = "studio-analyzer/Inter-Medium.ttf"
+align = "center"
+position = [0.54567, 0.52870]
+size = 19
+min_size = 15
+reference_height = 1080
+max_width = 0.05
+color = "#A3A9B8"
+z = 20
+
+[[text]]
+id = "hz-6"
+value = "2k"
+font = "studio-analyzer/Inter-Medium.ttf"
+align = "center"
+position = [0.62511, 0.52870]
+size = 19
+min_size = 15
+reference_height = 1080
+max_width = 0.05
+color = "#A3A9B8"
+z = 20
+
+[[text]]
+id = "hz-7"
+value = "5k"
+font = "studio-analyzer/Inter-Medium.ttf"
+align = "center"
+position = [0.73012, 0.52870]
+size = 19
+min_size = 15
+reference_height = 1080
+max_width = 0.05
+color = "#A3A9B8"
+z = 20
+
+[[text]]
+id = "hz-8"
+value = "10k"
+font = "studio-analyzer/Inter-Medium.ttf"
+align = "center"
+position = [0.80956, 0.52870]
+size = 19
+min_size = 15
+reference_height = 1080
+max_width = 0.05
+color = "#A3A9B8"
+z = 20
+
+[foreground]
+z = 5
+coarse = 2
+areas = [[0.058854, 0.187037, 0.941667, 0.642593]]
+sprites = 6
+shader = """
+const A = vec4f(0.058854, 0.187037, 0.941667, 0.642593);
+const SCREEN = vec2f(1920., 1080.);
+// The stored picture is small and holds numbers: foreground() writes it, foreground_present()
+// draws the glass from it. Only the part under the glass exists, so places count from its corner.
+fn org() -> vec2i { return vec2i(ceil(A.xy * vec2f(textureDimensions(fg_prev_tex)))) + 1; }
+fn room() -> vec2i { return vec2i(floor(A.zw * vec2f(textureDimensions(fg_prev_tex)))) - org() - 1; }
+fn stored(x: i32, y: i32) -> vec4f { return textureLoad(fg_prev_tex, org() + vec2i(x, y), 0); }
+fn hash(p: vec2f) -> f32 { return fract(sin(dot(p, vec2f(12.9898, 78.233))) * 43758.5453); }
+// Bright light turns white instead of clipping; a little grain hides the steps of dark tones.
+fn film(c: vec3f, uv: vec2f) -> vec3f {
+    let over = max(0., max(c.r, max(c.g, c.b)) - 1.);
+    return max(vec3f(0.), 1. - exp(-(c + over * WHITE) * 1.35) + (hash(uv * frame.size + fract(frame.time) * 61.) - .5) * .0016);
+}
+// Light on the picture around the glass: lit buttons, the desk, the mark of the big dial.
+fn glow(p: vec2f, half: vec2f, color: vec3f) -> Sprite { return Sprite(p / SCREEN, vec2f(0., -half.y / 1080.), half.x / 1080., vec4f(1., 0., 0., 0.), vec4f(color, 0.)); }
+fn dial(pin: vec2f, near: f32, far: f32) -> Sprite {
+    let d = vec2f(sin(state(8u)), -cos(state(8u)));
+    return Sprite((pin + d * .5 * (near + far)) / SCREEN, d * .5 * (far - near) / 1080., 3.4 / 1080., vec4f(2., 0., 0., 0.), vec4f(.86, .87, .88, 1.));
+}
+fn sprite_light(c: vec2f, uv: vec2f, a: vec4f, b: vec4f) -> vec4f {
+    if (a.x < 1.5) { let d = max(0., 1. - dot(c, c)); return vec4f(b.rgb * d * d, 0.); }
+    let v = smoothstep(1., .45, abs(c.x)) * smoothstep(1., .9, abs(c.y));
+    return vec4f(b.rgb * v, v);
+}
+
+const WHITE = .10;
+const LEFT = 175. / 1920.;
+const WIDE = 1520. / 1920.;
+const BASE = 552. / 1080.;
+const TALL = 252. / 1080.;
+const FALL = 588. / 1080.;
+const DEEP = 92. / 1080.;
+const PAST = 90.;
+fn sprite(i: u32) -> Sprite {
+    let hit = .02 + .26 * state(0u);
+    if (i == 0u) { return glow(vec2f(492., 772.), vec2f(66., 52.), vec3f(1., .42, .05) * hit); }
+    if (i == 1u) { return glow(vec2f(492., 857.), vec2f(66., 52.), vec3f(1., .42, .05) * hit); }
+    if (i == 2u) { return glow(vec2f(753., 857.), vec2f(66., 52.), vec3f(1., .42, .05) * (.02 + .22 * state(1u))); }
+    if (i == 3u) { return glow(vec2f(960., 1010.), vec2f(900., 62.), vec3f(.30, .06, .16) * (.10 + .55 * state(1u))); }
+    if (i == 4u) { return glow(vec2f(960., 712.), vec2f(860., 20.), vec3f(.34, .08, .20) * (.10 + .5 * state(1u))); }
+    return dial(vec2f(1671., 826.5), 52., 82.);
+}
+// Row 0, one place for each of the 64 bands: level, falling peak, its speed, slow average.
+// From row 2 down: the levels of the past, the newest first.
+fn foreground(uv: vec2f) -> vec4f {
+    let p = vec2i(uv * vec2f(textureDimensions(fg_prev_tex))) - org();
+    if (any(p < vec2i(0)) || p.x > 64 || p.y > 3 + i32(PAST)) { return vec4f(0.); }
+    let dt = state(4u);
+    if (p.x == 64) {
+        // The level of the whole sound, and its held peak.
+        if (p.y > 0) { return vec4f(0.); }
+        var sum = 0.;
+        for (var k = 0u; k < 256u; k++) { let v = wave(k * 8u); sum += v * v; }
+        let was = stored(64, 0);
+        let now = min(1., sqrt(sqrt(sum / 256.)) * 1.25);
+        let v = was.x + (now - was.x) * min(1., dt * select(5., 22., now > was.x));
+        return vec4f(v, max(v, was.y - dt * .16), 0., 0.);
+    }
+    let was = stored(p.x, 0);
+    // High notes carry less energy: a gentle slope keeps them in view.
+    let now = min(1., spectrum(u32(p.x)) * state(3u) * (.86 + .75 * f32(p.x) / 63.));
+    let level = was.x + (now - was.x) * min(1., dt * select(8., 34., now > was.x));
+    if (p.y == 0) {
+        var speed = was.z + 1.5 * dt;
+        var peak = was.y - max(0., speed) * dt;
+        if (level >= peak) { peak = level; speed = -.45; }
+        return vec4f(level, peak, speed, was.w + (level - was.w) * min(1., dt * 3.));
+    }
+    if (p.y < 2) { return vec4f(0.); }
+    let n = i32(clamp(state(6u), 0., 8.));
+    if (p.y - 2 < n) { return vec4f(level); }
+    return stored(p.x, p.y - n);
+}
+// One scale of heat for the bars and for the history: indigo, violet, red, amber, near white.
+fn heat(x: f32) -> vec3f {
+    let v = clamp(x, 0., 1.) * 5.;
+    var c = array<vec3f, 6>(vec3f(.004, .005, .020), vec3f(.055, .030, .42), vec3f(.46, .025, .52), vec3f(1., .085, .13), vec3f(1., .42, .03), vec3f(1., .90, .52));
+    let i = min(u32(v), 4u);
+    return mix(c[i], c[i + 1u], fract(v));
+}
+fn slab(f: f32, soft: f32) -> f32 { return smoothstep(.37 + soft, .37 - soft, abs(f - .5)); }
+fn foreground_present(unused: vec4f, uv: vec2f) -> vec4f {
+    let size = vec2f(textureDimensions(fg_prev_tex));
+    let o = vec2f(org());
+    let px = 1. / frame.size.y;
+    let x = (uv.x - LEFT) / WIDE;
+    let k = x * 64.;
+    let edge = 64. / (WIDE * frame.size.x);
+    let inside = x > 0. && x < 1.;
+    let l = (uv - A.xy) / (A.zw - A.xy);
+    var c = vec3f(.0026, .0029, .0050) * (1.25 - length((l - .5) * vec2f(.9, 1.1)));
+    let y = (BASE - uv.y) / TALL;
+    if (y > -.02 && y < 1.1) {
+        // Lines at 0, -6, -12 and -24 decibels below the top.
+        let q = abs(vec4f(y) - vec4f(1., .7079, .5012, .2512)) * TALL;
+        let near = min(min(q.x, q.y), min(q.z, q.w));
+        if (inside) { c += vec3f(.017, .019, .028) * smoothstep(1.1 * px, .4 * px, near); }
+        let kk = clamp(k, .5, 63.5);
+        let slow = textureSampleLevel(fg_prev_tex, fg_sampler, vec2f(o.x + kk, o.y + .5) / size, 0.).w;
+        c += heat(.30 + .45 * slow) * slow * (.05 + .05 * state(0u)) * exp(-(max(0., y - slow * .8) + 7. * max(0., abs(x - .5) - .5)) * 4.);
+        if (inside && y >= 0.) {
+            let v = stored(i32(min(k, 63.)), 0);
+            let f = fract(k);
+            let bar_ = slab(f, edge);
+            // Each bar is a stack of thin lit cells.
+            let cell = y * 42.;
+            let cut = smoothstep(.02, .16, fract(cell)) * smoothstep(.98, .84, fract(cell));
+            let lit = clamp(v.x * 42. - floor(cell), 0., 1.);
+            let color = heat(.16 + .84 * y);
+            let head = exp(-max(0., v.x - y) * 15.);
+            c += vec3f(.0042, .0046, .0078) * bar_ * cut * step(y, 1.);
+            c += color * bar_ * (.10 + .90 * cut) * lit * (.60 + .55 * head);
+            // Light that leaves the bar, and the held peak.
+            let g = vec2f((f - .5) * .55, (y - v.x) * 7.);
+            c += heat(.2 + .8 * v.x) * v.x * .13 * exp(-dot(g, g) * 3.);
+            let cap = smoothstep(2.2 * px, 1.1 * px, abs(uv.y - (BASE - v.y * TALL - 4. * px))) * bar_;
+            c = mix(c, vec3f(1., .80, .52), cap * smoothstep(.02, .06, v.y));
+        }
+    }
+    // The history falls away below the numbers.
+    let t = (uv.y - FALL) / DEEP;
+    if (inside && t > 0. && t < 1.) {
+        let row = max(t * min(PAST, f32(room().y) - 6.) - state(7u), 0.) + 2.5;
+        let v = textureSampleLevel(fg_prev_tex, fg_sampler, (o + vec2f(clamp(k, .5, 63.5), row)) / size, 0.).x;
+        c += heat(pow(v, 1.6) * 1.35) * (1. - .72 * t) * smoothstep(0., .02, t);
+    }
+    // The level of the whole sound at the right.
+    let m = abs(uv.x - 1752. / 1920.) * 1920.;
+    if (m < 14. && y > 0. && y < 1.) {
+        let v = stored(64, 0);
+        let cell = y * 42.;
+        let cut = smoothstep(.02, .16, fract(cell)) * smoothstep(.98, .84, fract(cell)) * smoothstep(13., 12., m);
+        c += cut * mix(vec3f(.0042, .0046, .0078), heat(.25 + .75 * y), step(floor(cell), v.x * 42. - .5));
+        c = mix(c, vec3f(1., .80, .52), smoothstep(2.2 * px, 1.1 * px, abs(y - v.y) * TALL) * smoothstep(13., 12., m));
+    }
+    // A faint sheen of the glass.
+    c += vec3f(.0014, .0016, .0021) * smoothstep(.02, 0., abs(l.x * 1.2 + l.y * .35 - .42) - .10);
+    return vec4f(film(c, uv), 1.);
+}
+"""

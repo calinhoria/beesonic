@@ -1,0 +1,235 @@
+name = "Teen Room Hi-Fi"
+version = 1
+# The scene is made of pictures that only fit together in this shape.
+aspect = 1.7778
+fragment = "fn visualize(uv: vec2f) -> vec3f { return vec3f(0.); }"
+
+# The cover stands next to the record player. The title is on the receiver.
+[script]
+init = "pulse = 0; low = 0; high = 0; b0 = 0; b1 = 0; b2 = 0; b3 = 0; b4 = 0; b5 = 0; b6 = 0; b7 = 0; b8 = 0; b9 = 0; b10 = 0; b11 = 0; b12 = 0; b13 = 0; b14 = 0; b15 = 0; t = 0; spin = 0; r1 = 9; r2 = 9; r3 = 9; p0 = 0; p1 = 0; p2 = 0; p3 = 0; p4 = 0; p5 = 0; p6 = 0; p7 = 0; p8 = 0; p9 = 0; p10 = 0; p11 = 0; p12 = 0; p13 = 0; p14 = 0; p15 = 0"
+beat = "pulse = 1; r3 = r2; r2 = r1; r1 = 0"
+frame = """
+pulse = pulse * pow(0.02, dt)
+low = low + (bass - low) * min(1, dt * 12)
+high = high + (treble - high) * min(1, dt * 9)
+spin = spin + dt * 1.9
+r1 = r1 + dt; r2 = r2 + dt; r3 = r3 + dt
+t = min(1, spectrum(0) * 1.10)
+b0 = max(b0 + (t - b0) * min(1, dt * 4), min(t, b0 + dt * 8))
+t = min(1, spectrum(1) * 1.23)
+b1 = max(b1 + (t - b1) * min(1, dt * 4), min(t, b1 + dt * 8))
+t = min(1, spectrum(2) * 1.36)
+b2 = max(b2 + (t - b2) * min(1, dt * 4), min(t, b2 + dt * 8))
+t = min(1, spectrum(4) * 1.49)
+b3 = max(b3 + (t - b3) * min(1, dt * 4), min(t, b3 + dt * 8))
+t = min(1, spectrum(6) * 1.62)
+b4 = max(b4 + (t - b4) * min(1, dt * 4), min(t, b4 + dt * 8))
+t = min(1, spectrum(8) * 1.75)
+b5 = max(b5 + (t - b5) * min(1, dt * 4), min(t, b5 + dt * 8))
+t = min(1, spectrum(11) * 1.88)
+b6 = max(b6 + (t - b6) * min(1, dt * 4), min(t, b6 + dt * 8))
+t = min(1, spectrum(14) * 2.01)
+b7 = max(b7 + (t - b7) * min(1, dt * 4), min(t, b7 + dt * 8))
+t = min(1, spectrum(18) * 2.14)
+b8 = max(b8 + (t - b8) * min(1, dt * 4), min(t, b8 + dt * 8))
+t = min(1, spectrum(22) * 2.27)
+b9 = max(b9 + (t - b9) * min(1, dt * 4), min(t, b9 + dt * 8))
+t = min(1, spectrum(27) * 2.40)
+b10 = max(b10 + (t - b10) * min(1, dt * 4), min(t, b10 + dt * 8))
+t = min(1, spectrum(32) * 2.53)
+b11 = max(b11 + (t - b11) * min(1, dt * 4), min(t, b11 + dt * 8))
+t = min(1, spectrum(38) * 2.66)
+b12 = max(b12 + (t - b12) * min(1, dt * 4), min(t, b12 + dt * 8))
+t = min(1, spectrum(45) * 2.79)
+b13 = max(b13 + (t - b13) * min(1, dt * 4), min(t, b13 + dt * 8))
+t = min(1, spectrum(52) * 2.92)
+b14 = max(b14 + (t - b14) * min(1, dt * 4), min(t, b14 + dt * 8))
+t = min(1, spectrum(60) * 3.05)
+b15 = max(b15 + (t - b15) * min(1, dt * 4), min(t, b15 + dt * 8))
+p0 = max(b0, p0 - dt * 0.4)
+p1 = max(b1, p1 - dt * 0.4)
+p2 = max(b2, p2 - dt * 0.4)
+p3 = max(b3, p3 - dt * 0.4)
+p4 = max(b4, p4 - dt * 0.4)
+p5 = max(b5, p5 - dt * 0.4)
+p6 = max(b6, p6 - dt * 0.4)
+p7 = max(b7, p7 - dt * 0.4)
+p8 = max(b8, p8 - dt * 0.4)
+p9 = max(b9, p9 - dt * 0.4)
+p10 = max(b10, p10 - dt * 0.4)
+p11 = max(b11, p11 - dt * 0.4)
+p12 = max(b12, p12 - dt * 0.4)
+p13 = max(b13, p13 - dt * 0.4)
+p14 = max(b14, p14 - dt * 0.4)
+p15 = max(b15, p15 - dt * 0.4)
+"""
+
+[[image]]
+id = "back"
+source = "room-hifi/back.jpg"
+position = [0.5, 0.5]
+size = 1.0
+max_width = 2
+z = 1
+
+[[image]]
+id = "cover"
+source = "${track.cover}"
+position = [0.33776, 0.21574]
+size = 0.31296
+aspect = 1
+rotation = -0.05
+z = 2
+
+[[image]]
+id = "sleeve"
+source = "room-hifi/sleeve.png"
+position = [0.33776, 0.21574]
+size = 0.36296
+rotation = -0.05
+z = 3
+
+[[image]]
+id = "stand"
+source = "room-hifi/stand.png"
+position = [0.33776, 0.38056]
+size = 0.03889
+z = 4
+
+[[image]]
+id = "woofer-left"
+source = "room-hifi/woofer-left.png"
+position = [0.14167, 0.76111]
+size = "0.1852*(1+0.05*low+0.05*pulse)"
+z = 5
+
+[[image]]
+id = "woofer-right"
+source = "room-hifi/woofer-right.png"
+position = [0.85469, 0.76111]
+size = "0.1852*(1+0.05*low+0.05*pulse)"
+z = 6
+
+[[image]]
+id = "mid-left"
+source = "room-hifi/mid-left.png"
+position = [0.14062, 0.55556]
+size = "0.1037*(1+0.07*b6)"
+z = 7
+
+[[image]]
+id = "mid-right"
+source = "room-hifi/mid-right.png"
+position = [0.85573, 0.5537]
+size = "0.1037*(1+0.07*b6)"
+z = 8
+
+[[image]]
+id = "needle-left"
+source = "room-hifi/needle.png"
+position = [0.35104, 0.8463]
+size = 0.11111
+rotation = "-0.85+1.5*min(1,0.75*low+0.25*pulse)"
+z = 9
+
+[[image]]
+id = "needle-right"
+source = "room-hifi/needle.png"
+position = [0.43958, 0.8463]
+size = 0.11111
+rotation = "-0.85+1.5*min(1,0.6*b5+0.5*b9)"
+z = 10
+
+[[text]]
+id = "title"
+value = "${track.title}"
+fallback = "Song title"
+font = "room-hifi/ChakraPetch-SemiBoldItalic.ttf"
+align = "center"
+position = [0.49271, 0.48241]
+size = 64
+reference_height = 1080
+color = "#38F2E2"
+max_width = 0.31
+min_size = 50
+z = 11
+
+[[text]]
+id = "artist"
+value = "${track.artist}"
+fallback = "Artist"
+font = "room-hifi/ChakraPetch-SemiBoldItalic.ttf"
+align = "center"
+position = [0.49271, 0.52407]
+size = 36
+reference_height = 1080
+color = "#2FC9D8"
+max_width = 0.3
+z = 12
+
+[[waveform]]
+id = "spectrum"
+type = "spectrum"
+position = [0.50104, 0.72037]
+width = 0.36458
+amplitude = 0.075
+thickness = 30
+bars = 31
+corner_radius = 0
+segments = 11
+segment_gap = 0.3
+color = "#14C9B4"
+vertical_stops = [{ at = 0.35, color = "#2BF08A" }, { at = 0.82, color = "#D8FF5A" }]
+peaks = true
+peak_size = 3
+z = 13
+
+[foreground]
+# Only the small things that move are drawn: the lava lamp, the label of the record, two reels.
+areas = [[0.0, 0.0, 0.001, 0.001]]
+sprites = 4
+shader = """
+fn sprite(i: u32) -> Sprite {
+    let size = vec2f(1920., 1080.);
+    if i == 0u { return Sprite(vec2f(1879., 253.) / size, vec2f(0., 74. / 1080.), 40. / 1080., vec4f(0.), vec4f(0.)); }
+    if i == 1u { return Sprite(vec2f(1101., 323.5) / size, vec2f(0., 10. / 1080.), 54. / 1080., vec4f(1., 0., 0., 0.), vec4f(0.)); }
+    let x = select(1114., 1200., i == 3u);
+    return Sprite(vec2f(x, 880.) / size, vec2f(0., 15. / 1080.), 15. / 1080., vec4f(2., 0., 0., 0.), vec4f(0.));
+}
+fn sprite_light(at: vec2f, uv: vec2f, a: vec4f, b: vec4f) -> vec4f {
+    let c = vec2f(at.x, -at.y); // up is positive
+    let r = length(c);
+    let spin = state(20u);
+    if a.x > 1.5 {
+        // A cassette reel with six teeth.
+        let teeth = smoothstep(.1, .3, cos(6. * (atan2(c.y, c.x) + spin)));
+        let hub = smoothstep(.98, .9, r);
+        let light = mix(.5, .04, smoothstep(.62, .55, r) * (1. - teeth * smoothstep(.30, .36, r)));
+        return vec4f(vec3f(1., .93, .88) * light, 1.) * hub;
+    }
+    if a.x > .5 {
+        // The label goes round.
+        let turn = sin(atan2(c.y, c.x) + spin * 1.8);
+        let color = mix(vec3f(.75, .05, .42), vec3f(1., .42, .10), smoothstep(-.25, .25, turn));
+        return vec4f(mix(color, vec3f(.9), smoothstep(.10, .05, r)), 1.) * smoothstep(1., .92, r);
+    }
+    // Wax rising and sinking; louder music makes it swell.
+    let t = frame.time;
+    let p = c * vec2f(40., 74.);
+    var sum = 0.;
+    for (var i = 0; i < 5; i++) {
+        let k = f32(i);
+        let blob = vec2f(9. * sin(t * .23 + k * 2.1), 62. * sin(t * (.19 + .05 * k) + k * 1.7));
+        let size = 11. + 3. * sin(k * 5.) + 4. * state(1u);
+        let d = p - blob;
+        sum += size * size / (dot(d, d) + 8.);
+    }
+    let pool = p + vec2f(0., 78.);
+    sum += 500. / (dot(pool * vec2f(.55, 1.), pool * vec2f(.55, 1.)) + 8.);
+    let half = 29. + 12. * sin((.5 - .5 * c.y) * 2.2);
+    let glass = smoothstep(half, half - 5., abs(p.x)) * smoothstep(74., 68., abs(p.y));
+    let wax = smoothstep(.85, 1.15, sum) * glass;
+    return vec4f(mix(vec3f(1., .16, .22), vec3f(1., .62, .12), smoothstep(1., 3., sum)), 1.) * wax;
+}
+fn foreground(uv: vec2f) -> vec4f { return vec4f(0.); }
+"""

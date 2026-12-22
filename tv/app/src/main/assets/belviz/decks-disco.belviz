@@ -1,0 +1,233 @@
+name = "Disco Console"
+version = 1
+# The scene is made of pictures that only fit together in this shape.
+aspect = 1.7778
+fragment = "fn visualize(uv: vec2f) -> vec3f { return vec3f(0.); }"
+
+# The coloured lamps are the spectrum, the needles show the level, both records turn.
+[script]
+init = "pulse = 0; low = 0; high = 0; b0 = 0; b1 = 0; b2 = 0; b3 = 0; b4 = 0; b5 = 0; b6 = 0; b7 = 0; b8 = 0; b9 = 0; b10 = 0; b11 = 0; b12 = 0; b13 = 0; b14 = 0; b15 = 0; t = 0; spin = 0; r1 = 9; r2 = 9; r3 = 9; vl = 0; vr = 0; loud = 0.6; gain = 1; step = 0"
+beat = "pulse = 1; r3 = r2; r2 = r1; r1 = 0; step = step + 1; step = step - 4 * floor(step / 4)"
+frame = """
+pulse = pulse * pow(0.02, dt)
+low = low + (bass - low) * min(1, dt * 12)
+high = high + (treble - high) * min(1, dt * 9)
+spin = spin + dt * 1.9
+r1 = r1 + dt; r2 = r2 + dt; r3 = r3 + dt
+t = min(1, spectrum(0) * 1.10)
+b0 = max(b0 + (t - b0) * min(1, dt * 4), min(t, b0 + dt * 8))
+t = min(1, spectrum(1) * 1.23)
+b1 = max(b1 + (t - b1) * min(1, dt * 4), min(t, b1 + dt * 8))
+t = min(1, spectrum(2) * 1.36)
+b2 = max(b2 + (t - b2) * min(1, dt * 4), min(t, b2 + dt * 8))
+t = min(1, spectrum(4) * 1.49)
+b3 = max(b3 + (t - b3) * min(1, dt * 4), min(t, b3 + dt * 8))
+t = min(1, spectrum(6) * 1.62)
+b4 = max(b4 + (t - b4) * min(1, dt * 4), min(t, b4 + dt * 8))
+t = min(1, spectrum(8) * 1.75)
+b5 = max(b5 + (t - b5) * min(1, dt * 4), min(t, b5 + dt * 8))
+t = min(1, spectrum(11) * 1.88)
+b6 = max(b6 + (t - b6) * min(1, dt * 4), min(t, b6 + dt * 8))
+t = min(1, spectrum(14) * 2.01)
+b7 = max(b7 + (t - b7) * min(1, dt * 4), min(t, b7 + dt * 8))
+t = min(1, spectrum(18) * 2.14)
+b8 = max(b8 + (t - b8) * min(1, dt * 4), min(t, b8 + dt * 8))
+t = min(1, spectrum(22) * 2.27)
+b9 = max(b9 + (t - b9) * min(1, dt * 4), min(t, b9 + dt * 8))
+t = min(1, spectrum(27) * 2.40)
+b10 = max(b10 + (t - b10) * min(1, dt * 4), min(t, b10 + dt * 8))
+t = min(1, spectrum(32) * 2.53)
+b11 = max(b11 + (t - b11) * min(1, dt * 4), min(t, b11 + dt * 8))
+t = min(1, spectrum(38) * 2.66)
+b12 = max(b12 + (t - b12) * min(1, dt * 4), min(t, b12 + dt * 8))
+t = min(1, spectrum(45) * 2.79)
+b13 = max(b13 + (t - b13) * min(1, dt * 4), min(t, b13 + dt * 8))
+t = min(1, spectrum(52) * 2.92)
+b14 = max(b14 + (t - b14) * min(1, dt * 4), min(t, b14 + dt * 8))
+t = min(1, spectrum(60) * 3.05)
+b15 = max(b15 + (t - b15) * min(1, dt * 4), min(t, b15 + dt * 8))
+t = max(max(max(max(max(max(max(max(max(max(max(max(max(max(max(max(max(spectrum(0), spectrum(1)), spectrum(2)), spectrum(3)), spectrum(4)), spectrum(5)), spectrum(6)), spectrum(8)), spectrum(10)), spectrum(12)), spectrum(14)), spectrum(17)), spectrum(20)), spectrum(24)), spectrum(28)), spectrum(34)), spectrum(42)), spectrum(52))
+loud = max(t, loud + (t - loud) * min(1, dt * 0.2))
+gain = 0.88 / max(loud, 0.38)
+vl = vl + (min(1, gain * (0.5 * bass + 0.32 * mid)) - vl) * min(1, dt * 9)
+vr = vr + (min(1, gain * (0.34 * bass + 0.29 * mid + 0.24 * treble)) - vr) * min(1, dt * 9)
+"""
+
+[[image]]
+id = "back"
+source = "decks-disco/back.jpg"
+position = [0.5, 0.5]
+size = 1.0
+max_width = 2
+z = 1
+
+[[text]]
+id = "title"
+value = "${track.title}"
+fallback = "Song title"
+font = "decks-disco/CourierPrime-Bold.ttf"
+align = "center"
+position = [0.50260, 0.15833]
+size = 82
+reference_height = 1080
+max_width = 0.345
+min_size = 50
+color = "#FFB62E"
+z = 20
+
+[[text]]
+id = "artist"
+value = "${track.artist}"
+fallback = "Artist"
+font = "decks-disco/CourierPrime-Bold.ttf"
+align = "center"
+position = [0.50260, 0.21389]
+size = 62
+reference_height = 1080
+max_width = 0.345
+min_size = 44
+color = "#FFB62E"
+z = 20
+
+# Records, arms, needles, lamps and the light of the mirror ball: nothing else is drawn.
+[foreground]
+z = 5
+areas = [[0.0, 0.0, 0.001, 0.001]]
+texture = "decks-disco/parts.png"
+sprites = 104
+shader = """
+const SCREEN = vec2f(1920., 1080.);
+fn put(p: vec2f, up: vec2f, wide: f32, a: vec4f, b: vec4f) -> Sprite { return Sprite(p / SCREEN, up / 1080., wide / 1080., a, b); }
+fn none() -> Sprite { return Sprite(vec2f(-9.), vec2f(0., .0001), .0001, vec4f(0.), vec4f(0.)); }
+fn box(p: vec2f, half: vec2f, a: vec4f, b: vec4f) -> Sprite { return put(p, vec2f(0., -half.y), half.x, a, b); }
+fn hash(n: u32) -> f32 {
+    var h = n * 747796405u + 2891336453u;
+    h = ((h >> ((h >> 28u) + 4u)) ^ h) * 277803737u;
+    return f32((h >> 22u) ^ h) / 4294967296.;
+}
+fn band(x: f32) -> f32 {
+    let v = clamp(x, 0., 1.) * 15.;
+    let i = min(u32(v), 14u);
+    return mix(state(3u + i), state(4u + i), fract(v));
+}
+fn light(c: vec3f) -> vec3f { return c * (c * (c * .305306 + .682171) + .012523); }
+// Soft light added to the picture.
+fn glow(p: vec2f, half: vec2f, color: vec3f) -> Sprite { return box(p, half, vec4f(1., 0., 0., 0.), vec4f(color, 0.)); }
+// A needle from `near` to `far` from its pin, `a` from straight up.
+fn needle(pin: vec2f, a: f32, near: f32, far: f32, wide: f32, color: vec3f, alpha: f32) -> Sprite {
+    let d = vec2f(sin(a), -cos(a));
+    return put(pin + d * .5 * (near + far), d * .5 * (far - near), wide + 1., vec4f(2., wide, alpha, 0.), vec4f(color, 0.));
+}
+
+const ATLAS = vec2f(820., 600.);
+fn lamp(x: f32) -> vec3f {
+    // Red, orange, yellow, green and blue in the middle, and back.
+    let k = 1. - abs(2. * x - 1.);
+    if (k < .16) { return vec3f(1., .035, .03); }
+    if (k < .24) { return vec3f(1., .20, .02); }
+    if (k < .50) { return vec3f(1., .60, .02); }
+    if (k < .74) { return vec3f(.05, .78, .12); }
+    return vec3f(.02, .32, 1.);
+}
+fn sprite(i: u32) -> Sprite {
+    let low = state(1u);
+    let turn = state(20u) * 1.837;
+    if (i < 12u) {
+        let side = f32(i / 6u);
+        let middle = vec2f(323. + 1207. * side, 669.);
+        let a = turn + 1.3 * side;
+        let k = i % 6u;
+        if (k == 0u) { return box(middle, vec2f(262.), vec4f(7., cos(a), sin(a), side), vec4f(182., 182., 180., 0.)); }
+        if (k == 1u) { return box(middle, vec2f(89.), vec4f(3., cos(a), sin(a), 0.), vec4f(456., 92., 90., 0.)); }
+        if (k == 2u) { return box(middle, vec2f(14.), vec4f(4., 0., 0., 0.), vec4f(380., 204., 14., 14.)); }
+        if (k == 5u) { return none(); }
+        // The arm and, below it, its shadow. It follows the groove a little.
+        let s = .0022 * sin(turn);
+        let pivot = vec2f(605. + 1207. * side, 481.);
+        let d = vec2f(546. + 1207. * side, 657.) - pivot;
+        let top = k == 4u;
+        return put(pivot + vec2f(d.x * cos(s) - d.y * sin(s), d.x * sin(s) + d.y * cos(s)) + select(vec2f(-7., 12.), vec2f(0.), top), vec2f(sin(s), -cos(s)) * 245., 132., vec4f(select(8., 4., top), 0., 0., 0.), vec4f(682., 245., 132., 245.));
+    }
+    if (i < 16u) {
+        let k = i - 12u;
+        let a = mix(-.47, .47, clamp(state(24u + k / 2u), 0., 1.));
+        let pin = vec2f(329. + 1267. * f32(k / 2u), 505.);
+        if (k % 2u == 0u) { return needle(pin + vec2f(4., 5.), a, 197., 312., 1.8, vec3f(.10, .04, 0.), .35); }
+        return needle(pin, a, 196., 312., 1.7, vec3f(.012, .008, .006), 1.);
+    }
+    if (i < 42u) {
+        let k = f32(i - 16u);
+        let v = band(abs(k - 12.5) / 12.5) * state(27u);
+        return box(vec2f(629.5 + 26.55 * k, 329.5), vec2f(13.3, 38.), vec4f(5., clamp((v - .22) * 4.4, .55, 3.), 0., 0.), vec4f(lamp(k / 25.), 0.));
+    }
+    if (i < 50u) {
+        let k = i - 42u;
+        var places = array<f32, 8>(765., 814., 878., 928., 997., 1044., 1109., 1157.);
+        var colors = array<vec3f, 4>(vec3f(1., .03, .03), vec3f(1., .60, .02), vec3f(.05, .78, .12), vec3f(.02, .32, 1.));
+        // A pair on every beat, the others glow with their notes.
+        let on = max(select(0., state(0u), u32(state(28u) + .5) == k / 2u), .75 * smoothstep(.45, .85, band(f32(k) / 7.) * state(27u)));
+        return box(vec2f(places[k], 956.), vec2f(38.), vec4f(6., on, 0., 0.), vec4f(colors[k / 2u], 0.));
+    }
+    if (i < 52u) { return glow(vec2f(select(87., 1314., i == 51u), 966.), vec2f(70., 52.), vec3f(1., .45, .06) * (.04 + .22 * low)); }
+    if (i < 96u) {
+        // Spots of the mirror ball travel over wood and metal.
+        let k = i - 52u;
+        let way = frame.time * mix(.016, .030, hash(k + 40u)) + hash(k);
+        let x = fract(way) * 2000. - 40.;
+        let wall = k < 30u;
+        let y = select(395. + 640. * hash(k + 90u), 6. + 88. * hash(k + 90u), wall);
+        let d = vec2f(x - 965., y + 60.);
+        let far = length(d) + 1.;
+        return put(vec2f(x, y), d / far * mix(13., 24., min(1., far / 1000.)), 11., vec4f(1., 0., 0., 0.), vec4f(vec3f(1., .46, .17) * select(.20, 1.15, wall) * (.25 + .75 * band(hash(k + 7u)) * state(27u)), 0.));
+    }
+    let k = i - 96u;
+    let on = max(0., sin(frame.time * (3. + 4. * hash(k)) + 6. * hash(k + 5u)));
+    return glow(vec2f(820. + 290. * hash(k + 60u), 10. + 60. * hash(k + 70u)), vec2f(15.), vec3f(1., .92, .75) * on * on);
+}
+fn sprite_light(c: vec2f, uv: vec2f, a: vec4f, b: vec4f) -> vec4f {
+    if (a.x < 1.5) {
+        let d = max(0., 1. - dot(c, c));
+        return vec4f(b.rgb * d * d, 0.);
+    }
+    if (a.x < 2.5) {
+        let v = clamp(a.y - abs(c.x) * (a.y + 1.) + .5, 0., 1.) * a.z;
+        return vec4f(b.rgb * v, v);
+    }
+    let q = -c;
+    if (a.x < 3.5) {
+        let t = fg_tex((b.xy + vec2f(q.x * a.y + q.y * a.z, q.y * a.y - q.x * a.z) * b.z) / ATLAS);
+        let v = clamp((1. - length(c)) * 60., 0., 1.);
+        return vec4f(light(t.rgb) * (.80 - .12 * q.x - .12 * q.y) * v, v);
+    }
+    if (a.x < 4.5) {
+        let t = fg_tex((b.xy - c * b.zw) / ATLAS);
+        return vec4f(light(t.rgb) * t.a, t.a);
+    }
+    if (a.x < 5.5) {
+        // Three lamps one above the other behind dark glass.
+        let y = (c.y * .5 + .5) * 3.;
+        let on = clamp((a.y - floor(y)) * 2.5, 0., 1.);
+        let d = vec2f(abs(c.x), abs(fract(y) * 2. - 1.));
+        let v = clamp((.92 - d.x) * 10., 0., 1.) * clamp((.92 - d.y) * 10., 0., 1.);
+        return vec4f(b.rgb * v * (on * (1.12 - .38 * dot(d, d)) + .035), 0.);
+    }
+    if (a.x < 6.5) {
+        let d = max(abs(c.x), abs(c.y)) * 38.;
+        let inside = clamp((22. - d) * .7, 0., 1.);
+        let halo = pow(max(0., 1. - max(0., d - 20.) / 18.), 2.) * .22;
+        return vec4f(b.rgb * a.y * (inside * (1.1 - .9 * dot(c, c)) + halo * (1. - inside)), 0.);
+    }
+    if (a.x < 7.5) {
+        // The grooves turn, the reflections of the lamps on them do not.
+        let t = fg_tex((b.xy + vec2f(q.x * a.y + q.y * a.z, q.y * a.y - q.x * a.z) * b.z) / ATLAS);
+        let r = max(length(c), .01);
+        let way = abs(dot(q, vec2f(-.88, -.47)) / r);
+        let shine = .14 + pow(way, 10.) + .5 * pow(abs(q.y) / r, 14.);
+        let n = (t.r - .5) * t.a * step(r, 1.);
+        return vec4f(vec3f(.34, .21, .09) * max(n, 0.) * shine, max(-n, 0.) * .8);
+    }
+    let v = fg_tex((b.xy - c * b.zw) / ATLAS).a * .40;
+    return vec4f(0., 0., 0., v);
+}
+fn foreground(uv: vec2f) -> vec4f { return vec4f(0.); }
+"""

@@ -1,0 +1,337 @@
+name = "Rooftop Cats"
+version = 1
+# The scene is made of pictures that only fit together in this shape.
+aspect = 1.7778
+fragment = "fn visualize(uv: vec2f) -> vec3f { return vec3f(0.); }"
+
+# Five cats, five parts of the sound; the windows of the town are the spectrum, the moon shines with the bass.
+[script]
+init = "pulse = 0; low = 0; high = 0; b0 = 0; b1 = 0; b2 = 0; b3 = 0; b4 = 0; b5 = 0; b6 = 0; b7 = 0; b8 = 0; b9 = 0; b10 = 0; b11 = 0; b12 = 0; b13 = 0; b14 = 0; b15 = 0; t = 0; spin = 0; r1 = 9; r2 = 9; r3 = 9; step = 0; loud = 0.6; gain = 1; hold = 9; r4 = 9; r5 = 9; koi = 9; go = 0; shot = 0; fl = 0; sw = 0; sv = 0; tw = 0; tv = 0; hp = 0; hv = 0; la = 0; lv = 0; ra = 0; rv = 0; sd = 1; dd = 0"
+beat = "pulse = 1; r5 = r4; r4 = r3; r3 = r2; r2 = r1; r1 = 0; step = step + min(1, floor(hold / 0.34)); step = step - 64 * floor(step / 64); hold = hold * (1 - min(1, floor(hold / 0.34))); go = min(1, floor(koi / 5)); koi = koi * (1 - go); shot = shot + 1; shot = shot - 1000 * floor(shot / 1000); fl = max(fl, 1 - min(1, step - 4 * floor(step / 4))); hv = hv + 20; sd = 1 - 2 * (step - 2 * floor(step / 2)); lv = lv + 36 * (shot - 2 * floor(shot / 2)); rv = rv + 36 * (1 - shot + 2 * floor(shot / 2))"
+frame = """
+pulse = pulse * pow(0.02, dt)
+low = low + (bass - low) * min(1, dt * 12)
+high = high + (treble - high) * min(1, dt * 9)
+spin = spin + dt * 1.9
+r1 = r1 + dt; r2 = r2 + dt; r3 = r3 + dt; r4 = r4 + dt; r5 = r5 + dt; koi = koi + dt
+t = min(1, spectrum(0) * 1.10)
+b0 = max(b0 + (t - b0) * min(1, dt * 4), min(t, b0 + dt * 8))
+t = min(1, spectrum(1) * 1.23)
+b1 = max(b1 + (t - b1) * min(1, dt * 4), min(t, b1 + dt * 8))
+t = min(1, spectrum(2) * 1.36)
+b2 = max(b2 + (t - b2) * min(1, dt * 4), min(t, b2 + dt * 8))
+t = min(1, spectrum(4) * 1.49)
+b3 = max(b3 + (t - b3) * min(1, dt * 4), min(t, b3 + dt * 8))
+t = min(1, spectrum(6) * 1.62)
+b4 = max(b4 + (t - b4) * min(1, dt * 4), min(t, b4 + dt * 8))
+t = min(1, spectrum(8) * 1.75)
+b5 = max(b5 + (t - b5) * min(1, dt * 4), min(t, b5 + dt * 8))
+t = min(1, spectrum(11) * 1.88)
+b6 = max(b6 + (t - b6) * min(1, dt * 4), min(t, b6 + dt * 8))
+t = min(1, spectrum(14) * 2.01)
+b7 = max(b7 + (t - b7) * min(1, dt * 4), min(t, b7 + dt * 8))
+t = min(1, spectrum(18) * 2.14)
+b8 = max(b8 + (t - b8) * min(1, dt * 4), min(t, b8 + dt * 8))
+t = min(1, spectrum(22) * 2.27)
+b9 = max(b9 + (t - b9) * min(1, dt * 4), min(t, b9 + dt * 8))
+t = min(1, spectrum(27) * 2.40)
+b10 = max(b10 + (t - b10) * min(1, dt * 4), min(t, b10 + dt * 8))
+t = min(1, spectrum(32) * 2.53)
+b11 = max(b11 + (t - b11) * min(1, dt * 4), min(t, b11 + dt * 8))
+t = min(1, spectrum(38) * 2.66)
+b12 = max(b12 + (t - b12) * min(1, dt * 4), min(t, b12 + dt * 8))
+t = min(1, spectrum(45) * 2.79)
+b13 = max(b13 + (t - b13) * min(1, dt * 4), min(t, b13 + dt * 8))
+t = min(1, spectrum(52) * 2.92)
+b14 = max(b14 + (t - b14) * min(1, dt * 4), min(t, b14 + dt * 8))
+t = min(1, spectrum(60) * 3.05)
+b15 = max(b15 + (t - b15) * min(1, dt * 4), min(t, b15 + dt * 8))
+hold = hold + dt
+t = max(max(max(max(max(max(max(max(max(max(max(max(max(max(max(max(max(spectrum(0), spectrum(1)), spectrum(2)), spectrum(3)), spectrum(4)), spectrum(5)), spectrum(6)), spectrum(8)), spectrum(10)), spectrum(12)), spectrum(14)), spectrum(17)), spectrum(20)), spectrum(24)), spectrum(28)), spectrum(34)), spectrum(42)), spectrum(52))
+loud = max(t, loud + (t - loud) * min(1, dt * 0.2))
+fl = fl * pow(0.03, dt)
+dd = min(dt, 0.033)
+sv = sv + ((sd - sw) * 80 - sv * 10) * dd
+sw = sw + sv * dd
+tv = tv + ((sw - tw) * 70 - tv * 8) * dd
+tw = tw + tv * dd
+hv = hv - (hp * 190 + hv * 12) * dd
+hp = hp + hv * dd
+lv = lv - (la * 230 + lv * 13) * dd
+la = la + lv * dd
+rv = rv - (ra * 230 + rv * 13) * dd
+ra = ra + rv * dd
+gain = 0.88 / max(loud, 0.38)
+"""
+
+[[image]]
+id = "back"
+source = "rooftop-cats/back.jpg"
+position = [0.5, 0.5]
+size = 1.0
+max_width = 2
+z = 1
+
+[[text]]
+id = "title-1"
+value = "${track.title}"
+fallback = "Song title"
+font = "rooftop-cats/KaushanScript-Regular.ttf"
+align = "center"
+position = [0.49906, 0.66593]
+size = 150
+reference_height = 1080
+max_width = 0.27
+min_size = 78
+color = "#F6D9A0"
+opacity = 0.5
+z = 20
+
+[[text]]
+id = "title"
+value = "${track.title}"
+fallback = "Song title"
+font = "rooftop-cats/KaushanScript-Regular.ttf"
+align = "center"
+position = [0.49750, 0.66222]
+size = 150
+reference_height = 1080
+max_width = 0.27
+min_size = 78
+color = "#8C140F"
+z = 21
+
+[[text]]
+id = "artist"
+value = "${track.artist}"
+fallback = "Artist"
+font = "rooftop-cats/CaveatBrush-Regular.ttf"
+align = "center"
+position = [0.49750, 0.77630]
+size = 74
+reference_height = 1080
+max_width = 0.26
+min_size = 46
+color = "#2A1A14"
+z = 22
+
+[foreground]
+z = 5
+areas = [[0.0, 0.0, 0.001, 0.001]]
+texture = "rooftop-cats/lit.webp"
+sprites = 47
+shader = """
+const SCREEN = vec2f(1920., 1080.);
+fn put(p: vec2f, up: vec2f, wide: f32, a: vec4f, b: vec4f) -> Sprite { return Sprite(p / SCREEN, up / 1080., wide / 1080., a, b); }
+fn none() -> Sprite { return Sprite(vec2f(-9.), vec2f(0., .0001), .0001, vec4f(0.), vec4f(0.)); }
+fn box(p: vec2f, half: vec2f, a: vec4f, b: vec4f) -> Sprite { return put(p, vec2f(0., -half.y), half.x, a, b); }
+fn hash(n: u32) -> f32 {
+    var h = n * 747796405u + 2891336453u;
+    h = ((h >> ((h >> 28u) + 4u)) ^ h) * 277803737u;
+    return f32((h >> 22u) ^ h) / 4294967296.;
+}
+fn band(x: f32) -> f32 {
+    let v = clamp(x, 0., 1.) * 15.;
+    let i = min(u32(v), 14u);
+    return mix(state(3u + i), state(4u + i), fract(v));
+}
+fn level(x: f32) -> f32 { return clamp(band(x) * state(26u), 0., 1.); }
+fn light(c: vec3f) -> vec3f { return c * (c * (c * .305306 + .682171) + .012523); }
+// Seconds since the last five beats.
+fn beat(k: u32) -> f32 { return state(select(25u, 21u, k < 3u) + k); }
+
+// The picture has the scene with every light on; the background is the same scene in the dark.
+const ATLAS = vec2f(1920., 1974.);
+// Lights: left, top, right, bottom; then their note (under 0: the bass), how bright they are at
+// rest, how much the note adds and how much the beat adds; then the softness of the edge (under 0: round).
+const PLACE = array<vec4f, 15>(vec4f(632, -64, 1272, 584), vec4f(-48, 48, 136, 832), vec4f(124.8, 96, 264, 752), vec4f(252.8, 144, 392, 672), vec4f(380.8, 192, 536, 528), vec4f(524.8, 320, 704, 520), vec4f(1240, 320, 1416, 520), vec4f(1404.8, 272, 1544, 544), vec4f(1532.8, 192, 1683.2, 672), vec4f(1672, 272, 1800, 752), vec4f(1788.8, 240, 1968, 832), vec4f(1672, -32, 1832, 312), vec4f(160, 492.8, 1776, 1120), vec4f(-48, 672, 632, 1120), vec4f(1344, 808, 1968, 1120));
+const POWER = array<vec4f, 15>(vec4f(-1, 0.4, 0.5, 0.1), vec4f(0.92, 0.12, 1, 0), vec4f(0.76, 0.12, 1, 0), vec4f(0.6, 0.12, 1, 0), vec4f(0.44, 0.12, 1, 0), vec4f(0.28, 0.12, 1, 0), vec4f(0.28, 0.12, 1, 0), vec4f(0.44, 0.12, 1, 0), vec4f(0.6, 0.12, 1, 0), vec4f(0.76, 0.12, 1, 0), vec4f(0.92, 0.12, 1, 0), vec4f(-1, 0.1, 0.3, 0.6), vec4f(-1, 0.62, 0.25, 0.05), vec4f(0.5, 0.25, 0.75, 0), vec4f(0.65, 0.25, 0.75, 0));
+const SOFT = array<f32, 15>(-0.16, 10., 10., 10., 10., 10., 10., 10., 10., 10., 10., 12., 16., 22., 22.);
+fn bass() -> f32 { return min(1., state(1u) * state(26u)); }
+// Under 0: the bass; under -1.5: the lightning.
+fn note(x: f32) -> f32 { return select(select(level(x), bass(), x < 0.), state(33u), x < -1.5); }
+fn power(i: u32) -> f32 {
+    var all = POWER;
+    let w = all[i];
+    return clamp(w.y + w.z * note(w.x) + w.w * state(0u), 0., 1.);
+}
+fn lamp(i: u32) -> Sprite {
+    var place = PLACE;
+    var soft = SOFT;
+    let r = place[i];
+    let h = .5 * (r.zw - r.xy);
+    return box(.5 * (r.xy + r.zw), h, vec4f(1., power(i), soft[i], 0.), vec4f(h, 0., 0.));
+}
+// A cut-out: `from_` has its middle and half its size in the picture.
+fn cut(p: vec2f, turn: f32, size: f32, from_: vec4f, shine: f32, below: f32) -> Sprite {
+    return put(p, vec2f(sin(turn), -cos(turn)) * from_.w * size, from_.z * size, vec4f(2., shine, below, 0.), from_);
+}
+fn lamp_light(q: vec2f, uv: vec2f, a: vec4f, b: vec4f) -> vec4f {
+    var v = a.y;
+    if (a.z < 0.) { v *= smoothstep(1., 1. + a.z, length(q)); }
+    else { let e = (1. - abs(q)) * b.xy / a.z; v *= smoothstep(0., 1., e.x) * smoothstep(0., 1., e.y); }
+    return vec4f(light(fg_tex(uv * SCREEN / ATLAS).rgb) * v, v);
+}
+fn cut_light(q: vec2f, uv: vec2f, a: vec4f, b: vec4f) -> vec4f {
+    let t = fg_tex((b.xy + q * b.zw) / ATLAS);
+    let v = t.a * select(1., smoothstep(a.z, a.z - 5., uv.y * 1080.), a.z > 0.);
+    return vec4f(light(t.rgb) * a.y * v, v);
+}
+fn hue(x: f32) -> vec3f {
+    let k = clamp(abs(fract(x + vec3f(0., .6667, .3333)) * 6. - 3.) - 1., vec3f(0.), vec3f(1.));
+    return k * k;
+}
+const DRAWN = array<vec4f, 16>(vec4f(114.5, 733.5, 231.5, 275.5), vec4f(440, 525.5, 403, 532.5), vec4f(846, 692, 205, 239), vec4f(955, 580.5, 364, 501.5), vec4f(1341.5, 661, 239.5, 287), vec4f(1383.5, 443.5, 239.5, 186.5), vec4f(1769.5, 319, 198.5, 192), vec4f(1520.5, 553, 316.5, 495), vec4f(268.5, 576.5, 300.5, 282.5), vec4f(186, 486.5, 118, 130.5), vec4f(125, 410, 145, 190), vec4f(373.5, 469, 98.5, 134), vec4f(445, 410, 155, 190), vec4f(1536.5, 696.5, 134.5, 149.5), vec4f(1779.5, 685, 149.5, 126), vec4f(1673.5, 560, 269.5, 331));
+const CUT = array<vec4f, 16>(vec4f(114.5, 733.5, 101.5, 145.5), vec4f(440, 525.5, 313, 442.5), vec4f(846, 692, 85, 119), vec4f(955, 580.5, 234, 371.5), vec4f(1341.5, 661, 89.5, 137), vec4f(1383.5, 443.5, 129.5, 76.5), vec4f(1769.5, 319, 108.5, 102), vec4f(1520.5, 553, 226.5, 405), vec4f(268.5, 576.5, 240.5, 222.5), vec4f(186, 486.5, 58, 70.5), vec4f(166.5, 405, 38.5, 72), vec4f(373.5, 469, 38.5, 74), vec4f(368, 355.5, 48, 65.5), vec4f(1536.5, 696.5, 54.5, 69.5), vec4f(1779.5, 685, 89.5, 66), vec4f(1673.5, 560, 179.5, 241));
+const FROM = array<vec4f, 16>(vec4f(65.5, 1170.5, 57.5, 82.5), vec4f(308, 1338, 177, 250), vec4f(535, 1147, 42, 59), vec4f(701, 1272.5, 116, 184.5), vec4f(870.5, 1157.5, 45.5, 69.5), vec4f(989.5, 1126.5, 65.5, 38.5), vec4f(1118, 1139.5, 55, 51.5), vec4f(1295.5, 1293, 114.5, 205), vec4f(1598.5, 1255, 180.5, 167), vec4f(1830.5, 1141, 43.5, 53), vec4f(37, 1650, 29, 54), vec4f(103, 1651.5, 29, 55.5), vec4f(176, 1645, 36, 49), vec4f(261.5, 1649, 41.5, 53), vec4f(379.5, 1646.5, 68.5, 50.5), vec4f(593.5, 1780.5, 137.5, 184.5));
+
+// Figures with joints. Each layer has its frame, its outline in the drawing and its place in the
+// picture; pose() tells which point of the drawing is seen at a place, once the limbs have moved.
+fn turn(v: vec2f, a: f32) -> vec2f { let s = sin(a); let c = cos(a); return vec2f(v.x * c - v.y * s, v.x * s + v.y * c); }
+fn swing(p: vec2f, at: vec2f, a: f32) -> vec2f { return at + turn(p - at, -a); }
+// Turns more the farther it is from the joint, so it bends.
+fn bend(p: vec2f, at: vec2f, near: f32, far: f32, a: f32) -> vec2f { return swing(p, at, a * smoothstep(near, far, distance(p, at))); }
+// A tail: the wave runs from the root to the tip.
+fn tail(p: vec2f, at: vec2f, far: f32, a: f32, wave_: f32, speed: f32) -> vec2f {
+    let d = distance(p, at);
+    return swing(p, at, (a + wave_ * sin(frame.time * speed - d / far * 2.6)) * smoothstep(.12 * far, far, d));
+}
+// Turns what lies around the line from the joint to the tip.
+fn limb(p: vec2f, at: vec2f, tip: vec2f, r: f32, a: f32) -> vec2f {
+    let d = turn(tip - at, a);
+    let h = clamp(dot(p - at, d) / dot(d, d), 0., 1.);
+    return swing(p, at, a * smoothstep(r, r * .35, distance(p, at + d * h)));
+}
+fn push(p: vec2f, at: vec2f, r: f32, by: vec2f) -> vec2f { let w = max(0., 1. - dot(p - at, p - at) / (r * r)); return p - by * w * w; }
+fn spine(p: vec2f, at: vec2f, low_: f32, high_: f32, a: f32) -> vec2f { return swing(p, at, a * smoothstep(low_, high_, p.y)); }
+fn pose(id: u32, at: vec2f, ph: f32) -> vec2f {
+    var p = at;
+    let t = frame.time;
+    let sway = state(34u);
+    let lag = state(36u);
+    let hop = state(38u);
+    let left = min(state(40u), 1.);
+    let right = min(state(42u), 1.);
+    if (id < 2u) {
+        p.y -= 9. * hop * smoothstep(940., 700., p.y);
+        p = spine(p, vec2f(330., 860.), 860., 450., .08 + .045 * sway);
+        if (id == 0u) { return tail(p, vec2f(165., 812.), 250., .26 * lag, .16, 2.3); }
+        p = limb(p, vec2f(290., 410.), vec2f(285., 250.), 180., .10 * lag - .02);
+        p = limb(p, vec2f(575., 430.), vec2f(512., 315.), 85., .16 * lag);
+        p = limb(p, vec2f(320., 540.), vec2f(520., 560.), 90., .13 * (left - right));
+        let e = p - vec2f(270., 690.);
+        return p - e * .05 * (hop + .4 * sin(t * 2.)) * max(0., 1. - dot(e, e) / 32000.);
+    }
+    if (id < 4u) {
+        p.y -= 16. * hop * smoothstep(930., 700., p.y);
+        p.x -= 14. * sway * smoothstep(930., 640., p.y);
+        p = spine(p, vec2f(985., 700.), 720., 400., .06 * lag + .05 - .20 * level(.45));
+        if (id == 2u) { return tail(p, vec2f(905., 755.), 190., -.30 * lag, .22, 2.9); }
+        p = limb(p, vec2f(1085., 890.), vec2f(1170., 925.), 75., -.32 * max(0., hop));
+        p = push(p, vec2f(1040., 500.), 60., vec2f(3., 9.) * sin(t * 11.) * level(.5));
+        return push(p, vec2f(1080., 400.), 50., vec2f(2., 7.) * sin(t * 13. + 1.) * level(.6));
+    }
+    if (id < 8u) {
+        p.x -= smoothstep(1640., 1560., p.x) * (24. * sway * exp(-pow((p.y - 650.) / 170., 2.)) - 12. * sway * smoothstep(560., 300., p.y));
+        if (id == 4u) { return tail(p, vec2f(1390., 768.), 200., .30 * lag, .24, 2.1); }
+        if (id == 5u) {
+            // The scarf is a flag in the wind.
+            let d = 1512. - p.x;
+            p.y -= d * (.13 * sin(t * 5.2 - d * .024) + .05 * sin(t * 8.3 - d * .05) - .16 * lag);
+            return p;
+        }
+        if (id == 6u) { return bend(bend(p, vec2f(1675., 388.), 0., 60., .16 * sin(t * 1.3) - .20 * lag), vec2f(1795., 270.), 5., 60., .35 * sin(t * 2.6 - 1.)); }
+        p = limb(p, vec2f(1555., 370.), vec2f(1505., 215.), 140., .09 * lag + .03 * sin(t * 1.7));
+        return push(p, vec2f(1562., 292.), 62., vec2f(4., 20. * level(.62) - 9.));
+    }
+    if (id < 13u) {
+        if (id == 9u || id == 10u) {
+            // Shoulder, then wrist: the spoon swings out to the cymbal.
+            p = swing(p, vec2f(228., 508.), -.26 * left + .10 * sin(t * 2.4) * (1. - left));
+            if (id == 9u) { return p; }
+            return swing(p, vec2f(152., 440.), -2.15 * left + .16 * sin(t * 4.1));
+        }
+        if (id > 10u) {
+            p = swing(p, vec2f(346., 498.), .45 * right + .10 * sin(t * 2.4 + 2.) * (1. - right));
+            if (id == 11u) { return p; }
+            return swing(p, vec2f(392., 392.), 2.5 * right + .16 * sin(t * 4.1 + 2.));
+        }
+        p = limb(p, vec2f(110., 535.), vec2f(110., 510.), 100., .009 * state(41u));
+        p = limb(p, vec2f(440., 535.), vec2f(440., 510.), 100., .009 * state(43u));
+        let e = p - vec2f(283., 710.);
+        p -= e * .07 * hop * smoothstep(95., 60., length(e));
+        p.y -= 9. * hop * smoothstep(560., 480., p.y) * smoothstep(120., 60., abs(p.x - 275.));
+        return limb(p, vec2f(280., 490.), vec2f(268., 420.), 112., .15 * lag);
+    }
+    p.y -= 8. * hop * smoothstep(790., 650., p.y);
+    p = spine(p, vec2f(1615., 740.), 740., 470., .08 * sway);
+    if (id == 13u) { return tail(p, vec2f(1578., 742.), 130., .30 * lag, .26, 2.6); }
+    if (id == 14u) { return bend(bend(p, vec2f(1700., 690.), 10., 80., .16 - .34 * hop), vec2f(1765., 725.), 5., 70., .30 - .55 * hop); }
+    // The bellows open like a fan around the point where their folds meet.
+    let o = p - vec2f(1700., 746.);
+    let r = length(o);
+    let f = atan2(o.x, -o.y);
+    if (f > 0. && f < 1.3) {
+        let k = clamp(.72 + .32 * lag, .35, 1.1);
+        let g = select(f + .436 * (1. - k), f / k, f < .436 * k);
+        let h = mix(f, g, smoothstep(88., 112., r) * smoothstep(345., 305., r));
+        p = vec2f(1700., 746.) + r * vec2f(sin(h), -cos(h));
+    }
+    p = push(p, vec2f(1605., 550.), 48., vec2f(3., 8.) * sin(t * 10.) * level(.7));
+    p = limb(p, vec2f(1600., 465.), vec2f(1605., 385.), 130., .12 * lag);
+    return p;
+}
+// `foot` of the drawing stands at `on` on the screen.
+fn doll(id: u32, foot: vec2f, on: vec2f, size: f32, lean: f32, grow: f32, shine: f32, ph: f32) -> Sprite {
+    var all = DRAWN;
+    let d = all[id];
+    let k = vec2f(1. - .5 * grow, 1. + grow) * size;
+    return put(on + turn((d.xy - foot) * k, lean), vec2f(sin(lean), -cos(lean)) * d.w * k.y, d.z * k.x, vec4f(2.4, shine, f32(id), ph), d);
+}
+fn doll_light(q: vec2f, a: vec4f, b: vec4f) -> vec4f {
+    var cuts = CUT;
+    var froms = FROM;
+    let id = u32(a.z + .5);
+    let v = (pose(id, b.xy + q * b.zw, a.w) - cuts[id].xy) / cuts[id].zw;
+    let t = fg_tex((froms[id].xy + clamp(v, vec2f(-1.), vec2f(1.)) * froms[id].zw) / ATLAS);
+    let on = t.a * step(max(abs(v.x), abs(v.y)), 1.);
+    return vec4f(light(t.rgb) * a.y * on, on);
+}
+
+fn sprite(i: u32) -> Sprite {
+    if (i < 15u) { return lamp(i); }
+    let k = i - 15u;
+    let t = frame.time;
+    let shine = .80 + .20 * bass();
+    let sway = state(34u);
+    if (k < 2u) { return doll(k, vec2f(385., 979.), vec2f(390., 595.), .5655, -.12, 0., shine, 0.); }
+    if (k < 4u) { return doll(k, vec2f(960., 967.), vec2f(668., 544.), .496, 0., 0., shine, 0.); }
+    if (k < 9u) { return doll(k + 4u, vec2f(276., 804.), vec2f(1228., 540.), .75, 0., 0., shine, 0.); }
+    if (k < 13u) { return doll(k - 5u, vec2f(1558., 967.), vec2f(952., 546.), .506, 0., 0., shine, 0.); }
+    if (k < 16u) { return doll(k, vec2f(1688., 809.), vec2f(1602., 563. - 14. * max(0., state(38u))), .766, .02 * sway, 0., shine, 0.); }
+    // Notes fly up from the band.
+    let n = k - 16u;
+    let way = t * (.16 + .06 * hash(n)) + hash(n + 20u);
+    let f = fract(way);
+    let m = n + 32u * (u32(way) % 1024u);
+    var from_ = array<f32, 4>(770., 1050., 1640., 520.);
+    let at = vec2f(from_[n % 4u] + 60. * sin(f * 6. + f32(n)) + 90. * (hash(m) - .3) * f * 2., 330. - 330. * f);
+    let r = 15. + 9. * hash(m + 5u);
+    return put(at, vec2f(sin(.25 * sin(t * 2. + f32(n))), -1.) * r * 1.5, r, vec4f(3., min(1., f * 8.) * (1. - f) * (.35 + .9 * level(.2 + .6 * hash(n + 4u))), hash(m + 9u), 0.), vec4f(0.));
+}
+fn sprite_light(c: vec2f, uv: vec2f, a: vec4f, b: vec4f) -> vec4f {
+    let q = -c;
+    if (a.x < 1.5) { return lamp_light(q, uv, a, b); }
+    if (a.x > 2.3 && a.x < 2.5) { return doll_light(q, a, b); }
+    if (a.x < 2.5) { return cut_light(q, uv, a, b); }
+
+    // An eighth note.
+    let p = q * vec2f(1., 1.5);
+    let head = length((p - vec2f(-.35, 1.02)) * vec2f(1., 1.35) + vec2f(0., .25) * (p.x + .35)) - .40;
+    let stem = max(abs(p.x + .02) - .075, abs(p.y + .15) - 1.15);
+    let flag = max(abs(p.y + 1.02 - max(0., p.x) * .85) - .17 + .10 * p.x, abs(p.x - .33) - .38);
+    let v = smoothstep(.06, -.04, min(head, min(stem, flag))) * a.y;
+    return vec4f(mix(vec3f(1., .72, .22), vec3f(1., .30, .16), a.z) * v, v);
+}
+fn foreground(uv: vec2f) -> vec4f { return vec4f(0.); }
+"""
