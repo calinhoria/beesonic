@@ -522,7 +522,7 @@ func (s *Server) settings(w http.ResponseWriter, r *http.Request, u *store.User)
 
 func (s *Server) scanStart(w http.ResponseWriter, r *http.Request, u *store.User) {
 	_ = r.ParseForm()
-	s.scan.Start(bgCtx, r.FormValue("full") == "1")
+	s.scan.StartManual(bgCtx, r.FormValue("full") == "1")
 	s.frag(w, "scanwidget", s.scan.Status())
 }
 

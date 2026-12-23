@@ -56,7 +56,7 @@ func (s *Server) registerSystem() {
 		if err := c.admin(); err != nil {
 			return err
 		}
-		s.Scan.Start(bgCtx, c.Bool("full"))
+		s.Scan.StartManual(bgCtx, c.Bool("full"))
 		st := s.Scan.Status()
 		r.ScanStatus = &ScanStatus{Scanning: true, Count: st.Done}
 		return nil

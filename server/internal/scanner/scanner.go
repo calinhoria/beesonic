@@ -91,7 +91,12 @@ func (s *Scanner) setPhase(p string) {
 }
 
 // Start launches a scan in the background. It reports false if one is already running.
+// Start looks at the date and size of every file, and with full reads all of them again.
 func (s *Scanner) Start(ctx context.Context, full bool) bool {
+	return s.start(ctx, func(ctx context.Context) { s.run(ctx, full) })
+}
+
+func (s *Scanner) start(ctx context.Context, work func(context.Context)) bool {
 	if holds.Load() > 0 {
 		return false // a YouTube download owns placeholder rows a scan would delete
 	}
@@ -124,7 +129,7 @@ func (s *Scanner) Start(ctx context.Context, full bool) bool {
 				}
 			}()
 		}
-		s.run(rctx, full)
+		work(rctx)
 		close(stop)
 		defer debug.FreeOSMemory() // hand scan garbage back to the OS promptly
 		st := s.Status()

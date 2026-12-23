@@ -419,7 +419,7 @@ func (s *Server) ytBatchDone(it store.DLItem, files []string) error {
 		log.Printf("yt: record playlist %s: %v", key, err)
 	}
 	s.ytCollage(s.YT.MusicDir(), strings.TrimSuffix(filepath.Base(m3u), ".m3u")+".jpg", files)
-	go s.Scan.Start(context.Background(), false)
+	go s.Scan.StartNew(context.Background())
 	return nil
 }
 

@@ -131,55 +131,71 @@ func (s *Store) FinishScan(mf, gen int64, changed, partial bool, unchanged map[i
 		}
 	}
 	rows.Close()
-	if len(gone) > 0 {
-		tx, err := s.DB.Begin()
-		if err != nil {
-			return 0, err
-		}
-		for _, id := range gone {
-			if _, err := tx.Exec(`DELETE FROM songs WHERE id=?`, id); err != nil {
-				tx.Rollback()
-				return 0, err
-			}
-		}
-		if err := tx.Commit(); err != nil {
-			return 0, err
-		}
-		removed = int64(len(gone))
+	if err = s.deleteSongs(gone); err != nil {
+		return 0, err
 	}
+	removed = int64(len(gone))
 	if !partial {
 		if _, err = s.DB.Exec(`DELETE FROM folders WHERE mf=? AND seen<>?`, mf, gen); err != nil {
 			return
 		}
 	}
 	if changed || removed > 0 {
-		for _, q := range []string{
-			`DELETE FROM albums WHERE NOT EXISTS (SELECT 1 FROM songs WHERE album_id=albums.id)`,
-			aggregateUpdates[0],
-			`DELETE FROM artists WHERE NOT EXISTS (SELECT 1 FROM albums WHERE artist_id=artists.id)
+		if err = s.tidy(); err != nil {
+			return
+		}
+	}
+	return removed, s.pruneFolders(mf)
+}
+
+func (s *Store) deleteSongs(ids []int64) error {
+	if len(ids) == 0 {
+		return nil
+	}
+	tx, err := s.DB.Begin()
+	if err != nil {
+		return err
+	}
+	for _, id := range ids {
+		if _, err := tx.Exec(`DELETE FROM songs WHERE id=?`, id); err != nil {
+			tx.Rollback()
+			return err
+		}
+	}
+	return tx.Commit()
+}
+
+// tidy drops albums, artists and likes left without their songs and refreshes the totals.
+func (s *Store) tidy() error {
+	for _, q := range []string{
+		`DELETE FROM albums WHERE NOT EXISTS (SELECT 1 FROM songs WHERE album_id=albums.id)`,
+		aggregateUpdates[0],
+		`DELETE FROM artists WHERE NOT EXISTS (SELECT 1 FROM albums WHERE artist_id=artists.id)
  AND NOT EXISTS (SELECT 1 FROM songs WHERE artist_id=artists.id)`,
-			aggregateUpdates[1],
-			`DELETE FROM annotations WHERE
+		aggregateUpdates[1],
+		`DELETE FROM annotations WHERE
  (kind='song' AND item_id NOT IN (SELECT id FROM songs)) OR
  (kind='album' AND item_id NOT IN (SELECT id FROM albums)) OR
  (kind='artist' AND item_id NOT IN (SELECT id FROM artists))`,
-		} {
-			if _, err = s.DB.Exec(q); err != nil {
-				return
-			}
+	} {
+		if _, err := s.DB.Exec(q); err != nil {
+			return err
 		}
 	}
-	// prune empty folders bottom-up
+	return nil
+}
+
+// pruneFolders drops empty folders, the deepest first.
+func (s *Store) pruneFolders(mf int64) error {
 	for {
-		r, e := s.DB.Exec(`DELETE FROM folders WHERE mf=? AND parent_id<>0
+		r, err := s.DB.Exec(`DELETE FROM folders WHERE mf=? AND parent_id<>0
  AND NOT EXISTS (SELECT 1 FROM songs WHERE folder_id=folders.id)
  AND NOT EXISTS (SELECT 1 FROM folders c WHERE c.parent_id=folders.id)`, mf)
-		if e != nil {
-			return removed, e
+		if err != nil {
+			return err
 		}
 		if n, _ := r.RowsAffected(); n == 0 {
-			break
+			return nil
 		}
 	}
-	return
 }

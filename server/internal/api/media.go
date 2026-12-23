@@ -15,6 +15,7 @@ import (
 	"image/jpeg"
 	_ "image/png"
 	"io"
+	"log"
 	"net/http"
 	"os"
 	"os/exec"
@@ -127,6 +128,12 @@ func (s *Server) stream(c *Ctx, download bool) error {
 		}
 		if s.radioServe(c.W, c.R, sg.Path) {
 			return errHandled
+		}
+		if s.Scan != nil && s.Scan.Gone(sg.Path) {
+			log.Printf("%s is gone: removed from the library", sg.Path)
+			if err := s.St.RemoveSong(id); err != nil {
+				log.Printf("remove song: %v", err)
+			}
 		}
 		return notFound("File")
 	}

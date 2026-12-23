@@ -13,9 +13,9 @@ import (
 	"github.com/fsnotify/fsnotify"
 )
 
-// Watch adds songs the moment new audio files appear under the music folders. It deliberately ignores
-// modifications, renames and deletions: the periodic and manual scans own those. A file is only ingested once its
-// size has stopped changing (so copies and downloads are complete) and only if it is not already in the library.
+// Watch adds songs the moment new audio files appear under the music folders, and reads a song again when its file has
+// changed. It ignores deletions: the daily check, or playing such a song, takes it out. A file is only read once its
+// size has stopped changing (so copies and downloads are complete).
 func (s *Scanner) Watch(ctx context.Context) {
 	w, err := fsnotify.NewWatcher()
 	if err != nil {
@@ -99,8 +99,8 @@ func (s *Scanner) Watch(ctx context.Context) {
 }
 
 func (s *Scanner) ingestNew(ctx context.Context, p string) {
-	if ctx.Err() != nil || s.st.SongIDByPath(p) != 0 {
-		return // already known (or the file is a modification): left to the scans
+	if ctx.Err() != nil {
+		return
 	}
 	fi, err := os.Stat(p)
 	if err != nil || fi.IsDir() {
@@ -118,11 +118,16 @@ func (s *Scanner) ingestNew(ctx context.Context, p string) {
 		}
 		fi = f2
 	}
-	if s.st.SongIDByPath(p) != 0 {
+	id, mtime, size := s.st.SongState(p)
+	if id != 0 && mtime == fi.ModTime().Unix() && size == fi.Size() {
 		return
 	}
 	if _, err := s.Ingest(p, nil); err != nil {
 		log.Printf("watcher: %s: %v", filepath.Base(p), err)
+		return
+	}
+	if id != 0 {
+		log.Printf("watcher: updated %s", filepath.Base(p))
 		return
 	}
 	log.Printf("watcher: added %s", filepath.Base(p))

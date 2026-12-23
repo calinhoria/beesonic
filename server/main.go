@@ -40,7 +40,8 @@ func main() {
 	music := flag.String("music", env("BEESONIC_MUSIC", "./music"), "music folder(s), comma separated")
 	data := flag.String("data", env("BEESONIC_DATA", "./data"), "data directory (database + cache)")
 	addr := flag.String("addr", env("BEESONIC_ADDR", ":4533"), "listen address")
-	interval := flag.Duration("scan-interval", mustDur(env("BEESONIC_SCAN_INTERVAL", "1h")), "periodic incremental scan (0 disables)")
+	interval := flag.Duration("scan-interval", mustDur(env("BEESONIC_SCAN_INTERVAL", "0")), "look for new files this often, for network folders that report no changes (0 disables)")
+	checkAt := flag.String("check-at", env("BEESONIC_CHECK_AT", "04:00"), "time of the daily check that removes deleted songs (off disables)")
 	memMiB, _ := strconv.Atoi(env("BEESONIC_MEMLIMIT_MIB", "192"))
 	mem := flag.Int("mem-limit-mib", memMiB, "soft memory limit for the Go runtime in MiB")
 	version := flag.Bool("version", false, "print the version and exit")
@@ -166,8 +167,15 @@ func main() {
 		go func() { log.Println(http.ListenAndServe(pa, nil)) }()
 	}
 	go h.Run(ctx)
-	go func() { sc.Start(ctx, false) }()
+	go sc.StartNew(ctx)
 	go sc.Watch(ctx)
+	if *checkAt != "off" && *checkAt != "" {
+		at, err := time.Parse("15:04", *checkAt)
+		if err != nil {
+			log.Fatalf("check-at %q: want a time such as 04:00, or off", *checkAt)
+		}
+		go daily(ctx, at.Hour(), at.Minute(), func() bool { return sc.StartSweep(ctx) })
+	}
 	if *interval > 0 {
 		go func() {
 			t := time.NewTicker(*interval)
@@ -175,7 +183,7 @@ func main() {
 			for {
 				select {
 				case <-t.C:
-					sc.Start(ctx, false)
+					sc.StartNew(ctx)
 				case <-ctx.Done():
 					return
 				}
@@ -298,4 +306,35 @@ func gzipMW(next http.Handler) http.Handler {
 		defer g.close()
 		next.ServeHTTP(g, r)
 	})
+}
+
+// nextAt is the first time after now that the clock shows hour:minute.
+func nextAt(now time.Time, hour, minute int) time.Time {
+	t := time.Date(now.Year(), now.Month(), now.Day(), hour, minute, 0, 0, now.Location())
+	if !t.After(now) {
+		t = time.Date(now.Year(), now.Month(), now.Day()+1, hour, minute, 0, 0, now.Location())
+	}
+	return t
+}
+
+// daily runs start at hour:minute every day. While it cannot start (a scan or a download is busy) it tries again.
+func daily(ctx context.Context, hour, minute int, start func() bool) {
+	wait := func(d time.Duration) bool {
+		select {
+		case <-time.After(d):
+			return true
+		case <-ctx.Done():
+			return false
+		}
+	}
+	for {
+		if !wait(time.Until(nextAt(time.Now(), hour, minute))) {
+			return
+		}
+		for i := 0; i < 12 && !start(); i++ {
+			if !wait(10 * time.Minute) {
+				return
+			}
+		}
+	}
 }

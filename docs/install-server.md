@@ -106,7 +106,8 @@ ffmpeg alone also enables transcoding for clients that ask for a lower bit rate.
 | `-music` / `BEESONIC_MUSIC` | `./music` | folder(s), comma separated |
 | `-data` / `BEESONIC_DATA` | `./data` | database and artwork cache |
 | `-addr` / `BEESONIC_ADDR` | `:4533` | listen address |
-| `-scan-interval` / `BEESONIC_SCAN_INTERVAL` | `1h` | rescan period, `0` turns it off |
+| `-check-at` / `BEESONIC_CHECK_AT` | `04:00` | time of the daily check that takes deleted songs out of the library, `off` turns it off |
+| `-scan-interval` / `BEESONIC_SCAN_INTERVAL` | `0` | look for new files this often, such as `1h`. Only needed for a network folder: a local one reports its new files by itself |
 | `BEESONIC_ADMIN_USER`, `BEESONIC_ADMIN_PASSWORD` | `admin`, random | first account, used once |
 | `BEESONIC_HOME_HOST` | empty | your home's public name |
 | `BEESONIC_YT_TMP` | the data folder | where YouTube downloads are fetched and converted, such as on a USB disk to spare an SD card |
