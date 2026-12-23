@@ -1,0 +1,156 @@
+name = "Nixie Tubes"
+version = 1
+# A front panel for a display in an amplifier: the time in glowing digits, 32 neon tubes for the spectrum, a long one for the song.
+aspect = 1.7778
+fragment = "fn visualize(uv: vec2f) -> vec3f { return vec3f(0.); }"
+
+[script]
+init = "long = -1; was = 0; fresh = 0; flip = 0; tick = 9; smooth = 0; done = 0; play = 1; b0 = 0; b1 = 0; b2 = 0; b3 = 0; b4 = 0; b5 = 0; b6 = 0; b7 = 0; b8 = 0; b9 = 0; b10 = 0; b11 = 0; b12 = 0; b13 = 0; b14 = 0; b15 = 0; b16 = 0; b17 = 0; b18 = 0; b19 = 0; b20 = 0; b21 = 0; b22 = 0; b23 = 0; b24 = 0; b25 = 0; b26 = 0; b27 = 0; b28 = 0; b29 = 0; b30 = 0; b31 = 0"
+frame = """
+fresh = max(abs(song_duration - long) > 0.5, (song_position < was - 1.5) * (song_position < 3))
+flip = (1 - fresh) * (flip + dt)
+tick = (abs(song_position - was) < 0.5) * (tick + dt)
+smooth = min(max(smooth + dt * song_playing, song_position), song_position + 0.99)
+was = song_position
+long = song_duration
+done = (song_duration > 0.5) * min(1, smooth / max(1, song_duration))
+play = play + min(max(song_playing - play, -5 * dt), 5 * dt)
+b0 = max(min(1, max(spectrum(2), spectrum(3)) * 1.150), b0 - dt * 1.60)
+b1 = max(min(1, max(spectrum(3), spectrum(4)) * 1.206), b1 - dt * 1.60)
+b2 = max(min(1, max(spectrum(5), spectrum(6)) * 1.263), b2 - dt * 1.60)
+b3 = max(min(1, max(spectrum(7), spectrum(8)) * 1.319), b3 - dt * 1.60)
+b4 = max(min(1, max(spectrum(9), spectrum(10)) * 1.376), b4 - dt * 1.60)
+b5 = max(min(1, max(spectrum(11), spectrum(12)) * 1.432), b5 - dt * 1.60)
+b6 = max(min(1, max(spectrum(13), spectrum(14)) * 1.489), b6 - dt * 1.60)
+b7 = max(min(1, max(spectrum(15), spectrum(16)) * 1.545), b7 - dt * 1.60)
+b8 = max(min(1, max(spectrum(17), spectrum(18)) * 1.602), b8 - dt * 1.60)
+b9 = max(min(1, max(spectrum(19), spectrum(20)) * 1.658), b9 - dt * 1.60)
+b10 = max(min(1, max(spectrum(21), spectrum(22)) * 1.715), b10 - dt * 1.60)
+b11 = max(min(1, max(spectrum(22), spectrum(23)) * 1.771), b11 - dt * 1.60)
+b12 = max(min(1, max(spectrum(24), spectrum(25)) * 1.827), b12 - dt * 1.60)
+b13 = max(min(1, max(spectrum(26), spectrum(27)) * 1.884), b13 - dt * 1.60)
+b14 = max(min(1, max(spectrum(28), spectrum(29)) * 1.940), b14 - dt * 1.60)
+b15 = max(min(1, max(spectrum(30), spectrum(31)) * 1.997), b15 - dt * 1.60)
+b16 = max(min(1, max(spectrum(32), spectrum(33)) * 2.053), b16 - dt * 1.60)
+b17 = max(min(1, max(spectrum(34), spectrum(35)) * 2.110), b17 - dt * 1.60)
+b18 = max(min(1, max(spectrum(36), spectrum(37)) * 2.166), b18 - dt * 1.60)
+b19 = max(min(1, max(spectrum(38), spectrum(39)) * 2.223), b19 - dt * 1.60)
+b20 = max(min(1, max(spectrum(40), spectrum(41)) * 2.279), b20 - dt * 1.60)
+b21 = max(min(1, max(spectrum(41), spectrum(42)) * 2.335), b21 - dt * 1.60)
+b22 = max(min(1, max(spectrum(43), spectrum(44)) * 2.392), b22 - dt * 1.60)
+b23 = max(min(1, max(spectrum(45), spectrum(46)) * 2.448), b23 - dt * 1.60)
+b24 = max(min(1, max(spectrum(47), spectrum(48)) * 2.505), b24 - dt * 1.60)
+b25 = max(min(1, max(spectrum(49), spectrum(50)) * 2.561), b25 - dt * 1.60)
+b26 = max(min(1, max(spectrum(51), spectrum(52)) * 2.618), b26 - dt * 1.60)
+b27 = max(min(1, max(spectrum(53), spectrum(54)) * 2.674), b27 - dt * 1.60)
+b28 = max(min(1, max(spectrum(55), spectrum(56)) * 2.731), b28 - dt * 1.60)
+b29 = max(min(1, max(spectrum(57), spectrum(58)) * 2.787), b29 - dt * 1.60)
+b30 = max(min(1, max(spectrum(59), spectrum(60)) * 2.844), b30 - dt * 1.60)
+b31 = max(min(1, max(spectrum(61), spectrum(62)) * 2.900), b31 - dt * 1.60)
+"""
+
+[[image]]
+id = "back"
+source = "panel-nixie/back.jpg"
+position = [0.5, 0.5]
+size = 1.0
+max_width = 2
+z = 1
+
+[[text]]
+id = "title"
+value = "${track.title}"
+fallback = "Song title"
+font = "panel-nixie/BelVizCopper.ttf"
+align = "center"
+position = [0.31875, 0.91204]
+size = 42
+reference_height = 1080
+max_width = 0.33333
+min_size = 28
+color = "#ffb52e"
+z = 10
+
+[[text]]
+id = "artist"
+value = "${track.artist}"
+font = "panel-nixie/BelVizCopper.ttf"
+align = "center"
+position = [0.68333, 0.91204]
+size = 42
+reference_height = 1080
+max_width = 0.33333
+min_size = 28
+color = "#ffb52e"
+z = 10
+
+[foreground]
+z = 5
+areas = [[0.0, 0.0, 0.001, 0.001]]
+sprites = 46
+texture = "panel-nixie/digits.jpg"
+shader = """
+const SCREEN = vec2f(1920., 1080.);
+fn light(c: vec3f) -> vec3f { return c * (c * (c * .305306 + .682171) + .012523); }
+// A box round p; its a is (kind, value, half its size), and sprite_light gets q, in pixels from its middle, y down.
+fn box(p: vec2f, half: vec2f, kind: f32, v: f32, b: vec4f) -> Sprite { return Sprite(p / SCREEN, vec2f(0., -half.y) / 1080., half.x / 1080., vec4f(kind, v, half), b); }
+fn edge(d: f32) -> f32 { return clamp(.5 - d * frame.size.y / 1080., 0., 1.); }
+fn slab(q: vec2f, half: vec2f, r: f32) -> f32 { let d = abs(q) - half + r; return length(max(d, vec2f(0.))) + min(max(d.x, d.y), 0.) - r; }
+// The play sign, or the pause sign, s high from its middle.
+fn sign_of(q: vec2f, s: f32, pause: bool) -> f32 {
+    if (pause) { return slab(vec2f(abs(q.x) - s * .46, q.y), vec2f(s * .22, s * .92), s * .06); }
+    let p = vec2f(q.x + s * .12, abs(q.y)); return max(-p.x - s * .66, dot(p - vec2f(s * .98, 0.), vec2f(.5145, .8575))) ;
+}
+
+// Digit k of the clock, at s seconds: tens of minutes, minutes, tens of seconds, seconds.
+fn digit(s: f32, k: u32) -> f32 {
+    let m = floor(s / 60.) % 100.; let r = s % 60.;
+    switch k { case 0u: { return floor(m / 10.); } case 1u: { return m % 10.; } case 2u: { return floor(r / 10.); } default: { return floor(r % 10.); } }
+}
+const TUBES = array<f32, 4>(407., 752., 1179., 1522.);
+fn sprite(i: u32) -> Sprite {
+    let dim = mix(.55, 1., state(7u));
+    if (i < 8u) {
+        // The new digit comes while the old one goes.
+        let k = i % 4u; let new_ = digit(state(1u), k); let old = digit(max(state(1u) - 1., 0.), k); var tubes = TUBES; let f = smoothstep(0., .16, state(4u));
+        var v = select(1. - f, 1., i < 4u); if (i < 4u && new_ != old) { v = f; } if (i >= 4u && new_ == old) { v = 0.; }
+        return box(vec2f(tubes[k], 375.), vec2f(118., 166.), 1., v * dim, vec4f(select(old, new_, i < 4u), 0., 0., 0.));
+    }
+    if (i < 10u) { return box(vec2f(961., 320. + 127. * f32(i - 8u)), vec2f(60.), 2., mix(.12, 1., state(7u) * step(fract(state(5u)), .6) + (1. - state(7u))), vec4f(0.)); }
+    if (i < 42u) { let k = i - 10u; return box(vec2f(193. + 49.48 * f32(k), 713.), vec2f(24., 84.), 3., state(8u + k), vec4f(0.)); }
+    switch i {
+        case 42u: { return box(vec2f(962., 897.), vec2f(740., 34.), 4., state(6u), vec4f(dim, 0., 0., 0.)); }
+        case 43u: { return box(vec2f(175., 898.), vec2f(40.), 5., state(7u), vec4f(0.)); }
+        case 44u: { return box(vec2f(1743., 898.), vec2f(40.), 6., 1. - state(7u), vec4f(0.)); }
+        default: { return box(vec2f(960., 460.), vec2f(860., 390.), 7., dim, vec4f(0.)); }
+    }
+}
+const NEON = vec3f(1., .22, .012);
+const CORE = vec3f(1., .40, .018);
+fn sprite_light(c: vec2f, uv: vec2f, a: vec4f, b: vec4f) -> vec4f {
+    let q = vec2f(-c.x, -c.y) * a.zw;
+    if (a.x < 1.5) {
+        if (a.y < .004) { return vec4f(0.); }
+        let cell = vec2f(b.x % 5., floor(b.x / 5.)); let t = (cell + .5 + q / vec2f(384., 540.) / .62) / vec2f(5., 2.);
+        let soft = max(1. - dot(c, c), 0.); let lit = light(fg_tex(t).rgb) * smoothstep(1., .86, max(abs(c.x), abs(c.y)));
+        return vec4f((lit * 1.15 + vec3f(.085, .016, .0010) * soft * soft) * a.y, 0.);
+    }
+    if (a.x < 2.5) { let d = length(q * vec2f(1.15, 1.)) - 15.; return vec4f((CORE * edge(d) + NEON * .28 * exp(-max(d, 0.) / 10.) * smoothstep(60., 40., length(q))) * a.y, 0.); }
+    if (a.x < 3.5) {
+        // The tube is 62 high up and down from here, its glow climbs from the foot.
+        let top = 62. - 118. * clamp(a.y, .04, 1.); let d = slab(q - vec2f(0., (62. + top) * .5), vec2f(8.5, (62. - top) * .5), 3.);
+        let core = mix(NEON, CORE, smoothstep(9., 1., abs(q.x))); return vec4f((core * edge(d) * .95 + NEON * .16 * exp(-max(d, 0.) / 6.)) * smoothstep(24., 17., abs(q.x)) * smoothstep(84., 70., abs(q.y)), 0.);
+    }
+    if (a.x < 4.5) {
+        let at = -716. + 1428. * a.y; let x = clamp(q.x, -716., max(at, -716.)); let d = length(vec2f(q.x - x, q.y)) - 4.5;
+        return vec4f((CORE * edge(d) + NEON * .28 * exp(-max(d, 0.) / 6.)) * b.x * smoothstep(34., 22., abs(q.y)) * step(.001, a.y), 0.);
+    }
+    if (a.x < 6.5) {
+        let glass = edge(length(q) - 30.); let d = sign_of(q, 14., a.x > 5.5);
+        return vec4f((mix(vec3f(.012, .004, .001), CORE, a.y) * edge(d) + NEON * a.y * (.05 + .20 * exp(-max(d, 0.) / 6.))) * glass, 0.);
+    }
+    // The warm light of all of it on the copper and the glass.
+    let e = slab(q, vec2f(800., 330.), 60.); return vec4f(vec3f(.020, .0042, .0004) * a.y * exp(-abs(e) / 26.) * smoothstep(1., .93, max(abs(c.x), abs(c.y))), 0.);
+}
+fn foreground(uv: vec2f) -> vec4f { return vec4f(0.); }
+"""

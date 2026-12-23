@@ -1,0 +1,188 @@
+name = "Pocket Synth"
+version = 1
+# A front panel for a display in an amplifier: a small machine with a drawn tape deck, sixteen keys light up with the sound.
+aspect = 1.7778
+fragment = "fn visualize(uv: vec2f) -> vec3f { return vec3f(0.); }"
+
+[script]
+init = "long = -1; was = 0; fresh = 0; flip = 0; tick = 9; smooth = 0; done = 0; play = 1; b0 = 0; b1 = 0; b2 = 0; b3 = 0; b4 = 0; b5 = 0; b6 = 0; b7 = 0; b8 = 0; b9 = 0; b10 = 0; b11 = 0; b12 = 0; b13 = 0; b14 = 0; b15 = 0; top = 0.1; l = 0; r = 0; al = 0; ar = 1; start = 0; gain = 0; late = 0"
+frame = """
+fresh = max(abs(song_duration - long) > 0.5, (song_position < was - 1.5) * (song_position < 3))
+flip = (1 - fresh) * (flip + dt)
+tick = (abs(song_position - was) < 0.5) * (tick + dt)
+smooth = min(max(smooth + dt * song_playing, song_position), song_position + 0.99)
+was = song_position
+long = song_duration
+done = (song_duration > 0.5) * min(1, smooth / max(1, song_duration))
+play = play + min(max(song_playing - play, -5 * dt), 5 * dt)
+b0 = max(min(1, max(spectrum(2), spectrum(3)) * 1.265), b0 - dt * 2.20)
+b1 = max(min(1, max(spectrum(5), spectrum(6)) * 1.393), b1 - dt * 2.20)
+b2 = max(min(1, max(spectrum(9), spectrum(10)) * 1.522), b2 - dt * 2.20)
+b3 = max(min(1, max(spectrum(13), spectrum(14)) * 1.650), b3 - dt * 2.20)
+b4 = max(min(1, max(spectrum(17), spectrum(18)) * 1.778), b4 - dt * 2.20)
+b5 = max(min(1, max(spectrum(21), spectrum(22)) * 1.907), b5 - dt * 2.20)
+b6 = max(min(1, max(spectrum(25), spectrum(26)) * 2.035), b6 - dt * 2.20)
+b7 = max(min(1, max(spectrum(29), spectrum(30)) * 2.163), b7 - dt * 2.20)
+b8 = max(min(1, max(spectrum(33), spectrum(34)) * 2.292), b8 - dt * 2.20)
+b9 = max(min(1, max(spectrum(37), spectrum(38)) * 2.420), b9 - dt * 2.20)
+b10 = max(min(1, max(spectrum(41), spectrum(42)) * 2.548), b10 - dt * 2.20)
+b11 = max(min(1, max(spectrum(45), spectrum(46)) * 2.677), b11 - dt * 2.20)
+b12 = max(min(1, max(spectrum(49), spectrum(50)) * 2.805), b12 - dt * 2.20)
+b13 = max(min(1, max(spectrum(53), spectrum(54)) * 2.933), b13 - dt * 2.20)
+b14 = max(min(1, max(spectrum(57), spectrum(58)) * 3.062), b14 - dt * 2.20)
+b15 = max(min(1, max(spectrum(61), spectrum(62)) * 3.190), b15 - dt * 2.20)
+top = max(max(max(level_left, level_right), top - dt * 0.012), 0.03)
+l = l + (level_left / top - l) * min(1, dt * 7)
+r = r + (level_right / top - r) * min(1, dt * 7)
+al = al + dt * play * 1.7 / sqrt(0.4 + 0.6 * (1 - done))
+al = al - 6.2831853 * floor(al / 6.2831853)
+ar = ar + dt * play * 1.7 / sqrt(0.4 + 0.6 * done)
+ar = ar - 6.2831853 * floor(ar / 6.2831853)
+start = wave_start
+gain = play * min(900, 160 / top)
+"""
+
+[[image]]
+id = "back"
+source = "panel-pocketsynth/back.jpg"
+position = [0.5, 0.5]
+size = 1.0
+max_width = 2
+z = 1
+
+[[text]]
+id = "title"
+value = "${track.title}"
+fallback = "Song title"
+font = "panel-pocketsynth/BelVizPocket.ttf"
+align = "left"
+position = [0.35417, 0.15155]
+size = 130.9
+reference_height = 1080
+max_width = 0.58854
+min_size = 88.2
+color = "#f4f4f4"
+z = 10
+
+[[text]]
+id = "artist"
+value = "${track.artist}"
+font = "panel-pocketsynth/BelVizPocket.ttf"
+align = "left"
+position = [0.35417, 0.25245]
+size = 91
+reference_height = 1080
+max_width = 0.58854
+min_size = 62.6
+color = "#3ce0e6"
+z = 10
+
+[[text]]
+id = "time"
+value = "${track.position}"
+font = "panel-pocketsynth/BelVizPocket.ttf"
+align = "left"
+position = [0.34792, 0.45639]
+size = 56.9
+reference_height = 1080
+max_width = 0.06563
+min_size = 24
+color = "#f4f4f4"
+z = 10
+
+[[text]]
+id = "length"
+value = "${track.duration}"
+fallback = " "
+font = "panel-pocketsynth/BelVizPocket.ttf"
+align = "right"
+position = [0.94271, 0.45639]
+size = 56.9
+reference_height = 1080
+max_width = 0.07292
+min_size = 24
+color = "#f4f4f4"
+z = 10
+
+[foreground]
+z = 5
+areas = [[0.0, 0.0, 0.001, 0.001]]
+sprites = 119
+shader = """
+const SCREEN = vec2f(1920., 1080.);
+fn light(c: vec3f) -> vec3f { return c * (c * (c * .305306 + .682171) + .012523); }
+// A box round p; its a is (kind, value, half its size), and sprite_light gets q, in pixels from its middle, y down.
+fn box(p: vec2f, half: vec2f, kind: f32, v: f32, b: vec4f) -> Sprite { return Sprite(p / SCREEN, vec2f(0., -half.y) / 1080., half.x / 1080., vec4f(kind, v, half), b); }
+fn edge(d: f32) -> f32 { return clamp(.5 - d * frame.size.y / 1080., 0., 1.); }
+fn slab(q: vec2f, half: vec2f, r: f32) -> f32 { let d = abs(q) - half + r; return length(max(d, vec2f(0.))) + min(max(d.x, d.y), 0.) - r; }
+// The play sign, or the pause sign, s high from its middle.
+fn sign_of(q: vec2f, s: f32, pause: bool) -> f32 {
+    if (pause) { return slab(vec2f(abs(q.x) - s * .46, q.y), vec2f(s * .22, s * .92), s * .06); }
+    let p = vec2f(q.x + s * .12, abs(q.y)); return max(-p.x - s * .66, dot(p - vec2f(s * .98, 0.), vec2f(.5145, .8575))) ;
+}
+
+fn needle(pin: vec2f, on: vec2f, f0: f32, f1: f32, w: f32, shade: f32) -> Sprite {
+    let a = mix(pin, on, f0) + vec2f(4., 6.) * shade; let b = mix(pin, on, f1) + vec2f(5., 7.) * shade; let h = w + 5. * shade;
+    return Sprite((a + b) * .5 / SCREEN, (b - a) * .5 / 1080., h / 1080., vec4f(1., shade, h, w), vec4f(0.));
+}
+fn arc(x: f32, top: vec2f, r: f32) -> vec2f { return vec2f(top.x + x, top.y + r - sqrt(r * r - x * x)); }
+fn needle_light(c: vec2f, a: vec4f, ink: vec3f, dark: f32) -> vec4f {
+    if (a.y > .5) { return vec4f(0., 0., 0., dark * (1. - c.x * c.x) * (1. - c.x * c.x) * smoothstep(1., .9, abs(c.y))); }
+    let wide = mix(a.w, a.w * .5, c.y * .5 + .5) * .72; let v = edge(abs(c.x) * a.z - wide); return vec4f(ink * (1. - .5 * c.x) * v, v);
+}
+fn decibels(v: f32) -> f32 { return 8.686 * log(max(v, .0005)); }
+// A level bar with a lit part and a soft glow, w and h from its middle.
+fn bar(q: vec2f, w: f32, h: f32, v: f32, off: f32) -> vec2f {
+    let at = -w + 2. * w * v; let d = slab(q, vec2f(w, h), min(h, 4.)); let on = 1. - smoothstep(at - 1., at + 1., q.x); let e = slab(q - vec2f((at - w) * .5, 0.), vec2f(max((at + w) * .5, 0.), h), 1.);
+    return vec2f(edge(d) * mix(off, 1., on), step(.002, v) * exp(-max(e, 0.) / 8.));
+}
+
+// The wave at point n of 96, every point the mean of the sound around it.
+fn point_(n: u32) -> vec2f {
+    var s = 0.; var m = 0.; let at = u32(state(29u)) + n * 10u; for (var k = 0u; k < 12u; k++) { s += wave(at + 50u + k * 3u); m += wave(at + k * 12u); }
+    let ends = smoothstep(0., 8., f32(n)) * smoothstep(96., 88., f32(n)); let h = (s - m) / 12. * state(30u); return vec2f(670. + f32(n) * 11.83, 388. - 52. * h / (30. + abs(h)) * ends);
+}
+fn sprite(i: u32) -> Sprite {
+    if (i < 96u) {
+        let a = point_(i); let b = point_(i + 1u); let h = length(b - a) * .5 + 4.; let u = normalize(b - a) * h;
+        return Sprite((a + b) * .5 / SCREEN, u / 1080., 4. / 1080., vec4f(1., h, 4., 0.), vec4f(0.));
+    }
+    if (i < 112u) { let k = i - 96u; return box(vec2f(122. + 111.93 * f32(k), 933.5), vec2f(66.), 2., state(8u + k), vec4f(f32(k % 4u), 0., 0., 0.)); }
+    let m = f32(i & 1u);
+    switch i - 112u {
+        case 0u: { return box(vec2f(225.5, 235.), vec2f(114.), 3., state(27u), vec4f(0.)); }
+        case 1u: { return box(vec2f(464., 235.), vec2f(114.), 3., state(28u), vec4f(0.)); }
+        case 2u: { let a = -.95 + 1.9 * clamp(pow(state(25u), .8) * .8, 0., 1.); let pin = vec2f(275., 497.); return needle(pin, pin + vec2f(sin(a), -cos(a)) * 46., 0., 1., 6.5, 0.); }
+        case 3u: { let a = -.95 + 1.9 * clamp(pow(state(26u), .8) * .8, 0., 1.); let pin = vec2f(414., 497.); return needle(pin, pin + vec2f(sin(a), -cos(a)) * 46., 0., 1., 6.5, 0.); }
+        case 4u: { return box(vec2f(1230.5, 490.), vec2f(430., 24.), 4., state(6u), vec4f(0.)); }
+        case 5u: { return box(vec2f(165., 725.5), vec2f(110., 104.), 5., state(7u), vec4f(0.)); }
+        default: { return box(vec2f(382.5, 725.5), vec2f(110., 104.), 6., 1. - state(7u), vec4f(0.)); }
+    }
+}
+const ORANGE = vec3f(1., .20, .0);
+fn sprite_light(c: vec2f, uv: vec2f, a: vec4f, b: vec4f) -> vec4f {
+    if (a.x < 1.5 && a.w < .5) { let d = length(vec2f(c.x * a.z, max(abs(c.y) * a.y - a.y + 4., 0.))) - 2.7; let v = edge(d); return vec4f(vec3f(1., .235, .0) * v, v); }
+    let q = vec2f(-c.x, -c.y) * a.zw;
+    if (a.x < 1.5) { return needle_light(c, a, vec3f(1., .085, .0), 0.); }
+    if (a.x < 2.5) {
+        var hues = array<vec3f, 4>(vec3f(1., .22, .0), vec3f(.02, .68, .74), vec3f(1., .72, .0), vec3f(1., .05, .035)); let hue = hues[u32(b.x)];
+        let v = smoothstep(.12, .62, a.y); let d = slab(q, vec2f(48., 47.5), 10.); let s = edge(d); let k = mix(hue, mix(hue, vec3f(1.), .35), exp(-dot(q, q) / 900.));
+        return vec4f(k * v * s * .94 + hue * .20 * v * (1. - s) * exp(-max(d, 0.) / 6.) * smoothstep(66., 56., max(abs(q.x), abs(q.y))), v * s * .94);
+    }
+    if (a.x < 3.5) {
+        // A drawn reel: three windows, a black hub with an orange ring.
+        let r = length(q); let whole = edge(r - 111.); var t = atan2(q.y, q.x) - a.y; t = t - 2.0943951 * floor(t / 2.0943951 + .5);
+        let p = vec2f(cos(t), sin(t)) * r; let e = vec2f((abs(p.y) - p.x * .335) * .948, max(45. - r, r - 98.)) + 6.; let w = length(max(e, vec2f(0.))) + min(max(e.x, e.y), 0.) - 6.;
+        var k = mix(vec3f(.815), vec3f(.0015), max(edge(w), edge(r - 31.5))); k = mix(k, vec3f(1., .245, .0), edge(abs(r - 20.) - 4.6)); return vec4f(k * whole, whole);
+    }
+    if (a.x < 4.5) {
+        let d = slab(q, vec2f(425.5, 17.), 17.); let line = edge(abs(d + 2.2) - 2.2); let at = -425.5 + 34. + 817. * a.y; let e = slab(q - vec2f((at - 425.5) * .5, 0.), vec2f((at + 425.5) * .5, 17.), 17.); let full = edge(max(e, d)) * step(.0005, a.y);
+        let v = max(line, full); return vec4f(mix(vec3f(.87), vec3f(1., .78, .0), full) * v, v);
+    }
+    // The key that is on is orange with a white sign; the other is white with a black one.
+    let pause = a.x > 5.5; let face = slab(q, select(vec2f(86., 78.), vec2f(81., 77.), pause), 9.); let s = edge(face - .5); let d = select(sign_of(q - vec2f(4., -2.), 33., false), slab(vec2f(abs(q.x - 1.) - 14., q.y), vec2f(5.6, 30.), 1.5), pause); let ink = edge(d);
+    let bevel = .90 + .10 * smoothstep(-1., -8., face); let off = mix(vec3f(.80, .79, .78) * bevel, vec3f(.008), ink); let on = mix(mix(ORANGE, vec3f(1., .36, .02), exp(-dot(q, q) / 1700.)) * bevel, vec3f(1.), ink);
+    let glow = ORANGE * .16 * a.y * (1. - edge(face - 2.)) * exp(-max(face, 0.) / 8.) * smoothstep(1., .8, max(abs(c.x), abs(c.y))); return vec4f(mix(off, on, a.y) * s + glow, s);
+}
+fn foreground(uv: vec2f) -> vec4f { return vec4f(0.); }
+"""

@@ -1,0 +1,156 @@
+name = "Disco ball"
+version = 1
+# A mirror ball with lasers and smoke; the camera goes in until single tiles fill the picture, and back.
+# Everything is computed: see discoball/discoball.wgsl. Made for a fast graphics card.
+fragment = """
+@group(1) @binding(0) var picture: texture_2d<f32>;
+@group(1) @binding(1) var glow1: texture_2d<f32>;
+@group(1) @binding(2) var linear: sampler;
+// Film curve by Krzysztof Narkowicz (ACES fit).
+fn film(x: vec3f) -> vec3f { return clamp(x * (2.51 * x + .03) / (x * (2.43 * x + .59) + .14), vec3f(0.), vec3f(1.)); }
+fn visualize(uv: vec2f) -> vec3f {
+    let sharp = textureSampleLevel(picture, linear, uv, 0.).rgb;
+    let glow = textureSampleLevel(glow1, linear, uv, 0.).rgb / 5.;
+    var c = mix(sharp, glow, .16) * 1.25;
+    let q = uv - .5;
+    c *= 1. - .55 * dot(q, q);
+    c = film(c);
+    // Grain hides the steps in dark gradients.
+    let g = fract(sin(dot(uv * frame.size + fract(frame.time) * 61., vec2f(12.9898, 78.233))) * 43758.547);
+    return max(c + (g - .5) * .006 * (.2 + sqrt(c)), vec3f(0.));
+}
+"""
+
+[scene]
+shader = "discoball/discoball.wgsl"
+
+[[scene.buffer]]
+name = "beams"
+size = 2304
+
+[[scene.buffer]]
+name = "mood"
+size = 1216
+
+[[scene.texture]]
+name = "haze"
+size = [64, 64]
+depth = 64
+
+[[scene.texture]]
+name = "smoke_back"
+scale = 0.5
+
+[[scene.texture]]
+name = "smoke_front"
+scale = 0.3333
+
+[[scene.texture]]
+name = "ball"
+scale = 1.0
+
+[[scene.texture]]
+name = "picture"
+scale = 1.0
+
+[[scene.texture]]
+name = "glow1"
+scale = 0.5
+
+[[scene.texture]]
+name = "glow2"
+scale = 0.25
+
+[[scene.texture]]
+name = "glow3"
+scale = 0.125
+
+[[scene.texture]]
+name = "glow4"
+scale = 0.0625
+
+[[scene.texture]]
+name = "glow5"
+scale = 0.03125
+
+[[scene.texture]]
+name = "glow6"
+scale = 0.015625
+
+[[scene.pass]]
+compute = "make_haze"
+groups = [16, 16, 16]
+once = true
+
+[[scene.pass]]
+compute = "listen"
+
+[[scene.pass]]
+fragment = "back_smoke"
+target = "smoke_back"
+
+[[scene.pass]]
+fragment = "front_smoke"
+target = "smoke_front"
+
+[[scene.pass]]
+fragment = "draw_ball"
+target = "ball"
+
+[[scene.pass]]
+fragment = "together"
+target = "picture"
+
+[[scene.pass]]
+fragment = "down1"
+target = "glow1"
+
+[[scene.pass]]
+fragment = "down2"
+target = "glow2"
+
+[[scene.pass]]
+fragment = "down3"
+target = "glow3"
+
+[[scene.pass]]
+fragment = "down4"
+target = "glow4"
+
+[[scene.pass]]
+fragment = "down5"
+target = "glow5"
+
+[[scene.pass]]
+fragment = "down6"
+target = "glow6"
+
+[[scene.pass]]
+fragment = "up5"
+target = "glow5"
+blend = "add"
+load = true
+
+[[scene.pass]]
+fragment = "up4"
+target = "glow4"
+blend = "add"
+load = true
+
+[[scene.pass]]
+fragment = "up3"
+target = "glow3"
+blend = "add"
+load = true
+
+[[scene.pass]]
+fragment = "up2"
+target = "glow2"
+blend = "add"
+load = true
+
+[[scene.pass]]
+fragment = "up1"
+target = "glow1"
+blend = "add"
+load = true

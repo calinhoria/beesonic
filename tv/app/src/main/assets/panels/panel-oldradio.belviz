@@ -1,0 +1,142 @@
+name = "Old Radio"
+version = 1
+# A front panel for a display in an amplifier: a red pointer crosses the stations with the song, the green eye follows the sound.
+aspect = 1.7778
+fragment = "fn visualize(uv: vec2f) -> vec3f { return vec3f(0.); }"
+
+[script]
+init = "long = -1; was = 0; fresh = 0; flip = 0; tick = 9; smooth = 0; done = 0; play = 1; top = 0.1; l = 0; r = 0; eye = 0; at = 0"
+frame = """
+fresh = max(abs(song_duration - long) > 0.5, (song_position < was - 1.5) * (song_position < 3))
+flip = (1 - fresh) * (flip + dt)
+tick = (abs(song_position - was) < 0.5) * (tick + dt)
+smooth = min(max(smooth + dt * song_playing, song_position), song_position + 0.99)
+was = song_position
+long = song_duration
+done = (song_duration > 0.5) * min(1, smooth / max(1, song_duration))
+play = play + min(max(song_playing - play, -5 * dt), 5 * dt)
+top = max(max(max(level_left, level_right), top - dt * 0.012), 0.03)
+l = l + (level_left / top - l) * min(1, dt * 7)
+r = r + (level_right / top - r) * min(1, dt * 7)
+eye = eye + (min(1, 1.05 * max(level_left, level_right) / top) * play - eye) * min(1, dt * 11)
+at = at + (done - at) * min(1, dt * 3)
+"""
+
+[[image]]
+id = "back"
+source = "panel-oldradio/back.png"
+position = [0.5, 0.5]
+size = 1.0
+max_width = 2
+z = 1
+
+[[text]]
+id = "title"
+value = "${track.title}"
+fallback = "Song title"
+font = "panel-oldradio/BelVizStation.ttf"
+align = "center"
+position = [0.63542, 0.14344]
+size = 122.7
+reference_height = 1080
+max_width = 0.59896
+min_size = 77.2
+color = "#ffdf95"
+z = 10
+
+[[text]]
+id = "artist"
+value = "${track.artist}"
+font = "panel-oldradio/BelVizStation.ttf"
+align = "center"
+position = [0.63542, 0.23479]
+size = 84.1
+reference_height = 1080
+max_width = 0.59896
+min_size = 57.9
+color = "#ffdf95"
+z = 10
+
+[[text]]
+id = "time"
+value = "${track.position}"
+font = "panel-oldradio/BelVizStation.ttf"
+align = "left"
+position = [0.32917, 0.55527]
+size = 77.2
+reference_height = 1080
+color = "#ffdf95"
+z = 10
+
+[[text]]
+id = "length"
+value = "${track.duration}"
+fallback = " "
+font = "panel-oldradio/BelVizStation.ttf"
+align = "right"
+position = [0.93125, 0.55527]
+size = 77.2
+reference_height = 1080
+color = "#ffdf95"
+z = 10
+
+[foreground]
+z = 5
+areas = [[0.0, 0.0, 0.001, 0.001]]
+sprites = 9
+texture = "panel-oldradio/eye.jpg"
+shader = """
+const SCREEN = vec2f(1920., 1080.);
+fn light(c: vec3f) -> vec3f { return c * (c * (c * .305306 + .682171) + .012523); }
+// A box round p; its a is (kind, value, half its size), and sprite_light gets q, in pixels from its middle, y down.
+fn box(p: vec2f, half: vec2f, kind: f32, v: f32, b: vec4f) -> Sprite { return Sprite(p / SCREEN, vec2f(0., -half.y) / 1080., half.x / 1080., vec4f(kind, v, half), b); }
+fn edge(d: f32) -> f32 { return clamp(.5 - d * frame.size.y / 1080., 0., 1.); }
+fn slab(q: vec2f, half: vec2f, r: f32) -> f32 { let d = abs(q) - half + r; return length(max(d, vec2f(0.))) + min(max(d.x, d.y), 0.) - r; }
+// The play sign, or the pause sign, s high from its middle.
+fn sign_of(q: vec2f, s: f32, pause: bool) -> f32 {
+    if (pause) { return slab(vec2f(abs(q.x) - s * .46, q.y), vec2f(s * .22, s * .92), s * .06); }
+    let p = vec2f(q.x + s * .12, abs(q.y)); return max(-p.x - s * .66, dot(p - vec2f(s * .98, 0.), vec2f(.5145, .8575))) ;
+}
+
+fn sprite(i: u32) -> Sprite {
+    switch i {
+        case 0u: { return box(vec2f(1210., 365.), vec2f(640., 288.), 1., 0., vec4f(0.)); }
+        case 6u: { return box(vec2f(1220., 208.), vec2f(610., 100.), 7., 0., vec4f(0.)); }
+        case 7u: { return box(vec2f(715., 601.), vec2f(110., 32.), 7., 0., vec4f(0.)); }
+        case 8u: { return box(vec2f(1705., 601.), vec2f(110., 32.), 7., 0., vec4f(0.)); }
+        case 1u: { return box(vec2f(1210., 538.), vec2f(616., 34.), 2., state(6u), vec4f(0.)); }
+        case 2u: { return box(vec2f(620. + 1180. * state(12u), 427.), vec2f(18., 140.), 3., 0., vec4f(0.)); }
+        case 3u: { return box(vec2f(1174., 775.), vec2f(84.), 4., state(11u), vec4f(0.)); }
+        case 4u: { return box(vec2f(1055., 953.), vec2f(82., 74.), 5., state(7u), vec4f(0.)); }
+        default: { return box(vec2f(1179., 953.), vec2f(82., 74.), 6., 1. - state(7u), vec4f(0.)); }
+    }
+}
+const WARM = vec3f(1., .62, .17);
+fn sprite_light(c: vec2f, uv: vec2f, a: vec4f, b: vec4f) -> vec4f {
+    let q = vec2f(-c.x, -c.y) * a.zw;
+    if (a.x < 1.5) { let d = max(1. - c.x * c.x, 0.) * max(1. - c.y * c.y, 0.); return vec4f(vec3f(.060, .0135, .0008) * d * (.35 + .65 * state(7u)), 0.); }
+    if (a.x < 2.5) {
+        let at = -590. + 1180. * a.y; let d = slab(q, vec2f(590., 11.), 10.); let full = 1. - smoothstep(at - 1., at + 1., q.x); let e = slab(q - vec2f((at - 590.) * .5, 0.), vec2f(max((at + 590.) * .5, 0.), 11.), 10.);
+        return vec4f(WARM * (edge(d) * full * (.95 - .25 * abs(q.y) / 11.) + edge(abs(d + 1.) - .8) * .22 + edge(d) * .015) + vec3f(1., .33, .03) * .22 * step(.002, a.y) * exp(-max(e, 0.) / 8.) * (1. - edge(d)) * smoothstep(34., 22., abs(q.y)), 0.);
+    }
+    if (a.x < 3.5) { let v = edge(abs(q.x) - 2.4) * smoothstep(136., 134., abs(q.y)); let shine = mix(vec3f(1., .022, .008), vec3f(1., .16, .09), smoothstep(1.6, .3, abs(q.x + .4))); return vec4f(shine * v + vec3f(1., .02, .004) * .20 * exp(-abs(q.x) / 4.5) * smoothstep(18., 10., abs(q.x)) * smoothstep(139., 128., abs(q.y)), v); }
+    if (a.x < 4.5) {
+        // The dark wedge of the eye closes as the sound gets louder: the picture is bent round the foot of the wedge.
+        let foot = vec2f(1., 23.); let p = q - foot; let r = length(p); let t = atan2(abs(p.x), -p.y); let w = mix(.95, .03, pow(a.y, .8)); let had = .30; let far = 1.75;
+        var u = t; if (t < w) { u = t / w * had; } else if (t < far) { u = mix(had, far, (t - w) / (far - w)); }
+        let s = foot + r * vec2f(sin(u) * sign(p.x), -cos(u)); let g = light(fg_tex((s + 90.) / 180.).rgb); let v = edge(length(q) - 82.5);
+        let bright = (.22 + .78 * state(7u)) * (.75 + .45 * a.y); return vec4f(g * v * mix(1., bright, smoothstep(.0, .05, g.g)), v);
+    }
+    if (a.x > 6.5) {
+        // The letters are lit from behind, so they shine on the glass around them.
+        let at = uv * SCREEN; var g = 0.; for (var i = 0; i < 6; i++) { let t = f32(i) * 1.0472; let u = vec2f(cos(t), sin(t)); g += .65 * smoothstep(.12, .9, fg_media((at + u * 5.) / SCREEN)) + .35 * smoothstep(.12, .9, fg_media((at + u.yx * 12.) / SCREEN)); }
+        return vec4f(vec3f(1., .27, .02) * g / 6. * .34 * smoothstep(1., .85, max(abs(c.x), abs(c.y))), 0.);
+    }
+    let pause = a.x > 5.5; let k = q - vec2f(select(1., 0., pause), 4.); let face = slab(k, vec2f(57., 51.5), 9.);
+    let d = select(sign_of(q - vec2f(2., -3.5), 27.5, false), slab(vec2f(abs(q.x - 3.) - 10., q.y + 3.), vec2f(5.8, 24.), 1.), pause); let ink = edge(d); let v = edge(face) * a.y;
+    let heart = exp(-dot(k, k) / 2600.); let lit = mix(vec3f(1., .52, .09), vec3f(1., .84, .38), heart) * mix(vec3f(1., .55, .25), vec3f(1.), smoothstep(1., -10., face));
+    let halo = vec3f(1., .33, .03) * .75 * a.y * exp(-max(face, 0.) / 9.) * (1. - edge(face)) * smoothstep(1., .8, max(abs(c.x), abs(c.y)));
+    return vec4f(mix(lit, vec3f(.10, .022, .006), ink) * v * .92 + halo, v * .92);
+}
+fn foreground(uv: vec2f) -> vec4f { return vec4f(0.); }
+"""

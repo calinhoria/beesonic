@@ -1,0 +1,182 @@
+name = "Paint orb"
+version = 1
+# Glowing paint in water: the sound leaves an orb as a waveform, and a fluid carries the paint away.
+# Everything is computed: see paintorb/paintorb.wgsl. Made for a fast graphics card.
+fragment = """
+@group(1) @binding(0) var picture: texture_2d<f32>;
+@group(1) @binding(1) var glow1: texture_2d<f32>;
+@group(1) @binding(2) var linear: sampler;
+fn visualize(uv: vec2f) -> vec3f {
+    let sharp = textureSampleLevel(picture, linear, uv, 0.).rgb;
+    let glow = textureSampleLevel(glow1, linear, uv, 0.).rgb / 5.;
+    var c = mix(sharp, glow, .15) * 1.15;
+    let q = uv - .5;
+    c *= 1. - .6 * dot(q, q);
+    // Bright paint keeps its color: only the brightness is bent.
+    let top = max(max(c.r, c.g), max(c.b, 1e-4));
+    let bent = 1. - exp(-top * 1.25);
+    c = mix(c * (bent / top), vec3f(bent), smoothstep(1.4, 6., top) * .4);
+    c = pow(max(mix(vec3f(dot(c, vec3f(.2126, .7152, .0722))), c, 1.22), vec3f(0.)), vec3f(1.12));
+    // Grain hides the steps in dark gradients.
+    let g = fract(sin(dot(uv * frame.size + fract(frame.time) * 61., vec2f(12.9898, 78.233))) * 43758.547);
+    return max(c + (g - .5) * .006 * (.2 + sqrt(c)), vec3f(0.));
+}
+"""
+
+[scene]
+shader = "paintorb/paintorb.wgsl"
+
+[[scene.buffer]]
+name = "mood"
+size = 256
+
+[[scene.buffer]]
+name = "memory"
+size = 4096
+
+[[scene.buffer]]
+name = "shape"
+size = 4096
+
+[[scene.texture]]
+name = "haze"
+size = [64, 64]
+depth = 64
+
+[[scene.texture]]
+name = "water"
+size = [512, 288]
+keep = true
+
+[[scene.texture]]
+name = "press"
+size = [512, 288]
+keep = true
+
+[[scene.texture]]
+name = "ink"
+size = [1536, 864]
+keep = true
+
+[[scene.texture]]
+name = "near_ink"
+size = [192, 108]
+
+[[scene.texture]]
+name = "picture"
+scale = 1.0
+
+[[scene.texture]]
+name = "glow1"
+scale = 0.5
+
+[[scene.texture]]
+name = "glow2"
+scale = 0.25
+
+[[scene.texture]]
+name = "glow3"
+scale = 0.125
+
+[[scene.texture]]
+name = "glow4"
+scale = 0.0625
+
+[[scene.texture]]
+name = "glow5"
+scale = 0.03125
+
+[[scene.texture]]
+name = "glow6"
+scale = 0.015625
+
+[[scene.pass]]
+compute = "make_haze"
+groups = [16, 16, 16]
+once = true
+
+[[scene.pass]]
+compute = "listen"
+
+[[scene.pass]]
+compute = "push"
+groups = [64, 36, 1]
+
+[[scene.pass]]
+compute = "spread"
+groups = [64, 36, 1]
+
+[[scene.pass]]
+compute = "relax"
+groups = [64, 36, 1]
+repeat = 24
+
+[[scene.pass]]
+compute = "settle"
+groups = [64, 36, 1]
+
+[[scene.pass]]
+compute = "carry"
+groups = [192, 108, 1]
+
+[[scene.pass]]
+fragment = "gather"
+target = "near_ink"
+
+[[scene.pass]]
+fragment = "draw"
+target = "picture"
+
+[[scene.pass]]
+fragment = "down1"
+target = "glow1"
+
+[[scene.pass]]
+fragment = "down2"
+target = "glow2"
+
+[[scene.pass]]
+fragment = "down3"
+target = "glow3"
+
+[[scene.pass]]
+fragment = "down4"
+target = "glow4"
+
+[[scene.pass]]
+fragment = "down5"
+target = "glow5"
+
+[[scene.pass]]
+fragment = "down6"
+target = "glow6"
+
+[[scene.pass]]
+fragment = "up5"
+target = "glow5"
+blend = "add"
+load = true
+
+[[scene.pass]]
+fragment = "up4"
+target = "glow4"
+blend = "add"
+load = true
+
+[[scene.pass]]
+fragment = "up3"
+target = "glow3"
+blend = "add"
+load = true
+
+[[scene.pass]]
+fragment = "up2"
+target = "glow2"
+blend = "add"
+load = true
+
+[[scene.pass]]
+fragment = "up1"
+target = "glow1"
+blend = "add"
+load = true

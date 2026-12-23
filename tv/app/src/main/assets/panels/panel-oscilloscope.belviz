@@ -1,0 +1,158 @@
+name = "Oscilloscope"
+version = 1
+# A front panel for a display in an amplifier: the wave stands still in the tube, three lamps follow bass, middle and treble.
+aspect = 1.7778
+fragment = "fn visualize(uv: vec2f) -> vec3f { return vec3f(0.); }"
+
+[script]
+init = "long = -1; was = 0; fresh = 0; flip = 0; tick = 9; smooth = 0; done = 0; play = 1; b = 0; m = 0; h = 0; big = 0.2"
+frame = """
+fresh = max(abs(song_duration - long) > 0.5, (song_position < was - 1.5) * (song_position < 3))
+flip = (1 - fresh) * (flip + dt)
+tick = (abs(song_position - was) < 0.5) * (tick + dt)
+smooth = min(max(smooth + dt * song_playing, song_position), song_position + 0.99)
+was = song_position
+long = song_duration
+done = (song_duration > 0.5) * min(1, smooth / max(1, song_duration))
+play = play + min(max(song_playing - play, -5 * dt), 5 * dt)
+b = max(min(1, bass * bass * 1.3), b - dt * 2.5)
+m = max(min(1, mid * mid * 1.8), m - dt * 2.5)
+h = max(min(1, treble * treble * 2.6), h - dt * 2.5)
+"""
+
+[[image]]
+id = "back"
+source = "panel-oscilloscope/back.jpg"
+position = [0.5, 0.5]
+size = 1.0
+max_width = 2
+z = 1
+
+[[waveform]]
+type = "linear"
+data = "trace"
+bars = 200
+position = [0.27396, 0.47037]
+width = 0.41146
+amplitude = "0.19 * play"
+thickness = 9
+color = "#2dff3a"
+opacity = 0.16
+z = 3
+
+[[waveform]]
+type = "linear"
+data = "trace"
+bars = 200
+position = [0.27396, 0.47037]
+width = 0.41146
+amplitude = "0.19 * play"
+thickness = 5
+color = "#2dff3a"
+opacity = 0.35
+z = 3
+
+[[waveform]]
+type = "linear"
+data = "trace"
+bars = 200
+position = [0.27396, 0.47037]
+width = 0.41146
+amplitude = "0.19 * play"
+thickness = 2.2
+color = "#b8ffae"
+opacity = 1
+z = 4
+
+[[text]]
+id = "title"
+value = "${track.title}"
+fallback = "Song title"
+font = "panel-oscilloscope/BelVizScope.ttf"
+align = "center"
+position = [0.75104, 0.19630]
+size = 90
+reference_height = 1080
+max_width = 0.40104
+min_size = 50
+color = "#5dff62"
+z = 10
+
+[[text]]
+id = "artist"
+value = "${track.artist}"
+font = "panel-oscilloscope/BelVizScope.ttf"
+align = "center"
+position = [0.75104, 0.27778]
+size = 58
+reference_height = 1080
+max_width = 0.40104
+min_size = 38
+color = "#5dff62"
+z = 10
+
+[[text]]
+id = "time"
+value = "${track.position} / ${track.duration}"
+fallback = "0:00"
+font = "panel-oscilloscope/BelVizScope.ttf"
+align = "center"
+position = [0.75104, 0.34630]
+size = 52
+reference_height = 1080
+max_width = 0.40104
+color = "#5dff62"
+z = 10
+
+[foreground]
+z = 5
+areas = [[0.0, 0.0, 0.001, 0.001]]
+sprites = 9
+texture = "panel-oscilloscope/lamps.jpg"
+shader = """
+const SCREEN = vec2f(1920., 1080.);
+fn light(c: vec3f) -> vec3f { return c * (c * (c * .305306 + .682171) + .012523); }
+// A box round p; its a is (kind, value, half its size), and sprite_light gets q, in pixels from its middle, y down.
+fn box(p: vec2f, half: vec2f, kind: f32, v: f32, b: vec4f) -> Sprite { return Sprite(p / SCREEN, vec2f(0., -half.y) / 1080., half.x / 1080., vec4f(kind, v, half), b); }
+fn edge(d: f32) -> f32 { return clamp(.5 - d * frame.size.y / 1080., 0., 1.); }
+fn slab(q: vec2f, half: vec2f, r: f32) -> f32 { let d = abs(q) - half + r; return length(max(d, vec2f(0.))) + min(max(d.x, d.y), 0.) - r; }
+// The play sign, or the pause sign, s high from its middle.
+fn sign_of(q: vec2f, s: f32, pause: bool) -> f32 {
+    if (pause) { return slab(vec2f(abs(q.x) - s * .46, q.y), vec2f(s * .22, s * .92), s * .06); }
+    let p = vec2f(q.x + s * .12, abs(q.y)); return max(-p.x - s * .66, dot(p - vec2f(s * .98, 0.), vec2f(.5145, .8575))) ;
+}
+
+fn sprite(i: u32) -> Sprite {
+    switch i {
+        case 0u: { return box(vec2f(526., 508.), vec2f(420.), 1., state(7u), vec4f(0.)); }
+        case 1u: { return box(vec2f(1121., 926.), vec2f(81., 126.), 2., state(8u), vec4f(0.)); }
+        case 2u: { return box(vec2f(1331., 926.), vec2f(81., 126.), 2., state(9u), vec4f(0.)); }
+        case 3u: { return box(vec2f(1542., 926.), vec2f(78., 126.), 2., state(10u), vec4f(0.)); }
+        case 4u: { return box(vec2f(1686., 881.), vec2f(46.), 3., state(7u), vec4f(0.)); }
+        case 5u: { return box(vec2f(1806., 881.), vec2f(46.), 4., 1. - state(7u), vec4f(0.)); }
+        case 6u: { return box(vec2f(1118., 432.), vec2f(30.), select(6., 5., song_on()), 1., vec4f(0.)); }
+        case 7u: { return box(vec2f(1486., 432.), vec2f(328., 24.), 7., state(6u), vec4f(0.)); }
+        default: { return box(vec2f(1442., 298.), vec2f(410., 168.), 8., 0., vec4f(0.)); }
+    }
+}
+fn song_on() -> bool { return state(7u) > .5; }
+const GREEN = vec3f(.09, 1., .10);
+fn sprite_light(c: vec2f, uv: vec2f, a: vec4f, b: vec4f) -> vec4f {
+    let q = vec2f(-c.x, -c.y) * a.zw;
+    if (a.x < 1.5) { let r = dot(c, c); return vec4f(vec3f(.003, .042, .004) * max(1. - r, 0.) * exp(-c.y * c.y * 9.) * a.y + vec3f(.0003, .0030, .0003) * step(r, .98) * a.y, 0.); }
+    if (a.x < 2.5) {
+        // The lit lamp and its light on the metal, from the picture of the lit panel.
+        let t = (uv * SCREEN - vec2f(1040., 800.)) / vec2f(580., 270.); let lit = light(fg_tex(t).rgb);
+        let round_ = smoothstep(49., 45., length(q + vec2f(0., 45.))); let below = smoothstep(50., 62., q.y + 45.) * smoothstep(1., .5, abs(c.x)) * smoothstep(126., 100., q.y);
+        let v = max(round_, below) * min(a.y * 1.15, 1.); return vec4f(lit * v, v);
+    }
+    if (a.x < 4.5) { let d = sign_of(q, 25., a.x > 3.5); return vec4f(GREEN * (edge(d) * mix(.02, .9, a.y) + a.y * .10 * exp(-max(d, 0.) / 7.) * edge(slab(q, vec2f(38.), 6.))), 0.); }
+    if (a.x < 6.5) { let d = sign_of(q, 18., a.x > 5.5); return vec4f(GREEN * (edge(d) * .85 + .08 * exp(-max(d, 0.) / 5.) * smoothstep(30., 20., length(q))), 0.); }
+    if (a.x < 7.5) {
+        let d = slab(q, vec2f(316., 14.), 2.); let at = -311. + 622. * a.y; let full = edge(slab(q, vec2f(311., 9.), 0.)) * (1. - smoothstep(at - 1., at + 1., q.x));
+        return vec4f(GREEN * (edge(abs(d + 1.2) - 1.3) * .75 + full * .8 + .05 * step(0., d) * exp(-d / 4.)), 0.);
+    }
+    let d = max(1. - dot(c, c), 0.); return vec4f(vec3f(.0006, .009, .0008) * d, 0.);
+}
+fn foreground(uv: vec2f) -> vec4f { return vec4f(0.); }
+"""

@@ -356,6 +356,7 @@ pub extern "system" fn Java_com_beesonic_tv_viz_Belviz_nativeRender(
     frames: jint,
     rate: jint,
     seconds: jint,
+    playing: jboolean,
 ) -> jboolean {
     on(handle, 0, |e| {
         let mut block = [0f32; 2 * 2048];
@@ -368,6 +369,7 @@ pub extern "system" fn Java_com_beesonic_tv_viz_Belviz_nativeRender(
         e.sound.clear();
         e.sound.push(&block[..count], 2);
         e.list.set_track_position(seconds.max(0) as u64);
+        e.list.set_playing(playing != 0);
         Ok(e.render()? as jboolean)
     })
 }

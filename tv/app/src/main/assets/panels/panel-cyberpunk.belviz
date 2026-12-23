@@ -1,0 +1,213 @@
+name = "Cyberpunk"
+version = 1
+# A front panel for a display in an amplifier: neon in a worn case, the title breaks up on the strong beats.
+aspect = 1.7778
+fragment = "fn visualize(uv: vec2f) -> vec3f { return vec3f(0.); }"
+
+[script]
+init = "long = -1; was = 0; fresh = 0; flip = 0; tick = 9; smooth = 0; done = 0; play = 1; b0 = 0; b1 = 0; b2 = 0; b3 = 0; b4 = 0; b5 = 0; b6 = 0; b7 = 0; b8 = 0; b9 = 0; b10 = 0; b11 = 0; b12 = 0; b13 = 0; b14 = 0; b15 = 0; b16 = 0; b17 = 0; b18 = 0; b19 = 0; b20 = 0; b21 = 0; b22 = 0; b23 = 0; b24 = 0; b25 = 0; b26 = 0; b27 = 0; b28 = 0; b29 = 0; b30 = 0; b31 = 0; b32 = 0; b33 = 0; b34 = 0; b35 = 0; b36 = 0; b37 = 0; b38 = 0; b39 = 0; b40 = 0; b41 = 0; b42 = 0; b43 = 0; b44 = 0; b45 = 0; b46 = 0; b47 = 0; jolt = 0; rest = 9; seed = 0; pump = 0"
+frame = """
+fresh = max(abs(song_duration - long) > 0.5, (song_position < was - 1.5) * (song_position < 3))
+flip = (1 - fresh) * (flip + dt)
+tick = (abs(song_position - was) < 0.5) * (tick + dt)
+smooth = min(max(smooth + dt * song_playing, song_position), song_position + 0.99)
+was = song_position
+long = song_duration
+done = (song_duration > 0.5) * min(1, smooth / max(1, song_duration))
+play = play + min(max(song_playing - play, -5 * dt), 5 * dt)
+b0 = max(min(1, max(spectrum(2), spectrum(3)) * 1.288), b0 - dt * 1.60)
+b1 = max(min(1, max(spectrum(3), spectrum(4)) * 1.330), b1 - dt * 1.60)
+b2 = max(min(1, max(spectrum(4), spectrum(5)) * 1.371), b2 - dt * 1.60)
+b3 = max(min(1, max(spectrum(5), spectrum(6)) * 1.413), b3 - dt * 1.60)
+b4 = max(min(1, max(spectrum(7), spectrum(8)) * 1.455), b4 - dt * 1.60)
+b5 = max(min(1, max(spectrum(8), spectrum(9)) * 1.497), b5 - dt * 1.60)
+b6 = max(min(1, max(spectrum(9), spectrum(10)) * 1.538), b6 - dt * 1.60)
+b7 = max(min(1, max(spectrum(10), spectrum(11)) * 1.580), b7 - dt * 1.60)
+b8 = max(min(1, max(spectrum(12), spectrum(13)) * 1.622), b8 - dt * 1.60)
+b9 = max(min(1, max(spectrum(13), spectrum(14)) * 1.663), b9 - dt * 1.60)
+b10 = max(min(1, max(spectrum(14), spectrum(15)) * 1.705), b10 - dt * 1.60)
+b11 = max(min(1, max(spectrum(15), spectrum(16)) * 1.747), b11 - dt * 1.60)
+b12 = max(min(1, max(spectrum(17), spectrum(18)) * 1.788), b12 - dt * 1.60)
+b13 = max(min(1, max(spectrum(18), spectrum(19)) * 1.830), b13 - dt * 1.60)
+b14 = max(min(1, max(spectrum(19), spectrum(20)) * 1.872), b14 - dt * 1.60)
+b15 = max(min(1, max(spectrum(20), spectrum(21)) * 1.914), b15 - dt * 1.60)
+b16 = max(min(1, max(spectrum(22), spectrum(23)) * 1.955), b16 - dt * 1.60)
+b17 = max(min(1, max(spectrum(23), spectrum(24)) * 1.997), b17 - dt * 1.60)
+b18 = max(min(1, max(spectrum(24), spectrum(25)) * 2.039), b18 - dt * 1.60)
+b19 = max(min(1, max(spectrum(25), spectrum(26)) * 2.080), b19 - dt * 1.60)
+b20 = max(min(1, max(spectrum(27), spectrum(28)) * 2.122), b20 - dt * 1.60)
+b21 = max(min(1, max(spectrum(28), spectrum(29)) * 2.164), b21 - dt * 1.60)
+b22 = max(min(1, max(spectrum(29), spectrum(30)) * 2.205), b22 - dt * 1.60)
+b23 = max(min(1, max(spectrum(30), spectrum(31)) * 2.247), b23 - dt * 1.60)
+b24 = max(min(1, max(spectrum(32), spectrum(33)) * 2.289), b24 - dt * 1.60)
+b25 = max(min(1, max(spectrum(33), spectrum(34)) * 2.331), b25 - dt * 1.60)
+b26 = max(min(1, max(spectrum(34), spectrum(35)) * 2.372), b26 - dt * 1.60)
+b27 = max(min(1, max(spectrum(35), spectrum(36)) * 2.414), b27 - dt * 1.60)
+b28 = max(min(1, max(spectrum(37), spectrum(38)) * 2.456), b28 - dt * 1.60)
+b29 = max(min(1, max(spectrum(38), spectrum(39)) * 2.497), b29 - dt * 1.60)
+b30 = max(min(1, max(spectrum(39), spectrum(40)) * 2.539), b30 - dt * 1.60)
+b31 = max(min(1, max(spectrum(40), spectrum(41)) * 2.581), b31 - dt * 1.60)
+b32 = max(min(1, max(spectrum(42), spectrum(43)) * 2.622), b32 - dt * 1.60)
+b33 = max(min(1, max(spectrum(43), spectrum(44)) * 2.664), b33 - dt * 1.60)
+b34 = max(min(1, max(spectrum(44), spectrum(45)) * 2.706), b34 - dt * 1.60)
+b35 = max(min(1, max(spectrum(45), spectrum(46)) * 2.748), b35 - dt * 1.60)
+b36 = max(min(1, max(spectrum(47), spectrum(48)) * 2.789), b36 - dt * 1.60)
+b37 = max(min(1, max(spectrum(48), spectrum(49)) * 2.831), b37 - dt * 1.60)
+b38 = max(min(1, max(spectrum(49), spectrum(50)) * 2.873), b38 - dt * 1.60)
+b39 = max(min(1, max(spectrum(50), spectrum(51)) * 2.914), b39 - dt * 1.60)
+b40 = max(min(1, max(spectrum(52), spectrum(53)) * 2.956), b40 - dt * 1.60)
+b41 = max(min(1, max(spectrum(53), spectrum(54)) * 2.998), b41 - dt * 1.60)
+b42 = max(min(1, max(spectrum(54), spectrum(55)) * 3.039), b42 - dt * 1.60)
+b43 = max(min(1, max(spectrum(55), spectrum(56)) * 3.081), b43 - dt * 1.60)
+b44 = max(min(1, max(spectrum(57), spectrum(58)) * 3.123), b44 - dt * 1.60)
+b45 = max(min(1, max(spectrum(58), spectrum(59)) * 3.165), b45 - dt * 1.60)
+b46 = max(min(1, max(spectrum(59), spectrum(60)) * 3.206), b46 - dt * 1.60)
+b47 = max(min(1, max(spectrum(61), spectrum(62)) * 3.248), b47 - dt * 1.60)
+rest = rest + dt
+seed = seed + (beat * song_playing * (rest > 0.5)) * 7.31
+rest = rest * (1 - beat * song_playing * (rest > 0.5))
+seed = seed - 997 * floor(seed / 997)
+jolt = (rest < 0.22) * (1 - rest / 0.22)
+pump = max(min(1.2, bass) * play, pump - dt * 2.4)
+"""
+
+[[image]]
+id = "back"
+source = "panel-cyberpunk/back.png"
+position = [0.5, 0.5]
+size = 1.0
+max_width = 2
+z = 1
+
+[[text]]
+id = "title"
+value = "${track.title}"
+fallback = "Song title"
+font = "panel-cyberpunk/BelVizBlade.ttf"
+align = "center"
+position = [0.50000, 0.20932]
+size = 182.6
+reference_height = 1080
+max_width = 0.82812
+min_size = 124.6
+color = "#ff1fe0"
+z = 10
+
+[[text]]
+id = "artist"
+value = "${track.artist}"
+font = "panel-cyberpunk/BelVizGrid.ttf"
+align = "center"
+position = [0.50000, 0.33853]
+size = 89.9
+reference_height = 1080
+max_width = 0.78125
+min_size = 63.8
+color = "#00f0ff"
+z = 10
+
+[[text]]
+id = "time"
+value = "${track.position}"
+font = "panel-cyberpunk/BelVizTicks.ttf"
+align = "center"
+position = [0.27604, 0.75739]
+size = 92.8
+reference_height = 1080
+max_width = 0.11771
+min_size = 30
+color = "#f4ff00"
+z = 10
+
+[[text]]
+id = "length"
+value = "${track.duration}"
+fallback = " "
+font = "panel-cyberpunk/BelVizTicks.ttf"
+align = "center"
+position = [0.86719, 0.75739]
+size = 92.8
+reference_height = 1080
+max_width = 0.11771
+min_size = 30
+color = "#f4ff00"
+z = 10
+
+[foreground]
+z = 11
+areas = [[0.0, 0.0, 0.001, 0.001]]
+sprites = 7
+shader = """
+const SCREEN = vec2f(1920., 1080.);
+fn light(c: vec3f) -> vec3f { return c * (c * (c * .305306 + .682171) + .012523); }
+// A box round p; its a is (kind, value, half its size), and sprite_light gets q, in pixels from its middle, y down.
+fn box(p: vec2f, half: vec2f, kind: f32, v: f32, b: vec4f) -> Sprite { return Sprite(p / SCREEN, vec2f(0., -half.y) / 1080., half.x / 1080., vec4f(kind, v, half), b); }
+fn edge(d: f32) -> f32 { return clamp(.5 - d * frame.size.y / 1080., 0., 1.); }
+fn slab(q: vec2f, half: vec2f, r: f32) -> f32 { let d = abs(q) - half + r; return length(max(d, vec2f(0.))) + min(max(d.x, d.y), 0.) - r; }
+// The play sign, or the pause sign, s high from its middle.
+fn sign_of(q: vec2f, s: f32, pause: bool) -> f32 {
+    if (pause) { return slab(vec2f(abs(q.x) - s * .46, q.y), vec2f(s * .22, s * .92), s * .06); }
+    let p = vec2f(q.x + s * .12, abs(q.y)); return max(-p.x - s * .66, dot(p - vec2f(s * .98, 0.), vec2f(.5145, .8575))) ;
+}
+
+fn sprite(i: u32) -> Sprite {
+    switch i {
+        case 0u: { return box(vec2f(960., 583.), vec2f(840., 172.), 1., 0., vec4f(0.)); }
+        case 1u: { return box(vec2f(960., 234.), vec2f(815., 90.), 2., state(56u), vec4f(0.)); }
+        case 2u: { return box(vec2f(960., 368.), vec2f(780., 54.), 3., 0., vec4f(0.)); }
+        case 3u: { return box(vec2f(230., 821.), vec2f(72.), 4., state(7u), vec4f(0.)); }
+        case 4u: { return box(vec2f(326., 821.), vec2f(56., 72.), 5., 1. - state(7u), vec4f(0.)); }
+        case 5u: { return box(vec2f(1090.5, 821.), vec2f(450., 36.), 6., state(6u), vec4f(0.)); }
+        default: { return box(vec2f(957., 1020.5), vec2f(610., 56.), 7., state(59u), vec4f(0.)); }
+    }
+}
+fn hash(p: f32) -> f32 { return fract(sin(p * 127.1 + 3.7) * 43758.5453); }
+const PINK = vec3f(1., .014, .75);
+const CYAN = vec3f(0., .87, 1.);
+const YELLOW = vec3f(.90, 1., .0);
+// The height of bar k of 128, between the bands, every bar a little of its own.
+fn tall(k: f32) -> f32 {
+    let x = clamp(k, 0., 127.) * 47. / 127.; let i = u32(x); let v = mix(state(8u + i), state(8u + min(i + 1u, 47u)), fract(x));
+    return 5. + 158. * pow(clamp(v, 0., 1.), 1.25) * (.62 + .38 * hash(k)) * (.72 + .28 * cos(k * 1.9));
+}
+fn letters(p: vec2f) -> f32 { if (abs(p.x - 960.) > 798. || p.y < 162.) { return 0.; } return smoothstep(.10, .9, fg_media(p / SCREEN)); }
+fn sprite_light(c: vec2f, uv: vec2f, a: vec4f, b: vec4f) -> vec4f {
+    let q = vec2f(-c.x, -c.y) * a.zw; let at = uv * SCREEN;
+    if (a.x < 1.5) {
+        let x = q.x + 832.; let k = floor(x / 13.); let f = (q.x + 832.) / 1664.; if (abs(q.x) > 836.) { return vec4f(0.); }
+        var hue = mix(vec3f(0., .95, .62), vec3f(0., .62, 1.), smoothstep(.0, .24, f)); hue = mix(hue, vec3f(.045, .10, 1.), smoothstep(.22, .34, f)); hue = mix(hue, vec3f(.20, .02, 1.), smoothstep(.34, .44, f)); hue = mix(hue, PINK, smoothstep(.44, .62, f));
+        var v = 0.; var o = 0.;
+        if (k > -.5 && k < 127.5) { let d = slab(vec2f(x - k * 13. - 6.5, q.y), vec2f(3.7, tall(k)), 1.); v = edge(d); o = .20 * exp(-max(d, 0.) / 4.); }
+        let core = edge(slab(q, vec2f(834., 1.3), 0.)); let line = .10 * exp(-abs(q.y) / 5.);
+        return vec4f(hue * (v * (.62 + .38 * exp(-abs(q.y) / 60.)) + o + line) + (hue * .4 + .6) * core, 0.);
+    }
+    if (a.x < 3.5) {
+        let title = a.x < 2.5; let hue = select(CYAN, PINK, title);
+        // Lines over the letters, light around them.
+        var glow = 0.; let r = select(7., 10., title); for (var i = 0; i < 6; i++) { let t = f32(i) * 1.0472; let u = vec2f(cos(t), sin(t)); glow += .5 * letters(at + u * r * .45) + .3 * letters(at + vec2f(u.y, u.x) * r * .9) + .2 * letters(at - u * r * 1.5); }
+        let here = letters(at); glow = glow / 6. * (1. - here) * .22 * smoothstep(1., .9, abs(c.y)); let row = select(0., .30, title && fract(at.y / 6.) < .34);
+        var out = vec4f(hue * glow, here * row);
+        if (!title) { return out; }
+        // One thin cut stays in the title; on a beat whole slices of it move.
+        let cut = select(0., 1., abs(q.y - 17. - 2. * sin(floor(at.x / 47.) * 9.)) < 4.); let n = floor(q.y / 16.); let pick = hash(n + state(58u)); let j = a.y * step(.52, pick);
+        if (cut < .5 && j <= .001) { return out; }
+        let by = select((hash(n * 3.1 + state(58u)) - .5) * 130. * ceil(j) * (.35 + .65 * j), 13., j <= .001);
+        let one_ = letters(at - vec2f(by, 0.)); let two = letters(at - vec2f(by - 12., 0.)); let three = letters(at - vec2f(by + 12., 0.));
+        let light_ = PINK * one_ * (1. - row) + CYAN * max(two - one_, 0.) * .9 + vec3f(.25, .05, 1.) * max(three - one_, 0.) * .8;
+        if (j <= .001) { let some = step(.45, hash(floor(at.x / 47.) + 5.)); return mix(out, vec4f(mix(light_, CYAN * one_, .75), 1.), some); }
+        return vec4f(light_, 1.);
+    }
+    if (a.x < 5.5) {
+        let pause = a.x > 4.5; let d = sign_of(q + vec2f(0., 0.), select(46., 37.5, pause), pause); let v = edge(d);
+        return vec4f(mix(vec3f(.075), YELLOW, a.y) * v + YELLOW * .20 * a.y * (1. - v) * exp(-max(d, 0.) / 7.) * smoothstep(1., .75, max(abs(c.x), abs(c.y))), 0.);
+    }
+    if (a.x < 6.5) {
+        let x = q.x + 435.5; let k = floor(x / 25.62); if (k < 0. || k > 33.) { return vec4f(0.); }
+        let on = clamp(a.y * 34. - k, 0., 1.); let d = slab(vec2f(x - k * 25.62 - 12.81, q.y), vec2f(10.3, 18.), 1.);
+        return vec4f(mix(vec3f(.075), YELLOW, on) * edge(d) + YELLOW * .13 * on * (1. - edge(d)) * exp(-max(d, 0.) / 5.), 0.);
+    }
+    let d = slab(q, vec2f(549., 6.5), 6.5); let v = .45 + .55 * min(a.y, 1.); let on = .25 + .75 * state(7u);
+    return vec4f((mix(PINK, vec3f(1., .12, .85), smoothstep(0., -6., d) * .8) * edge(d) * v + PINK * .30 * v * v * exp(-max(d, 0.) / 13.) * smoothstep(1., .5, abs(c.y)) * (1. - edge(d))) * on, edge(d));
+}
+fn foreground(uv: vec2f) -> vec4f { return vec4f(0.); }
+"""

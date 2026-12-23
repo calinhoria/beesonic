@@ -53,16 +53,18 @@ enum class PresetOrder(val key: String, val label: String) {
 }
 
 /**
- * Which presets the visualizer picks from, by the name the settings keep: the app's own themes, drawn by BelViz, or a
- * pack of MilkDrop presets, drawn by projectM. [folder] is the pack's place in the app's assets.
+ * Which presets the visualizer picks from, by the name the settings keep: the app's own themes, the front panels or the high-end
+ * scenes, all drawn by BelViz, or a pack of MilkDrop presets, drawn by projectM. [folder] is the pack's place in the app's assets.
  */
 enum class VizPack(val key: String, val folder: String, val label: String) {
     THEMES("themes", "belviz", "BeeSonic themes"),
+    PANELS("panels", "panels", "Front panels (for a display in an amplifier)"),
+    SCENES("scenes", "scenes", "High-end scenes (slow on most TVs)"),
     CLASSIC("classic", "milkdrop", "MilkDrop classic (projectM, 124)"),
     FULL("full", "milkdrop-full", "MilkDrop full (projectM, 277)");
 
     /** Its presets are MilkDrop's, which projectM draws. */
-    val milk get() = this != THEMES
+    val milk get() = this == CLASSIC || this == FULL
 
     fun has(preset: Preset) = this in preset.packs
 
@@ -165,9 +167,11 @@ object Presets {
     /** In the order of their names. */
     fun all(context: Context): List<Preset> = synchronized(this) {
         all ?: runCatching {
-            val themes = context.assets.list(FOLDER).orEmpty().filter { it.endsWith(".belviz") }.map { file ->
-                val stem = file.removeSuffix(".belviz")
-                Preset(stem, context.assets.open("$FOLDER/$file").bufferedReader().use(::nameIn) ?: stem)
+            val themes = VizPack.entries.filter { !it.milk }.flatMap { pack ->
+                context.assets.list(pack.folder).orEmpty().filter { it.endsWith(".belviz") }.map { file ->
+                    val stem = file.removeSuffix(".belviz")
+                    Preset(stem, context.assets.open("${pack.folder}/$file").bufferedReader().use(::nameIn) ?: stem, setOf(pack))
+                }
             }
             // A MilkDrop preset is known by its file's name.
             val milk = VizPack.entries.filter { it.milk }.flatMap { pack ->
@@ -181,7 +185,7 @@ object Presets {
     fun nameIn(text: java.io.BufferedReader): String? =
         text.lineSequence().take(20).firstNotNullOfOrNull { NAME.find(it)?.groupValues?.get(1) }
 
-    /** The folder of their files, made again when the app has changed. Takes a moment the first time: not for the main thread. */
+    /** The folder of their files, all of BelViz together so the engine can go from one to the other, made again when the app has changed. Takes a moment the first time: not for the main thread. */
     fun files(context: Context): File = synchronized(copying) {
         val app = context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime
         val base = File(context.filesDir, FOLDER)
@@ -190,7 +194,7 @@ object Presets {
             base.deleteRecursively()
             // Under another name until it is whole: a copy cut short is never used.
             val making = File(base, "making")
-            copy(context, FOLDER, making)
+            VizPack.entries.filter { !it.milk }.forEach { copy(context, it.folder, making) }
             check(making.renameTo(folder)) { "the presets could not be put in place" }
         }
         folder

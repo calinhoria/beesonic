@@ -1,0 +1,180 @@
+name = "Clockwork"
+version = 1
+# A front panel for a display in an amplifier: the wheels of a watch turn, its hand goes round once in a song.
+aspect = 1.7778
+fragment = "fn visualize(uv: vec2f) -> vec3f { return vec3f(0.); }"
+
+[script]
+init = "long = -1; was = 0; fresh = 0; flip = 0; tick = 9; smooth = 0; done = 0; play = 1; spin = 0; beat_ = 0; swing = 0; sec = 0; wide = 0"
+frame = """
+fresh = max(abs(song_duration - long) > 0.5, (song_position < was - 1.5) * (song_position < 3))
+flip = (1 - fresh) * (flip + dt)
+tick = (abs(song_position - was) < 0.5) * (tick + dt)
+smooth = min(max(smooth + dt * song_playing, song_position), song_position + 0.99)
+was = song_position
+long = song_duration
+done = (song_duration > 0.5) * min(1, smooth / max(1, song_duration))
+play = play + min(max(song_playing - play, -5 * dt), 5 * dt)
+spin = spin + dt * play * 0.16
+spin = spin * (spin < 20000)
+beat_ = beat_ + dt * 7.5
+beat_ = beat_ - 6.2831853 * floor(beat_ / 6.2831853)
+wide = wide + (song_playing - wide) * min(1, dt * 1.6)
+swing = 2.1 * wide * sin(beat_)
+sec = smooth / 60
+"""
+
+[[image]]
+id = "back"
+source = "panel-clockwork/back.jpg"
+position = [0.5, 0.5]
+size = 1.0
+max_width = 2
+z = 1
+
+[[image]]
+id = "bridges"
+source = "panel-clockwork/bridges.png"
+position = [0.5, 0.5]
+size = 1.0
+max_width = 2
+z = 6
+
+[[text]]
+id = "title"
+value = "${track.title}"
+fallback = "Song title"
+font = "panel-clockwork/BelVizWatch.ttf"
+align = "center"
+position = [0.57188, 0.82359]
+size = 80
+reference_height = 1080
+max_width = 0.53125
+min_size = 54.3
+color = "#f0cf6a"
+z = 10
+
+[[text]]
+id = "artist"
+value = "${track.artist}"
+font = "panel-clockwork/BelVizWatch.ttf"
+align = "center"
+position = [0.57188, 0.90149]
+size = 60
+reference_height = 1080
+max_width = 0.53125
+min_size = 45.7
+color = "#f0cf6a"
+z = 10
+
+[[text]]
+id = "time"
+value = "${track.position}"
+font = "panel-clockwork/BelVizWatch.ttf"
+align = "center"
+position = [0.09896, 0.86332]
+size = 94.3
+reference_height = 1080
+max_width = 0.13021
+min_size = 30
+color = "#f0cf6a"
+z = 10
+
+[[text]]
+id = "length"
+value = "${track.duration}"
+fallback = " "
+font = "panel-clockwork/BelVizWatch.ttf"
+align = "center"
+position = [0.90625, 0.86332]
+size = 94.3
+reference_height = 1080
+max_width = 0.13021
+min_size = 30
+color = "#f0cf6a"
+z = 10
+
+[foreground]
+z = 5
+areas = [[0.0, 0.0, 0.001, 0.001]]
+sprites = 27
+texture = "panel-clockwork/wheels.png"
+shader = """
+const SCREEN = vec2f(1920., 1080.);
+fn light(c: vec3f) -> vec3f { return c * (c * (c * .305306 + .682171) + .012523); }
+// A box round p; its a is (kind, value, half its size), and sprite_light gets q, in pixels from its middle, y down.
+fn box(p: vec2f, half: vec2f, kind: f32, v: f32, b: vec4f) -> Sprite { return Sprite(p / SCREEN, vec2f(0., -half.y) / 1080., half.x / 1080., vec4f(kind, v, half), b); }
+fn edge(d: f32) -> f32 { return clamp(.5 - d * frame.size.y / 1080., 0., 1.); }
+fn slab(q: vec2f, half: vec2f, r: f32) -> f32 { let d = abs(q) - half + r; return length(max(d, vec2f(0.))) + min(max(d.x, d.y), 0.) - r; }
+// The play sign, or the pause sign, s high from its middle.
+fn sign_of(q: vec2f, s: f32, pause: bool) -> f32 {
+    if (pause) { return slab(vec2f(abs(q.x) - s * .46, q.y), vec2f(s * .22, s * .92), s * .06); }
+    let p = vec2f(q.x + s * .12, abs(q.y)); return max(-p.x - s * .66, dot(p - vec2f(s * .98, 0.), vec2f(.5145, .8575))) ;
+}
+
+const WHEELS = array<vec4f, 22>(vec4f(455., 560., 130., 0.500), vec4f(690., 330., 117., 0.520), vec4f(1010., 385., 152., 0.500), vec4f(215., 745., 98., 0.550), vec4f(990., 772., 95., 0.550), vec4f(665., 660., 98., 0.500), vec4f(700., 14., 163., 0.680), vec4f(755., 545., 141., 0.720), vec4f(150., 560., 130., 0.720), vec4f(1330., 14., 98., 0.720), vec4f(1740., -16., 109., 0.720), vec4f(1886., 196., 117., 0.720), vec4f(1868., 701., 92., 0.750), vec4f(170., 250., 198., 0.740), vec4f(391., 766., 130., 0.800), vec4f(1103., 705., 152., 0.800), vec4f(577., 670., 95., 0.920), vec4f(875., 720., 95., 0.920), vec4f(948., 543., 98., 0.800), vec4f(553., 234., 203., 0.900), vec4f(1019., 174., 154., 1.000), vec4f(838., 367., 127., 1.000));
+const TURNS = array<vec4f, 22>(vec4f(0.00000, -0.80000, 1220., 532.), vec4f(0.00000, 1.00000, 514., 858.), vec4f(0.00000, -0.70000, 634., 532.), vec4f(0.00000, 1.20000, 966., 858.), vec4f(0.00000, -1.20000, 1358., 858.), vec4f(0.00000, 1.10000, 1162., 858.), vec4f(0.00000, -1.20000, 0., 532.), vec4f(2.06542, -1.04490, 938., 532.), vec4f(5.21822, 1.60000, 0., 858.), vec4f(0.00000, 1.10000, 1162., 858.), vec4f(0.00000, -1.00000, 748., 858.), vec4f(0.00000, -0.90000, 514., 858.), vec4f(0.00000, 1.40000, 190., 1118.), vec4f(3.10178, -1.02857, 938., 0.), vec4f(1.34892, -1.13778, 1220., 532.), vec4f(0.00000, 0.90000, 634., 532.), vec4f(0.00000, 1.60000, 0., 1118.), vec4f(4.93059, -1.49063, 1358., 858.), vec4f(6.06297, 2.18182, 966., 858.), vec4f(0.00000, 1.00000, 532., 0.), vec4f(4.44346, 1.33333, 326., 532.), vec4f(4.22130, -1.63636, 260., 858.));
+const ATLAS = vec2f(1640., 1308.);
+fn sprite(i: u32) -> Sprite {
+    if (i < 22u) { var w = WHEELS; var t = TURNS; let a = t[i].x + t[i].y * state(8u); return box(w[i].xy + vec2f(3., 5.), vec2f(w[i].z + 12.), 1., a - 6.2831853 * floor(a / 6.2831853), vec4f(t[i].zw, w[i].z, w[i].w)); }
+    switch i - 22u {
+        case 0u: { return box(vec2f(321., 374.), vec2f(276.), 2., state(10u), vec4f(0., 0., 266., 1.)); }
+        case 1u: { return box(vec2f(1514., 389.), vec2f(364.), 3., state(6u) * 6.2831853, vec4f(0.)); }
+        case 2u: { return box(vec2f(1501.5, 588.), vec2f(110.), 4., fract(state(11u)) * 6.2831853, vec4f(0.)); }
+        case 3u: { return box(vec2f(400., 934.), vec2f(56.), 5., state(7u), vec4f(0.)); }
+        default: { return box(vec2f(508., 934.), vec2f(56.), 6., 1. - state(7u), vec4f(0.)); }
+    }
+}
+fn turned(q: vec2f, a: f32) -> vec2f { let s = sin(a); let k = cos(a); return vec2f(k * q.x + s * q.y, k * q.y - s * q.x); }
+fn over(t: vec4f, u: vec4f) -> vec4f { return t + u * (1. - t.a); }
+// A piece of the picture with the wheels; r is half its size.
+fn cut(p: vec2f, corner: vec2f, r: f32, bright: f32) -> vec4f { let t = fg_tex((corner + r + clamp(p, vec2f(1. - r), vec2f(r - 1.))) / ATLAS); let a = t.a * step(max(abs(p.x), abs(p.y)), r - 1.); return vec4f(light(t.rgb) * bright * a, a); }
+const GOLD = vec3f(1., .62, .14);
+const BLUE = vec3f(.006, .030, .20);
+// A hand from r0 to r1, w0 to w1 wide, that shines on one side.
+fn hand(q: vec2f, a: f32, r0: f32, r1: f32, w0: f32, w1: f32) -> vec4f {
+    let u = vec2f(sin(a), -cos(a)); let y = dot(q, u); let x = dot(q, vec2f(-u.y, u.x)); let w = mix(w0, w1, clamp((y - r0) / (r1 - r0), 0., 1.));
+    let v = edge(max(abs(x) - w, max(r0 - y, y - r1))); let side = dot(vec2f(-u.y, u.x) * sign(x), vec2f(-.6, -.8)); return vec4f((BLUE * (1. + 1.4 * side) + vec3f(.02, .07, .22) * max(side, 0.)) * v, v);
+}
+fn sprite_light(c: vec2f, uv: vec2f, a: vec4f, b: vec4f) -> vec4f {
+    let q = vec2f(-c.x, -c.y) * a.zw;
+    if (a.x < 1.5) {
+        let at = uv * SCREEN - vec2f(1514., 389.); if (dot(at, at) < 129600. || uv.y > .7455) { return vec4f(0.); }
+        let p = q + vec2f(3., 5.); let shade = .45 * (1. - smoothstep(b.z - 10., b.z + 8., length(q - vec2f(1., 2.)))) * smoothstep(b.z * .74, b.z * .88, length(q));
+        // The light stays where it is while the wheel turns.
+        let r = length(p); let sheen = p.x * p.y / max(r * r, 1.); return over(cut(turned(p, a.y), b.xy, b.z, b.w * (.86 + .55 * sheen * sheen + .22 * max(-(p.x + p.y) / b.z, -.6))), vec4f(0., 0., 0., shade));
+    }
+    if (a.x < 2.5) {
+        let p = q; let r = length(p); let ring = abs(length(q - vec2f(8., 12.)) - 250.); var out = vec4f(0., 0., 0., .42 * (1. - smoothstep(4., 22., ring)));
+        out = over(cut(turned(p, a.y), b.xy, b.z, 1.), out);
+        // The hairspring breathes with the wheel.
+        if (r > 56. && r < 186.) {
+            let t = atan2(p.y, p.x) / 6.2831853; let grow = 1. + .055 * a.y * smoothstep(186., 60., r) * .8; let n = (r * grow - 56.) / 9.2 - t; let d = abs(fract(n) - .5) * 9.2; let k = floor(n);
+            let v = clamp(1.6 - (4.6 - d), 0., 1.) * smoothstep(56., 62., r) * smoothstep(186., 182., r); let shine = .30 + .65 * pow(abs(sin(t * 6.2831853 - .8)), 6.);
+            let s = clamp(1.6 - abs(4.6 - abs(fract(n - .22) - .5) * 9.2), 0., 1.) * .30; out = over(vec4f(vec3f(.62, .64, .70) * shine * v, v), over(vec4f(0., 0., 0., s * smoothstep(56., 62., r) * smoothstep(186., 180., r)), out));
+        }
+        return out;
+    }
+    if (a.x < 3.5) {
+        let r = length(q); var t = atan2(q.x, -q.y); if (t < 0.) { t += 6.2831853; } var out = vec4f(0.);
+        // The gold grows round the blue enamel; it is brushed along the ring.
+        let v = edge(max(311.5 - r, r - 357.)) * clamp((a.y - t) * r + .5, 0., 1.) * step(.0005, a.y);
+        if (v > 0.) {
+            let brush = .93 + .07 * sin(r * 2.7) * sin(r * 1.13 + 2.); let shine = pow(abs(cos(t - .9)), 10.) * .55 + pow(abs(cos(t - 2.6)), 24.) * .30; let bevel = smoothstep(357., 353., r) * smoothstep(311.5, 315., r);
+            out = vec4f(mix(vec3f(.30, .13, .018), vec3f(.78, .45, .10) * brush + vec3f(1., .80, .42) * shine, .35 + .65 * bevel) * v, v);
+        }
+        if (r > 27.) {
+            let s = q - vec2f(5., 8.); let u = vec2f(sin(a.y), -cos(a.y)); let y = dot(s, u); let dark = .33 * smoothstep(10., 2., abs(dot(s, vec2f(-u.y, u.x)))) * step(30., y) * smoothstep(326., 316., y);
+            out = over(vec4f(0., 0., 0., dark), out); let end = length(q - u * 304.) - 8.5; let e = edge(end); out = over(vec4f(BLUE * 1.3 * e, e), over(hand(q, a.y, 26., 322., 6.4, 3.0), out));
+        }
+        return out;
+    }
+    if (a.x < 4.5) {
+        if (length(q) < 7.) { return vec4f(0.); } let s = q - vec2f(2., 4.); let u = vec2f(sin(a.y), -cos(a.y)); let y = dot(s, u); let dark = .28 * smoothstep(5., 1., abs(dot(s, vec2f(-u.y, u.x)))) * step(-22., y) * step(y, 92.);
+        return over(hand(q, a.y, -24., 93., 3.2, 1.5), vec4f(0., 0., 0., dark));
+    }
+    let pause = a.x > 5.5; let d = sign_of(q, select(35., 38., pause), pause); let v = edge(d);
+    return vec4f(mix(vec3f(.16, .17, .22), vec3f(1., .80, .38), a.y) * v + vec3f(1., .48, .08) * .30 * a.y * (1. - v) * exp(-max(d, 0.) / 7.) * smoothstep(1., .7, length(c)), v);
+}
+fn foreground(uv: vec2f) -> vec4f { return vec4f(0.); }
+"""

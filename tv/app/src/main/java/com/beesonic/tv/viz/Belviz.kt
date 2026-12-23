@@ -26,8 +26,8 @@ object Belviz {
     @JvmStatic external fun nativeDetach(handle: Long): Boolean
     @JvmStatic external fun nativeAttach(handle: Long, surface: Surface, width: Int, height: Int): Boolean
     @JvmStatic external fun nativeResize(handle: Long, width: Int, height: Int)
-    /** Draws a picture of the newest [frames] of the sound (LRLR, 0: silence) and waits for the screen. */
-    @JvmStatic external fun nativeRender(handle: Long, pcm: FloatArray, frames: Int, rate: Int, seconds: Int): Boolean
+    /** Draws a picture of the newest [frames] of the sound (LRLR, 0: silence) and waits for the screen; [playing] is for presets that show it. */
+    @JvmStatic external fun nativeRender(handle: Long, pcm: FloatArray, frames: Int, rate: Int, seconds: Int, playing: Boolean): Boolean
     /** Changes to the preset with this file name; it shows once it is loaded. */
     @JvmStatic external fun nativeShow(handle: Long, file: String): Boolean
     /** The file name of the preset on the screen. */
@@ -269,7 +269,7 @@ class BelvizView(
             val began = System.nanoTime()
             val sound = tap()
             val count = if (playing) sound.latest(pcm, VizConfig.PCM_FRAMES, VizConfig.LATENCY_MS) else 0
-            if (!Belviz.nativeRender(engine, pcm, count, sound.sampleRate, position)) sleep(20)
+            if (!Belviz.nativeRender(engine, pcm, count, sound.sampleRate, position, playing)) sleep(20)
             counted(System.nanoTime() - began)
         }
 

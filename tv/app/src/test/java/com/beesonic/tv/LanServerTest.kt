@@ -67,7 +67,7 @@ class LanServerTest {
             post(it.address + "/", "name=x&viz=on", origin = it.address)
             assertTrue(saved!!.viz && !saved!!.vizFull)
             // The packs: BeeSonic's own themes, and projectM's two.
-            assertTrue(listOf("themes", "classic", "full").all { "<option value=\"$it\"" in page })
+            assertTrue(listOf("themes", "panels", "scenes", "classic", "full").all { "<option value=\"$it\"" in page })
             post(it.address + "/", "name=x&vizFps=on&vizQuality=high", origin = it.address)
             assertTrue(saved!!.vizFps)
             assertEquals("high", saved!!.vizQuality)

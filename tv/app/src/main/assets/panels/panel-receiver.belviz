@@ -1,0 +1,154 @@
+name = "Silver Receiver"
+version = 1
+# A front panel for a display in an amplifier: the red pointer goes along the dial with the song, the wheel turns.
+aspect = 1.7778
+fragment = "fn visualize(uv: vec2f) -> vec3f { return vec3f(0.); }"
+
+[script]
+init = "long = -1; was = 0; fresh = 0; flip = 0; tick = 9; smooth = 0; done = 0; play = 1; top = 0.1; l = 0; r = 0; at = 0; spin = 0"
+frame = """
+fresh = max(abs(song_duration - long) > 0.5, (song_position < was - 1.5) * (song_position < 3))
+flip = (1 - fresh) * (flip + dt)
+tick = (abs(song_position - was) < 0.5) * (tick + dt)
+smooth = min(max(smooth + dt * song_playing, song_position), song_position + 0.99)
+was = song_position
+long = song_duration
+done = (song_duration > 0.5) * min(1, smooth / max(1, song_duration))
+play = play + min(max(song_playing - play, -5 * dt), 5 * dt)
+top = max(max(max(level_left, level_right), top - dt * 0.012), 0.03)
+l = l + (level_left / top - l) * min(1, dt * 7)
+r = r + (level_right / top - r) * min(1, dt * 7)
+spin = spin + dt * 0.05 * song_playing + (done - at) * dt * 9
+spin = spin - floor(spin)
+at = at + (done - at) * min(1, dt * 3)
+"""
+
+[[image]]
+id = "back"
+source = "panel-receiver/back.jpg"
+position = [0.5, 0.5]
+size = 1.0
+max_width = 2
+z = 1
+
+[[text]]
+id = "title"
+value = "${track.title}"
+fallback = "Song title"
+font = "panel-receiver/BelVizDial.ttf"
+align = "center"
+position = [0.50000, 0.25926]
+size = 140
+reference_height = 1080
+max_width = 0.85417
+min_size = 92
+color = "#b4e8ff"
+z = 10
+
+[[text]]
+id = "artist"
+value = "${track.artist}"
+font = "panel-receiver/BelVizDial.ttf"
+align = "center"
+position = [0.50000, 0.35741]
+size = 88
+reference_height = 1080
+max_width = 0.78125
+min_size = 60
+color = "#9adfff"
+z = 10
+
+[[text]]
+id = "time"
+value = "${track.position}"
+font = "panel-receiver/BelVizDial.ttf"
+align = "center"
+position = [0.10417, 0.44815]
+size = 72
+reference_height = 1080
+color = "#b4e8ff"
+z = 10
+
+[[text]]
+id = "length"
+value = "${track.duration}"
+fallback = " "
+font = "panel-receiver/BelVizDial.ttf"
+align = "center"
+position = [0.76875, 0.44815]
+size = 72
+reference_height = 1080
+color = "#b4e8ff"
+z = 10
+
+[foreground]
+z = 5
+areas = [[0.0, 0.0, 0.001, 0.001]]
+sprites = 10
+texture = "panel-receiver/wheel.jpg"
+shader = """
+const SCREEN = vec2f(1920., 1080.);
+fn light(c: vec3f) -> vec3f { return c * (c * (c * .305306 + .682171) + .012523); }
+// A box round p; its a is (kind, value, half its size), and sprite_light gets q, in pixels from its middle, y down.
+fn box(p: vec2f, half: vec2f, kind: f32, v: f32, b: vec4f) -> Sprite { return Sprite(p / SCREEN, vec2f(0., -half.y) / 1080., half.x / 1080., vec4f(kind, v, half), b); }
+fn edge(d: f32) -> f32 { return clamp(.5 - d * frame.size.y / 1080., 0., 1.); }
+fn slab(q: vec2f, half: vec2f, r: f32) -> f32 { let d = abs(q) - half + r; return length(max(d, vec2f(0.))) + min(max(d.x, d.y), 0.) - r; }
+// The play sign, or the pause sign, s high from its middle.
+fn sign_of(q: vec2f, s: f32, pause: bool) -> f32 {
+    if (pause) { return slab(vec2f(abs(q.x) - s * .46, q.y), vec2f(s * .22, s * .92), s * .06); }
+    let p = vec2f(q.x + s * .12, abs(q.y)); return max(-p.x - s * .66, dot(p - vec2f(s * .98, 0.), vec2f(.5145, .8575))) ;
+}
+
+fn needle(pin: vec2f, on: vec2f, f0: f32, f1: f32, w: f32, shade: f32) -> Sprite {
+    let a = mix(pin, on, f0) + vec2f(4., 6.) * shade; let b = mix(pin, on, f1) + vec2f(5., 7.) * shade; let h = w + 5. * shade;
+    return Sprite((a + b) * .5 / SCREEN, (b - a) * .5 / 1080., h / 1080., vec4f(1., shade, h, w), vec4f(0.));
+}
+fn arc(x: f32, top: vec2f, r: f32) -> vec2f { return vec2f(top.x + x, top.y + r - sqrt(r * r - x * x)); }
+fn needle_light(c: vec2f, a: vec4f, ink: vec3f, dark: f32) -> vec4f {
+    if (a.y > .5) { return vec4f(0., 0., 0., dark * (1. - c.x * c.x) * (1. - c.x * c.x) * smoothstep(1., .9, abs(c.y))); }
+    let wide = mix(a.w, a.w * .5, c.y * .5 + .5) * .72; let v = edge(abs(c.x) * a.z - wide); return vec4f(ink * (1. - .5 * c.x) * v, v);
+}
+fn decibels(v: f32) -> f32 { return 8.686 * log(max(v, .0005)); }
+// A level bar with a lit part and a soft glow, w and h from its middle.
+fn bar(q: vec2f, w: f32, h: f32, v: f32, off: f32) -> vec2f {
+    let at = -w + 2. * w * v; let d = slab(q, vec2f(w, h), min(h, 4.)); let on = 1. - smoothstep(at - 1., at + 1., q.x); let e = slab(q - vec2f((at - w) * .5, 0.), vec2f(max((at + w) * .5, 0.), h), 1.);
+    return vec2f(edge(d) * mix(off, 1., on), step(.002, v) * exp(-max(e, 0.) / 8.));
+}
+
+fn lamp_sign(q: vec2f, s: f32, pause: bool, on: f32, off: f32) -> f32 { let d = sign_of(q, s, pause); return edge(d) * mix(off, .95, on) + .16 * on * exp(-max(d, 0.) / 8.) * smoothstep(s * 2., s * 1.4, length(q)); }
+
+fn on_scale(m: f32, v: f32) -> vec2f {
+    let f = clamp(pow(clamp(v, 0., 1.2), .8) * .84, 0., 1.);
+    if (m < .5) { return arc(mix(-110., 114., f), vec2f(270.5, 672.), 250.); } return arc(mix(-106., 111., f), vec2f(646., 672.), 235.);
+}
+fn sprite(i: u32) -> Sprite {
+    let pin = vec2f(275.5, 772.); let pin2 = vec2f(652., 772.);
+    switch i {
+        case 0u: { return box(vec2f(960., 330.), vec2f(900., 220.), 2., 0., vec4f(0.)); }
+        case 1u: { return needle(pin, on_scale(0., state(9u)), .22, .97, 4., 1.); }
+        case 2u: { return needle(pin2, on_scale(1., state(10u)), .22, .97, 4., 1.); }
+        case 3u: { return needle(pin, on_scale(0., state(9u)), .20, .97, 3.4, 0.); }
+        case 4u: { return needle(pin2, on_scale(1., state(10u)), .20, .97, 3.4, 0.); }
+        case 5u: { return box(vec2f(mix(112., 1814., state(11u)), 134.), vec2f(16., 66.), 3., 0., vec4f(0.)); }
+        case 6u: { return box(vec2f(834., 484.), vec2f(550., 36.), 4., state(6u), vec4f(0.)); }
+        case 7u: { return box(vec2f(1660., 484.), vec2f(70.), 5., state(7u), vec4f(0.)); }
+        case 8u: { return box(vec2f(1776., 484.), vec2f(70.), 6., 1. - state(7u), vec4f(0.)); }
+        default: { return box(vec2f(1378., 695.5), vec2f(396., 34.), 7., state(12u), vec4f(0.)); }
+    }
+}
+const BLUE = vec3f(.10, .60, 1.);
+fn sprite_light(c: vec2f, uv: vec2f, a: vec4f, b: vec4f) -> vec4f {
+    let q = vec2f(-c.x, -c.y) * a.zw;
+    if (a.x < 1.5) { return needle_light(c, a, vec3f(.62, .56, .50), .5); }
+    if (a.x < 2.5) { let d = max(1. - c.x * c.x, 0.) * max(1. - c.y * c.y, 0.); return vec4f(vec3f(.0008, .0060, .015) * d * (.4 + .6 * state(7u)), 0.); }
+    if (a.x < 3.5) { let d = slab(q, vec2f(2.6, 62.), 1.); return vec4f(vec3f(1., .075, .02) * (edge(d) + .22 * exp(-max(d, 0.) / 4.) * smoothstep(16., 9., abs(q.x)) * smoothstep(66., 56., abs(q.y))), 0.); }
+    if (a.x < 4.5) { let v = bar(q, 520., 14., a.y, .045); return vec4f(vec3f(.0, .52, 1.) * (v.x * .95 + .20 * v.y * smoothstep(36., 24., abs(q.y))) + vec3f(.05, .30, .6) * edge(abs(slab(q, vec2f(520., 14.), 3.) + 1.) - 1.) * .5, 0.); }
+    if (a.x < 6.5) { return vec4f(mix(vec3f(.4), vec3f(.02, .62, 1.), a.y) * lamp_sign(q, 34., a.x > 5.5, a.y, .30), 0.); }
+    // The ridges move along the round of the wheel, one after the other.
+    let at = asin(clamp(q.x / 402., -.985, .985)); let f = fract(a.y * 12.); let pitch = .0277;
+    let one_ = sin(at - f * pitch) * 402.; let two = sin(at + (1. - f) * pitch) * 402.; let y = (q.y + 55.5) / 110.;
+    let t = mix(fg_tex(vec2f((one_ + 418.) / 840., y)).rgb, fg_tex(vec2f((two + 418.) / 840., y)).rgb, f);
+    let v = smoothstep(396., 380., abs(q.x)) * smoothstep(34., 28., abs(q.y)); return vec4f(light(t) * v, v);
+}
+fn foreground(uv: vec2f) -> vec4f { return vec4f(0.); }
+"""

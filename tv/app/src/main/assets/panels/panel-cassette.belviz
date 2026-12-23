@@ -1,0 +1,217 @@
+name = "Cassette Deck"
+version = 1
+# A front panel for a display in an amplifier: the tape goes from one reel to the other while the song plays.
+aspect = 1.7778
+fragment = "fn visualize(uv: vec2f) -> vec3f { return vec3f(0.); }"
+
+[script]
+init = "long = -1; was = 0; fresh = 0; flip = 0; tick = 9; smooth = 0; done = 0; play = 1; top = 0.1; l = 0; r = 0; wl = 172; wr = 81; al = 0; ar = 0"
+frame = """
+fresh = max(abs(song_duration - long) > 0.5, (song_position < was - 1.5) * (song_position < 3))
+flip = (1 - fresh) * (flip + dt)
+tick = (abs(song_position - was) < 0.5) * (tick + dt)
+smooth = min(max(smooth + dt * song_playing, song_position), song_position + 0.99)
+was = song_position
+long = song_duration
+done = (song_duration > 0.5) * min(1, smooth / max(1, song_duration))
+play = play + min(max(song_playing - play, -5 * dt), 5 * dt)
+top = max(max(max(level_left, level_right), top - dt * 0.012), 0.03)
+l = max(min(1.2, level_left / top), l - dt * 1.1)
+r = max(min(1.2, level_right / top), r - dt * 1.1)
+wl = sqrt(7056 + 22528 * (1 - done))
+wr = sqrt(7056 + 22528 * done)
+al = al + dt * play * 330 / wl
+al = al - 6.2831853 * floor(al / 6.2831853)
+ar = ar + dt * play * 330 / wr
+ar = ar - 6.2831853 * floor(ar / 6.2831853)
+"""
+
+[[image]]
+id = "back"
+source = "panel-cassette/back.jpg"
+position = [0.5, 0.5]
+size = 1.0
+max_width = 2
+z = 1
+
+[[text]]
+id = "title"
+value = "${track.title}"
+fallback = "Song title"
+font = "panel-cassette/BelVizMarker.ttf"
+align = "center"
+position = [0.29531, 0.18981]
+size = 62
+reference_height = 1080
+max_width = 0.31771
+min_size = 46
+color = "#1c1a1c"
+z = 10
+
+[[text]]
+id = "artist"
+value = "${track.artist}"
+font = "panel-cassette/BelVizMarker.ttf"
+align = "center"
+position = [0.29531, 0.23611]
+size = 50
+reference_height = 1080
+max_width = 0.31771
+min_size = 38
+color = "#1c1a1c"
+z = 10
+
+[[text]]
+id = "shown"
+value = "${track.title}"
+fallback = "Song title"
+font = "panel-cassette/BelVizDeck.ttf"
+align = "center"
+position = [0.30729, 0.74444]
+size = 96
+reference_height = 1080
+max_width = 0.54167
+min_size = 58
+color = "#ffdca0"
+z = 10
+
+[[text]]
+id = "by"
+value = "${track.artist}"
+font = "panel-cassette/BelVizDeck.ttf"
+align = "center"
+position = [0.30729, 0.82037]
+size = 66
+reference_height = 1080
+max_width = 0.54167
+min_size = 42
+color = "#ffdca0"
+z = 10
+
+[[text]]
+id = "time"
+value = "${track.position}"
+font = "panel-cassette/BelVizDeck.ttf"
+align = "center"
+position = [0.08646, 0.89259]
+size = 58
+reference_height = 1080
+color = "#ffdca0"
+z = 10
+
+[[text]]
+id = "length"
+value = "${track.duration}"
+fallback = " "
+font = "panel-cassette/BelVizDeck.ttf"
+align = "center"
+position = [0.53958, 0.89259]
+size = 58
+reference_height = 1080
+color = "#ffdca0"
+z = 10
+
+[foreground]
+z = 5
+areas = [[0.0, 0.0, 0.001, 0.001]]
+sprites = 62
+texture = "panel-cassette/tape.jpg"
+shader = """
+const SCREEN = vec2f(1920., 1080.);
+fn light(c: vec3f) -> vec3f { return c * (c * (c * .305306 + .682171) + .012523); }
+// A box round p; its a is (kind, value, half its size), and sprite_light gets q, in pixels from its middle, y down.
+fn box(p: vec2f, half: vec2f, kind: f32, v: f32, b: vec4f) -> Sprite { return Sprite(p / SCREEN, vec2f(0., -half.y) / 1080., half.x / 1080., vec4f(kind, v, half), b); }
+fn edge(d: f32) -> f32 { return clamp(.5 - d * frame.size.y / 1080., 0., 1.); }
+fn slab(q: vec2f, half: vec2f, r: f32) -> f32 { let d = abs(q) - half + r; return length(max(d, vec2f(0.))) + min(max(d.x, d.y), 0.) - r; }
+// The play sign, or the pause sign, s high from its middle.
+fn sign_of(q: vec2f, s: f32, pause: bool) -> f32 {
+    if (pause) { return slab(vec2f(abs(q.x) - s * .46, q.y), vec2f(s * .22, s * .92), s * .06); }
+    let p = vec2f(q.x + s * .12, abs(q.y)); return max(-p.x - s * .66, dot(p - vec2f(s * .98, 0.), vec2f(.5145, .8575))) ;
+}
+
+fn needle(pin: vec2f, on: vec2f, f0: f32, f1: f32, w: f32, shade: f32) -> Sprite {
+    let a = mix(pin, on, f0) + vec2f(4., 6.) * shade; let b = mix(pin, on, f1) + vec2f(5., 7.) * shade; let h = w + 5. * shade;
+    return Sprite((a + b) * .5 / SCREEN, (b - a) * .5 / 1080., h / 1080., vec4f(1., shade, h, w), vec4f(0.));
+}
+fn arc(x: f32, top: vec2f, r: f32) -> vec2f { return vec2f(top.x + x, top.y + r - sqrt(r * r - x * x)); }
+fn needle_light(c: vec2f, a: vec4f, ink: vec3f, dark: f32) -> vec4f {
+    if (a.y > .5) { return vec4f(0., 0., 0., dark * (1. - c.x * c.x) * (1. - c.x * c.x) * smoothstep(1., .9, abs(c.y))); }
+    let wide = mix(a.w, a.w * .5, c.y * .5 + .5) * .72; let v = edge(abs(c.x) * a.z - wide); return vec4f(ink * (1. - .5 * c.x) * v, v);
+}
+fn decibels(v: f32) -> f32 { return 8.686 * log(max(v, .0005)); }
+// A level bar with a lit part and a soft glow, w and h from its middle.
+fn bar(q: vec2f, w: f32, h: f32, v: f32, off: f32) -> vec2f {
+    let at = -w + 2. * w * v; let d = slab(q, vec2f(w, h), min(h, 4.)); let on = 1. - smoothstep(at - 1., at + 1., q.x); let e = slab(q - vec2f((at - w) * .5, 0.), vec2f(max((at + w) * .5, 0.), h), 1.);
+    return vec2f(edge(d) * mix(off, 1., on), step(.002, v) * exp(-max(e, 0.) / 8.));
+}
+
+const LEFT = array<f32, 24>(1187., 1214., 1245., 1274., 1303., 1333., 1362., 1393., 1422., 1450., 1478., 1505., 1532., 1556., 1579., 1602., 1624., 1645., 1666., 1688., 1710., 1731., 1752., 1774.);
+const RIGHT = array<f32, 24>(1207., 1236., 1266., 1295., 1324., 1354., 1384., 1413., 1442., 1470., 1497., 1524., 1548., 1572., 1595., 1617., 1639., 1661., 1682., 1704., 1725., 1746., 1767., 1790.);
+// How much of segment k is lit, on a scale from -40 to +6 dB.
+fn lit(v: f32, k: u32) -> f32 {
+    let db = decibels(v) + 4.; var x = 1187.;
+    if (db < -10.) { x = 1476. + (db + 10.) * 8.8; } else if (db < -3.) { x = mix(1476., 1600., (db + 10.) / 7.); } else { x = 1600. + (db + 3.) * 20.5; }
+    var l = LEFT; return clamp((x - l[k]) / 14., 0., 1.);
+}
+fn sprite(i: u32) -> Sprite {
+    if (i < 48u) {
+        let k = i % 24u; var l = LEFT; var r = RIGHT; let y = select(315., 179., i < 24u); let w = (r[k] - l[k]) * .5;
+        let v = lit(select(state(10u), state(9u), i < 24u), k); return box(vec2f(l[k] + w, y), vec2f(w + 9., 21.), 2., v, vec4f(f32(k), w, 0., 0.));
+    }
+    switch i {
+        case 48u: { return box(vec2f(413.8, 363.8), vec2f(176.), 3., state(11u), vec4f(0.)); }
+        case 49u: { return box(vec2f(736.3, 364.8), vec2f(176.), 3., state(12u), vec4f(1., 0., 0., 0.)); }
+        case 50u: { return box(vec2f(413.8, 363.8), vec2f(84.), 4., state(13u), vec4f(0.)); }
+        case 51u: { return box(vec2f(736.3, 364.8), vec2f(84.), 4., state(14u), vec4f(1., 0., 0., 0.)); }
+        case 52u, 53u, 54u, 55u: {
+            // Each wheel of the counter turns when the one after it goes from 9 to 0.
+            let k = i - 52u; var n = state(5u); var turn = smoothstep(.75, 1., fract(n)); n = floor(n);
+            for (var j = 3u; j > k; j--) { if (n % 10. < 8.5) { turn = 0.; } n = floor(n / 10.); }
+            return box(vec2f(1231. + 48.4 * f32(k), 566.), vec2f(21., 26.), 5., n % 10. + min(turn, .9999), vec4f(0.));
+        }
+        case 56u: { return box(vec2f(597., 964.), vec2f(340., 34.), 6., state(6u), vec4f(0.)); }
+        case 57u: { return box(vec2f(1455., 788.), vec2f(46.), 7., state(7u), vec4f(0.)); }
+        case 58u: { return box(vec2f(1806.5, 788.), vec2f(46.), 7., 1. - state(7u), vec4f(1., 0., 0., 0.)); }
+        case 59u: { return box(vec2f(1454., 922.), vec2f(70.), 8., state(7u), vec4f(0.)); }
+        case 60u: { return box(vec2f(1806.5, 922.), vec2f(70.), 9., 1. - state(7u), vec4f(0.)); }
+        default: { return box(vec2f(590., 850.), vec2f(560., 140.), 10., 0., vec4f(0.)); }
+    }
+}
+const AMBER = vec3f(1., .36, .035);
+fn shell(p: vec2f) -> vec3f { return light(fg_tex(vec2f(p.x - 200., p.y - 276.) / vec2f(760., 300.)).rgb); }
+fn sprite_light(c: vec2f, uv: vec2f, a: vec4f, b: vec4f) -> vec4f {
+    let q = vec2f(-c.x, -c.y) * a.zw;
+    if (a.x < 2.5) {
+        let d = slab(q, vec2f(b.y, 12.), 1.); var hue = mix(vec3f(.62, .86, 1.), vec3f(.55, .68, 1.), smoothstep(12., 15., b.x));
+        if (b.x > 15.5) { hue = vec3f(1., .42, .03); } if (b.x > 19.5) { hue = vec3f(1., .045, .04); }
+        return vec4f(hue * a.y * (edge(d) * .9 + .12 * exp(-max(d, 0.) / 4.) * smoothstep(9., 5., d)), 0.);
+    }
+    if (a.x < 3.5) {
+        // The tape behind the clear shell, whose lines stay over it.
+        let mid = vec2f(select(736.3, 413.8, b.x < .5), select(364.8, 363.8, b.x < .5)); let p = mid + q; let r = length(q);
+        let v = edge(r - a.y) * smoothstep(287., 289., p.y) * smoothstep(493., 491., p.y) * smoothstep(225., 227., p.x) * smoothstep(903., 901., p.x);
+        if (v <= 0.) { return vec4f(0.); }
+        // Wound tape: fine rings, a shine across it, darker at its edge and next to the hub.
+        let sheen = max(-2. * q.x * q.y / max(r * r, 1.), 0.); let ring = .80 + .12 * sin(r * 2.3) + .14 * sin(r * .61) * sin(r * .23 + 1.);
+        let deep = smoothstep(a.y, a.y - 14., r) * smoothstep(76., 100., r) * .55 + .45;
+        return vec4f((vec3f(.026, .0095, .0060) * ring * deep * (1. + 1.9 * sheen * sheen) + shell(p) * 1.1) * v, v);
+    }
+    if (a.x < 4.5) {
+        let s = sin(a.y); let k = cos(a.y); let mid = vec2f(select(736.3, 413.8, b.x < .5), select(364.8, 363.8, b.x < .5)); let v = edge(length(q) - 80.2);
+        return vec4f(shell(mid + vec2f(k * q.x - s * q.y, s * q.x + k * q.y)) * v, v);
+    }
+    if (a.x < 5.5) {
+        let n = floor(a.y); let y = q.y + 52. * fract(a.y); let down = y > 26.; let m = select(n, (n + 1.) % 10., down); let at = vec2f(q.x, select(y, y - 52., down));
+        let t = fg_tex(vec2f(m * 48. + 24. + at.x, 266. + clamp(at.y, -28., 28.)) / vec2f(760., 300.)).rgb; return vec4f(light(t) * (1. - .55 * c.y * c.y), 0.);
+    }
+    if (a.x < 6.5) {
+        let k = floor((q.x + 320.) / 13.333); let on = clamp(a.y * 48. - k, 0., 1.); let d = slab(vec2f(q.x + 320. - k * 13.333 - 6.667, q.y), vec2f(5.2, 13.), 1.);
+        if (abs(q.x) > 320.) { return vec4f(0.); } return vec4f(AMBER * (edge(d) * mix(.045, .95, on) + on * .07 * exp(-max(d, 0.) / 5.)), 0.);
+    }
+    let green = vec3f(.05, 1., .08);
+    if (a.x < 7.5) { let d = length(q) - 11.5; let hue = mix(green, vec3f(1., .30, .02), b.x); let v = edge(d) * a.y; return vec4f((mix(hue, vec3f(1.), .45 * smoothstep(9., 0., length(q))) * v + hue * .22 * a.y * exp(-max(d, 0.) / 8.) * smoothstep(46., 26., length(q))), v * .9); }
+    if (a.x < 9.5) { let d = sign_of(q * vec2f(1., 1.) - vec2f(select(2., 0., a.x > 8.5), 0.), select(31., 27., a.x > 8.5), a.x > 8.5); let hue = mix(green, vec3f(1., .30, .02), step(8.5, a.x)); let v = edge(d) * a.y; return vec4f(hue * (v + .16 * a.y * exp(-max(d, 0.) / 8.) * smoothstep(70., 44., length(q))), v); }
+    let d = max(1. - c.x * c.x, 0.) * max(1. - c.y * c.y, 0.); return vec4f(vec3f(.010, .0036, .0005) * d * (.4 + .6 * state(7u)), 0.);
+}
+fn foreground(uv: vec2f) -> vec4f { return vec4f(0.); }
+"""

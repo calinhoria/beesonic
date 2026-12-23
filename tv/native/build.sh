@@ -35,5 +35,9 @@ if [ -f "$presets/../fire-cover.png" ]; then
   cp "$presets/../fire-cover.png" "$app/assets/belviz/"
   perl -pi -e 's#"\.\./fire-cover\.png"#"fire-cover.png"#' "$app"/assets/belviz/*.belviz
 fi
-if grep -l '"\.\./' "$app"/assets/belviz/*.belviz; then echo "these read files outside the presets' folder" >&2; exit 1; fi
+# The front panels, for a display in an amplifier.
+rsync -a --delete --exclude .DS_Store "$presets/../panels/" "$app/assets/panels/"
+# The high-end scenes, each with its own program for the graphics chip.
+rsync -a --delete --exclude .DS_Store "$presets/../scenes/" "$app/assets/scenes/"
+if grep -l '"\.\./' "$app"/assets/belviz/*.belviz "$app"/assets/panels/*.belviz "$app"/assets/scenes/*.belviz; then echo "these read files outside the presets' folder" >&2; exit 1; fi
 echo "presets: $(find "$app/assets/belviz" -maxdepth 1 -name '*.belviz' | wc -l | tr -d ' ')"

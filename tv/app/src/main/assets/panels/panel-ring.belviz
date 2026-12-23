@@ -1,0 +1,178 @@
+name = "Ring"
+version = 1
+# For a display in an amplifier: a circle of fine lines is the spectrum, black all round it.
+aspect = 1.7778
+fragment = "fn visualize(uv: vec2f) -> vec3f { return vec3f(0.); }"
+
+[script]
+init = "long = -1; was = 0; fresh = 0; flip = 0; tick = 9; smooth = 0; done = 0; play = 1; b0 = 0; b1 = 0; b2 = 0; b3 = 0; b4 = 0; b5 = 0; b6 = 0; b7 = 0; b8 = 0; b9 = 0; b10 = 0; b11 = 0; b12 = 0; b13 = 0; b14 = 0; b15 = 0; b16 = 0; b17 = 0; b18 = 0; b19 = 0; b20 = 0; b21 = 0; b22 = 0; b23 = 0; b24 = 0; b25 = 0; b26 = 0; b27 = 0; b28 = 0; b29 = 0; turn = 0; swell = 0"
+frame = """
+fresh = max(abs(song_duration - long) > 0.5, (song_position < was - 1.5) * (song_position < 3))
+flip = (1 - fresh) * (flip + dt)
+tick = (abs(song_position - was) < 0.5) * (tick + dt)
+smooth = min(max(smooth + dt * song_playing, song_position), song_position + 0.99)
+was = song_position
+long = song_duration
+done = (song_duration > 0.5) * min(1, smooth / max(1, song_duration))
+play = play + min(max(song_playing - play, -5 * dt), 5 * dt)
+b0 = max(min(1, max(spectrum(2), spectrum(3)) * 1.288), b0 - dt * 1.50)
+b1 = max(min(1, max(spectrum(4), spectrum(5)) * 1.356), b1 - dt * 1.50)
+b2 = max(min(1, max(spectrum(6), spectrum(7)) * 1.423), b2 - dt * 1.50)
+b3 = max(min(1, max(spectrum(8), spectrum(9)) * 1.491), b3 - dt * 1.50)
+b4 = max(min(1, max(spectrum(10), spectrum(11)) * 1.558), b4 - dt * 1.50)
+b5 = max(min(1, max(spectrum(12), spectrum(13)) * 1.626), b5 - dt * 1.50)
+b6 = max(min(1, max(spectrum(14), spectrum(15)) * 1.694), b6 - dt * 1.50)
+b7 = max(min(1, max(spectrum(16), spectrum(17)) * 1.761), b7 - dt * 1.50)
+b8 = max(min(1, max(spectrum(18), spectrum(19)) * 1.829), b8 - dt * 1.50)
+b9 = max(min(1, max(spectrum(20), spectrum(21)) * 1.896), b9 - dt * 1.50)
+b10 = max(min(1, max(spectrum(22), spectrum(23)) * 1.964), b10 - dt * 1.50)
+b11 = max(min(1, max(spectrum(24), spectrum(25)) * 2.031), b11 - dt * 1.50)
+b12 = max(min(1, max(spectrum(26), spectrum(27)) * 2.099), b12 - dt * 1.50)
+b13 = max(min(1, max(spectrum(28), spectrum(29)) * 2.167), b13 - dt * 1.50)
+b14 = max(min(1, max(spectrum(30), spectrum(31)) * 2.234), b14 - dt * 1.50)
+b15 = max(min(1, max(spectrum(32), spectrum(33)) * 2.302), b15 - dt * 1.50)
+b16 = max(min(1, max(spectrum(34), spectrum(35)) * 2.369), b16 - dt * 1.50)
+b17 = max(min(1, max(spectrum(36), spectrum(37)) * 2.437), b17 - dt * 1.50)
+b18 = max(min(1, max(spectrum(38), spectrum(39)) * 2.505), b18 - dt * 1.50)
+b19 = max(min(1, max(spectrum(40), spectrum(41)) * 2.572), b19 - dt * 1.50)
+b20 = max(min(1, max(spectrum(42), spectrum(43)) * 2.640), b20 - dt * 1.50)
+b21 = max(min(1, max(spectrum(44), spectrum(45)) * 2.707), b21 - dt * 1.50)
+b22 = max(min(1, max(spectrum(46), spectrum(47)) * 2.775), b22 - dt * 1.50)
+b23 = max(min(1, max(spectrum(48), spectrum(49)) * 2.842), b23 - dt * 1.50)
+b24 = max(min(1, max(spectrum(50), spectrum(51)) * 2.910), b24 - dt * 1.50)
+b25 = max(min(1, max(spectrum(52), spectrum(53)) * 2.978), b25 - dt * 1.50)
+b26 = max(min(1, max(spectrum(54), spectrum(55)) * 3.045), b26 - dt * 1.50)
+b27 = max(min(1, max(spectrum(56), spectrum(57)) * 3.113), b27 - dt * 1.50)
+b28 = max(min(1, max(spectrum(58), spectrum(59)) * 3.180), b28 - dt * 1.50)
+b29 = max(min(1, max(spectrum(61), spectrum(62)) * 3.248), b29 - dt * 1.50)
+turn = turn + dt * play * 0.05
+turn = turn - 6.2831853 * floor(turn / 6.2831853)
+swell = swell + (min(1.2, bass) * play - swell) * min(1, dt * 9)
+"""
+
+[[text]]
+id = "title"
+value = "${track.title}"
+fallback = "Song title"
+font = "panel-ring/BelVizRing.ttf"
+align = "left"
+position = [0.47448, 0.34868]
+size = 114.3
+reference_height = 1080
+max_width = 0.46094
+min_size = 88.6
+color = "#ffffff"
+z = 10
+
+[[text]]
+id = "artist"
+value = "${track.artist}"
+font = "panel-ring/BelVizRing.ttf"
+align = "left"
+position = [0.47448, 0.45632]
+size = 94.3
+reference_height = 1080
+max_width = 0.46094
+min_size = 71.4
+color = "#ff7565"
+z = 10
+
+[[text]]
+id = "time"
+value = "${track.position}"
+font = "panel-ring/BelVizRing.ttf"
+align = "left"
+position = [0.47448, 0.64183]
+size = 65.7
+reference_height = 1080
+color = "#b9b4bc"
+z = 10
+
+[[text]]
+id = "length"
+value = "${track.duration}"
+fallback = " "
+font = "panel-ring/BelVizRing.ttf"
+align = "right"
+position = [0.93542, 0.64183]
+size = 65.7
+reference_height = 1080
+color = "#b9b4bc"
+z = 10
+
+[foreground]
+z = 5
+areas = [[0.0, 0.0, 0.001, 0.001]]
+sprites = 122
+shader = """
+const SCREEN = vec2f(1920., 1080.);
+fn light(c: vec3f) -> vec3f { return c * (c * (c * .305306 + .682171) + .012523); }
+// A box round p; its a is (kind, value, half its size), and sprite_light gets q, in pixels from its middle, y down.
+fn box(p: vec2f, half: vec2f, kind: f32, v: f32, b: vec4f) -> Sprite { return Sprite(p / SCREEN, vec2f(0., -half.y) / 1080., half.x / 1080., vec4f(kind, v, half), b); }
+fn edge(d: f32) -> f32 { return clamp(.5 - d * frame.size.y / 1080., 0., 1.); }
+fn slab(q: vec2f, half: vec2f, r: f32) -> f32 { let d = abs(q) - half + r; return length(max(d, vec2f(0.))) + min(max(d.x, d.y), 0.) - r; }
+// The play sign, or the pause sign, s high from its middle.
+fn sign_of(q: vec2f, s: f32, pause: bool) -> f32 {
+    if (pause) { return slab(vec2f(abs(q.x) - s * .46, q.y), vec2f(s * .22, s * .92), s * .06); }
+    let p = vec2f(q.x + s * .12, abs(q.y)); return max(-p.x - s * .66, dot(p - vec2f(s * .98, 0.), vec2f(.5145, .8575))) ;
+}
+
+fn needle(pin: vec2f, on: vec2f, f0: f32, f1: f32, w: f32, shade: f32) -> Sprite {
+    let a = mix(pin, on, f0) + vec2f(4., 6.) * shade; let b = mix(pin, on, f1) + vec2f(5., 7.) * shade; let h = w + 5. * shade;
+    return Sprite((a + b) * .5 / SCREEN, (b - a) * .5 / 1080., h / 1080., vec4f(1., shade, h, w), vec4f(0.));
+}
+fn arc(x: f32, top: vec2f, r: f32) -> vec2f { return vec2f(top.x + x, top.y + r - sqrt(r * r - x * x)); }
+fn needle_light(c: vec2f, a: vec4f, ink: vec3f, dark: f32) -> vec4f {
+    if (a.y > .5) { return vec4f(0., 0., 0., dark * (1. - c.x * c.x) * (1. - c.x * c.x) * smoothstep(1., .9, abs(c.y))); }
+    let wide = mix(a.w, a.w * .5, c.y * .5 + .5) * .72; let v = edge(abs(c.x) * a.z - wide); return vec4f(ink * (1. - .5 * c.x) * v, v);
+}
+fn decibels(v: f32) -> f32 { return 8.686 * log(max(v, .0005)); }
+// A level bar with a lit part and a soft glow, w and h from its middle.
+fn bar(q: vec2f, w: f32, h: f32, v: f32, off: f32) -> vec2f {
+    let at = -w + 2. * w * v; let d = slab(q, vec2f(w, h), min(h, 4.)); let on = 1. - smoothstep(at - 1., at + 1., q.x); let e = slab(q - vec2f((at - w) * .5, 0.), vec2f(max((at + w) * .5, 0.), h), 1.);
+    return vec2f(edge(d) * mix(off, 1., on), step(.002, v) * exp(-max(e, 0.) / 8.));
+}
+
+fn hash(p: vec2f) -> f32 { return fract(sin(dot(p, vec2f(127.1, 311.7))) * 43758.5453); }
+fn soft(d: f32, w: f32) -> f32 { return exp(-max(d, 0.) / w); }
+// It goes out before the edge of its box.
+fn play_of(q: vec2f, s: f32) -> f32 {
+    let p = vec2f(q.x, abs(q.y)); let a = vec2f(-.78 * s, 0.); let b = vec2f(-.78 * s, .966 * s); let t = vec2f(.86 * s, 0.);
+    let e = t - b; let w = p - b; let d = w - e * clamp(dot(w, e) / dot(e, e), 0., 1.); let g = vec2f(p.x - a.x, p.y - clamp(p.y, 0., b.y)); let in_ = min(p.x - a.x, dot(vec2f(e.y, -e.x), w) / length(e));
+    let far = sqrt(min(dot(d, d), dot(g, g))); return select(far, -far, in_ > 0.);
+}
+fn inside(c: vec2f) -> f32 { return smoothstep(1., .75, max(abs(c.x), abs(c.y))); }
+// Two bars of a pause sign: half their distance, and half their size.
+fn bars_of(q: vec2f, gap: f32, half: vec2f) -> f32 { return slab(vec2f(abs(q.x) - gap, q.y), half, 1.5); }
+fn round_at(c: vec2f, r: vec2f, a: f32) -> vec2f { return c + r * vec2f(sin(a), -cos(a)); }
+fn lvl(v: f32) -> f32 { return clamp(pow(clamp(v, 0., 1.3), .8) * .80, 0., 1.); }
+fn over(t: vec4f, u: vec4f) -> vec4f { return t + u * (1. - t.a); }
+
+// The play sign and the pause sign change into each other: a.y is how much it plays.
+fn state_sign(q: vec2f, s: f32, on: f32) -> vec2f {
+    let a = play_of(q - vec2f(s * .04, 0.), s); let b = bars_of(q, s * .48, vec2f(s * .20, s * .84)); let d = vec2f(a, b);
+    return vec2f(edge(a) * smoothstep(.35, .8, on) + edge(b) * smoothstep(.65, .2, on), mix(b, a, step(.5, on)));
+}
+// A line with a round point: x from 0 to its length, filled up to at.
+fn line_of(q: vec2f, half: f32, at: f32, t: f32, r: f32) -> vec3f { return vec3f(edge(slab(q, vec2f(half, t), t)), step(q.x, -half + 2. * half * at), edge(length(q - vec2f(-half + 2. * half * at, 0.)) - r)); }
+fn mix4(a: vec3f, b: vec3f, c: vec3f, d: vec3f, t: f32) -> vec3f { let u = clamp(t, 0., 1.) * 3.; if (u < 1.) { return mix(a, b, u); } if (u < 2.) { return mix(b, c, u - 1.); } return mix(c, d, u - 2.); }
+
+const CORAL = vec3f(1.0000, 0.1590, 0.1119); const PINK = vec3f(0.9047, 0.0612, 0.3325); const VIOLET = vec3f(0.5333, 0.0467, 0.8714);
+fn sprite(i: u32) -> Sprite {
+    if (i < 120u) {
+        // Three times up and down the tones, each time a little different, so there is music all the way round.
+        let k = f32(i); let w = state(38u) + k * .0523599; let u = 1. - abs(fract(k / 40.) * 2. - 1.); let t = u * 28.9; let j = u32(t); let v = mix(state(8u + j), state(8u + min(j + 1u, 29u)), fract(t));
+        let long = 15. + 82. * clamp(pow(v * (.95 + .45 * u), 1.3) * (.42 + .80 * hash(vec2f(k, 2.))), 0., 1.1); let way = vec2f(sin(w), -cos(w)); let r = 276. + 11. * state(39u); let at = vec2f(466., 530.) + way * (r + long * .5);
+        return Sprite(at / SCREEN, way * (long * .5 + 8.) / 1080., 11. / 1080., vec4f(1., 0., 11., long * .5 + 8.), vec4f(clamp((at.x - 130.) / 672., 0., 1.), long, 0., 0.));
+    }
+    if (i == 120u) { return box(vec2f(466., 530.), vec2f(80.), 2., state(7u), vec4f(0.)); }
+    return box(vec2f(1353.5, 621.), vec2f(465., 30.), 3., state(6u), vec4f(0.));
+}
+fn sprite_light(c: vec2f, uv: vec2f, a: vec4f, b: vec4f) -> vec4f {
+    if (a.x < 1.5) { let q = c.xy * a.zw; let d = length(vec2f(q.x, max(abs(q.y) - a.w + 11., 0.))) - 3.; var k = mix(CORAL, PINK, smoothstep(0., .55, b.x)); k = mix(k, VIOLET, smoothstep(.45, 1., b.x)); return vec4f(k * (edge(d) + .10 * soft(d, 3.) * (1. - edge(d)) * inside(c)), 0.); }
+    let q = vec2f(-c.x, -c.y) * a.zw;
+    if (a.x < 2.5) { return vec4f(vec3f(1.) * state_sign(q, 50., a.y).x, 0.); }
+    let l = line_of(q, 442.5, a.y, 3.2, 12.); return vec4f(mix(mix(vec3f(.075), CORAL, l.y) * l.x, vec3f(1.), l.z), 0.);
+}
+fn foreground(uv: vec2f) -> vec4f { return vec4f(0.); }
+"""

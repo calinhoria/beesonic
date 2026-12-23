@@ -126,6 +126,12 @@ class VisualizerTest {
         assertEquals("m3", PresetPicker(all, VizPlan(PresetOrder.ONE, "m3", pack = VizPack.CLASSIC)).kept!!.name)
         assertEquals(null, PresetPicker(all, VizPlan(PresetOrder.ONE, "a", pack = VizPack.CLASSIC)).kept)
         assertEquals(VizPack.THEMES, VizPack.of("milkdrop"))
+
+        // Themes and scenes share an engine, so one can be asked for while the other pack plays.
+        val scene = Preset("s", "Scene", setOf(VizPack.SCENES))
+        assertEquals("scenes/s.belviz", scene.asset)
+        assertEquals(setOf("Scene"), PresetPicker(all + scene, VizPlan(pack = VizPack.SCENES)).let { p -> List(3) { p.next()!!.name } }.toSet())
+        assertEquals(scene, PresetPicker(all + scene, VizPlan(pack = VizPack.THEMES)).find("Scene"))
     }
 
     @Test

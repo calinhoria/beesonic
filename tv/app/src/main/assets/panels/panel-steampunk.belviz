@@ -1,0 +1,225 @@
+name = "Steampunk"
+version = 1
+# A front panel for a display in an amplifier: glowing oil rises in twelve glass tubes, a long tube fills with the song.
+aspect = 1.7778
+fragment = "fn visualize(uv: vec2f) -> vec3f { return vec3f(0.); }"
+
+[script]
+init = "long = -1; was = 0; fresh = 0; flip = 0; tick = 9; smooth = 0; done = 0; play = 1; b0 = 0; b1 = 0; b2 = 0; b3 = 0; b4 = 0; b5 = 0; b6 = 0; b7 = 0; b8 = 0; b9 = 0; b10 = 0; b11 = 0; top = 0.1; l = 0; r = 0; flow = 0; lamp = 0"
+frame = """
+fresh = max(abs(song_duration - long) > 0.5, (song_position < was - 1.5) * (song_position < 3))
+flip = (1 - fresh) * (flip + dt)
+tick = (abs(song_position - was) < 0.5) * (tick + dt)
+smooth = min(max(smooth + dt * song_playing, song_position), song_position + 0.99)
+was = song_position
+long = song_duration
+done = (song_duration > 0.5) * min(1, smooth / max(1, song_duration))
+play = play + min(max(song_playing - play, -5 * dt), 5 * dt)
+b0 = max(min(1, max(spectrum(2), spectrum(3)) * 1.208), b0 - dt * 1.10)
+b1 = max(min(1, max(spectrum(7), spectrum(8)) * 1.375), b1 - dt * 1.10)
+b2 = max(min(1, max(spectrum(12), spectrum(13)) * 1.542), b2 - dt * 1.10)
+b3 = max(min(1, max(spectrum(18), spectrum(19)) * 1.709), b3 - dt * 1.10)
+b4 = max(min(1, max(spectrum(23), spectrum(24)) * 1.876), b4 - dt * 1.10)
+b5 = max(min(1, max(spectrum(28), spectrum(29)) * 2.043), b5 - dt * 1.10)
+b6 = max(min(1, max(spectrum(34), spectrum(35)) * 2.210), b6 - dt * 1.10)
+b7 = max(min(1, max(spectrum(39), spectrum(40)) * 2.377), b7 - dt * 1.10)
+b8 = max(min(1, max(spectrum(44), spectrum(45)) * 2.544), b8 - dt * 1.10)
+b9 = max(min(1, max(spectrum(50), spectrum(51)) * 2.711), b9 - dt * 1.10)
+b10 = max(min(1, max(spectrum(55), spectrum(56)) * 2.878), b10 - dt * 1.10)
+b11 = max(min(1, max(spectrum(61), spectrum(62)) * 3.045), b11 - dt * 1.10)
+top = max(max(max(level_left, level_right), top - dt * 0.012), 0.03)
+l = l + (level_left / top - l) * min(1, dt * 7)
+r = r + (level_right / top - r) * min(1, dt * 7)
+flow = flow + dt * (0.25 + 0.75 * play)
+flow = flow - 1000 * floor(flow / 1000)
+lamp = lamp + (min(1.5, bass) * play - lamp) * min(1, dt * 14)
+"""
+
+[[image]]
+id = "back"
+source = "panel-steampunk/back.jpg"
+position = [0.5, 0.5]
+size = 1.0
+max_width = 2
+z = 1
+
+[[text]]
+id = "title_edge"
+value = "${track.title}"
+fallback = "Song title"
+font = "panel-steampunk/BelVizBrass.ttf"
+align = "center"
+position = [0.50078, 0.61404]
+size = 139.4
+reference_height = 1080
+max_width = 0.52604
+min_size = 84.8
+color = "#ffe7a8"
+opacity = 0.4
+z = 9
+
+[[text]]
+id = "title"
+value = "${track.title}"
+fallback = "Song title"
+font = "panel-steampunk/BelVizBrass.ttf"
+align = "center"
+position = [0.50000, 0.61172]
+size = 139.4
+reference_height = 1080
+max_width = 0.52604
+min_size = 84.8
+color = "#17120c"
+z = 10
+
+[[text]]
+id = "artist_edge"
+value = "${track.artist}"
+font = "panel-steampunk/BelVizBrass.ttf"
+align = "center"
+position = [0.50078, 0.71249]
+size = 75.8
+reference_height = 1080
+max_width = 0.52604
+min_size = 54.5
+color = "#ffe7a8"
+opacity = 0.4
+z = 9
+
+[[text]]
+id = "artist"
+value = "${track.artist}"
+font = "panel-steampunk/BelVizBrass.ttf"
+align = "center"
+position = [0.50000, 0.71018]
+size = 75.8
+reference_height = 1080
+max_width = 0.52604
+min_size = 54.5
+color = "#17120c"
+z = 10
+
+[[text]]
+id = "time"
+value = "${track.position}"
+font = "panel-steampunk/BelVizBrass.ttf"
+align = "center"
+position = [0.09792, 0.88906]
+size = 121.2
+reference_height = 1080
+max_width = 0.15104
+min_size = 30
+color = "#f3cf93"
+z = 10
+
+[[text]]
+id = "length"
+value = "${track.duration}"
+fallback = " "
+font = "panel-steampunk/BelVizBrass.ttf"
+align = "center"
+position = [0.90729, 0.88906]
+size = 121.2
+reference_height = 1080
+max_width = 0.15104
+min_size = 30
+color = "#f3cf93"
+z = 10
+
+[foreground]
+z = 5
+areas = [[0.0, 0.0, 0.001, 0.001]]
+sprites = 21
+shader = """
+const SCREEN = vec2f(1920., 1080.);
+fn light(c: vec3f) -> vec3f { return c * (c * (c * .305306 + .682171) + .012523); }
+// A box round p; its a is (kind, value, half its size), and sprite_light gets q, in pixels from its middle, y down.
+fn box(p: vec2f, half: vec2f, kind: f32, v: f32, b: vec4f) -> Sprite { return Sprite(p / SCREEN, vec2f(0., -half.y) / 1080., half.x / 1080., vec4f(kind, v, half), b); }
+fn edge(d: f32) -> f32 { return clamp(.5 - d * frame.size.y / 1080., 0., 1.); }
+fn slab(q: vec2f, half: vec2f, r: f32) -> f32 { let d = abs(q) - half + r; return length(max(d, vec2f(0.))) + min(max(d.x, d.y), 0.) - r; }
+// The play sign, or the pause sign, s high from its middle.
+fn sign_of(q: vec2f, s: f32, pause: bool) -> f32 {
+    if (pause) { return slab(vec2f(abs(q.x) - s * .46, q.y), vec2f(s * .22, s * .92), s * .06); }
+    let p = vec2f(q.x + s * .12, abs(q.y)); return max(-p.x - s * .66, dot(p - vec2f(s * .98, 0.), vec2f(.5145, .8575))) ;
+}
+
+fn needle(pin: vec2f, on: vec2f, f0: f32, f1: f32, w: f32, shade: f32) -> Sprite {
+    let a = mix(pin, on, f0) + vec2f(4., 6.) * shade; let b = mix(pin, on, f1) + vec2f(5., 7.) * shade; let h = w + 5. * shade;
+    return Sprite((a + b) * .5 / SCREEN, (b - a) * .5 / 1080., h / 1080., vec4f(1., shade, h, w), vec4f(0.));
+}
+fn arc(x: f32, top: vec2f, r: f32) -> vec2f { return vec2f(top.x + x, top.y + r - sqrt(r * r - x * x)); }
+fn needle_light(c: vec2f, a: vec4f, ink: vec3f, dark: f32) -> vec4f {
+    if (a.y > .5) { return vec4f(0., 0., 0., dark * (1. - c.x * c.x) * (1. - c.x * c.x) * smoothstep(1., .9, abs(c.y))); }
+    let wide = mix(a.w, a.w * .5, c.y * .5 + .5) * .72; let v = edge(abs(c.x) * a.z - wide); return vec4f(ink * (1. - .5 * c.x) * v, v);
+}
+fn decibels(v: f32) -> f32 { return 8.686 * log(max(v, .0005)); }
+// A level bar with a lit part and a soft glow, w and h from its middle.
+fn bar(q: vec2f, w: f32, h: f32, v: f32, off: f32) -> vec2f {
+    let at = -w + 2. * w * v; let d = slab(q, vec2f(w, h), min(h, 4.)); let on = 1. - smoothstep(at - 1., at + 1., q.x); let e = slab(q - vec2f((at - w) * .5, 0.), vec2f(max((at + w) * .5, 0.), h), 1.);
+    return vec2f(edge(d) * mix(off, 1., on), step(.002, v) * exp(-max(e, 0.) / 8.));
+}
+
+const TUBES = array<f32, 12>(511., 583., 654., 764., 835., 907., 1015., 1086., 1157., 1270., 1340., 1410.);
+fn hand(m: u32, v: f32, shade: f32) -> Sprite {
+    let pin = vec2f(select(270., 1652., m == 1u), 264.); let f = clamp(pow(clamp(v, 0., 1.3), .8) * .78, 0., 1.); let a = (f - .5) * 4.2;
+    return needle(pin, pin + vec2f(sin(a), -cos(a)) * 130., -.24, 1., 4.2, shade);
+}
+fn sprite(i: u32) -> Sprite {
+    if (i < 12u) { var t = TUBES; return box(vec2f(t[i], 244.), vec2f(36., 138.), 2., .05 + .93 * state(8u + i), vec4f(f32(i), 0., 0., 0.)); }
+    switch i {
+        case 12u: { return hand(0u, state(21u), 1.); }
+        case 13u: { return hand(1u, state(22u), 1.); }
+        case 14u: { return hand(0u, state(21u), 0.); }
+        case 15u: { return hand(1u, state(22u), 0.); }
+        case 16u: { return box(vec2f(958.5, 965.), vec2f(560., 80.), 3., state(6u), vec4f(0.)); }
+        case 17u: { return box(vec2f(239., 676.5), vec2f(128.), 4., state(7u), vec4f(0.)); }
+        case 18u: { return box(vec2f(1697.5, 676.5), vec2f(128.), 5., 1. - state(7u), vec4f(0.)); }
+        case 19u: { return box(vec2f(960., 690.), vec2f(560., 165.), 6., state(24u), vec4f(0.)); }
+        default: { return box(vec2f(960., 534.), vec2f(150., 60.), 7., state(24u), vec4f(0.)); }
+    }
+}
+fn hash(p: vec2f) -> f32 { return fract(sin(dot(p, vec2f(127.1, 311.7))) * 43758.5453); }
+// Small bubbles in cells of s pixels, on their way up.
+fn bubbles(q: vec2f, s: f32, way: f32, seed: f32) -> f32 {
+    let p = vec2f(q.x, q.y + way) / s; let g = floor(p); let n = hash(g + seed); if (n < .62) { return 0.; }
+    let at = vec2f(.3 + .4 * hash(g + seed + 7.), .3 + .4 * hash(g + seed + 13.)); let r = (.05 + .11 * (n - .62) / .38); let d = length(p - g - at) - r;
+    return clamp(.5 - d * s, 0., 1.) * (.35 + .65 * smoothstep(-r, 0., d));
+}
+const AMBER = vec3f(1., .30, .012);
+fn sprite_light(c: vec2f, uv: vec2f, a: vec4f, b: vec4f) -> vec4f {
+    let q = vec2f(-c.x, -c.y) * a.zw;
+    if (a.x < 1.5) { return needle_light(c, a, vec3f(.010, .009, .008), .30); }
+    if (a.x < 2.5) {
+        // The oil, from the foot of the tube at 121 down to its top; its surface is a flat ellipse.
+        let top = 121. - 242. * a.y; let bend = 3.5 * sqrt(max(1. - q.x * q.x / 441., 0.)); let d = max(slab(q - vec2f(0., (top + 121.) * .5), vec2f(21., (121. - top) * .5), 3.), -1e3);
+        let lit = edge(max(d, top - bend - q.y)); let x = q.x / 21.; let deep = clamp((q.y - top) / 242., 0., 1.);
+        var oil = mix(vec3f(1., .215, .004), vec3f(.62, .075, .001), deep) * (.42 + .58 * (1. - x * x)); oil += vec3f(1., .24, .008) * .30 * exp(-pow((x + .35) * 5., 2.));
+        oil += vec3f(1., .62, .14) * bubbles(q, 13., state(23u) * (26. + 5. * (b.x % 4.)), b.x * 17.) * .8;
+        let e = length(vec2f(q.x / 21., (q.y - top) / 3.6)); oil = mix(oil, vec3f(1., .62, .16), edge((e - 1.) * 3.6) * .8);
+        let o = length(max(abs(q - vec2f(0., (top + 121.) * .5)) - vec2f(20., (121. - top) * .5), vec2f(0.)));
+        let glow = AMBER * .10 * exp(-o / 6.) * smoothstep(36., 24., abs(q.x)) * smoothstep(138., 126., abs(q.y)) * (1. - lit);
+        return vec4f(oil * lit + glow, lit * .88);
+    }
+    if (a.x < 3.5) {
+        let at = -526.5 + 1053. * a.y; let h = 47.; let ends = slab(q, vec2f(526.5, h), 16.); let bend = 5. * sqrt(max(1. - q.y * q.y / (h * h), 0.));
+        let lit = edge(max(ends, q.x - at - bend)) * step(.0005, a.y); let y = q.y / h;
+        var oil = mix(vec3f(.50, .070, .001), vec3f(1., .40, .001), smoothstep(-.75, .72, y)); oil *= 1. - .55 * smoothstep(.72, 1., y);
+        oil += vec3f(1., .60, .10) * (bubbles(q, 17., state(23u) * 11., 3.) + .7 * bubbles(q + 5., 29., state(23u) * 17., 51.)) * .75;
+        oil += vec3f(1., .50, .06) * .8 * exp(-pow((q.x - at - bend) / 2.6, 2.));
+        let o = length(max(abs(q - vec2f((at - 526.5) * .5, 0.)) - vec2f((at + 526.5) * .5, h), vec2f(0.)));
+        return vec4f(oil * lit + AMBER * .07 * exp(-o / 9.) * (1. - lit) * smoothstep(80., 62., abs(q.y)), lit * .88);
+    }
+    if (a.x < 5.5) {
+        // The signs light up from behind their enamel.
+        let pause = a.x > 4.5; var d = 0.;
+        if (pause) { d = slab(vec2f(abs(q.x) - 33., q.y), vec2f(20., 70.5), 5.); } else { let r = 5.; let v = vec2f(q.x, abs(q.y)); d = max(-v.x - 57. + r, dot(v - vec2f(64. - r * 1.5, 0.), vec2f(.5145, .8575))); d = select(d, length(max(vec2f(d), vec2f(0.))), false) - r * .4; }
+        let s = edge(d - 2.5); let hot = mix(vec3f(1., .20, .001), vec3f(1., .60, .012), smoothstep(1., -12., d));
+        let halo = vec3f(1., .16, .004) * (.42 * exp(-max(d, 0.) / 7.) + .10 * exp(-max(d, 0.) / 30.)) * smoothstep(122., 86., length(q)) * (1. - s);
+        return vec4f((hot * s + halo) * a.y, s * a.y);
+    }
+    // The lamp follows the bass a little.
+    if (a.x < 6.5) { let d = q + vec2f(0., 165.); let w = d.x / (150. + d.y * .55); return vec4f(vec3f(1., .42, .06) * .16 * a.y * exp(-w * w * 1.6) * smoothstep(330., 20., d.y) * smoothstep(0., 40., d.y) * smoothstep(1., .8, abs(c.x)), 0.); }
+    let g = length(q / vec2f(1.7, 1.)); return vec4f(vec3f(1., .55, .12) * (.10 + .55 * a.y) * exp(-g * g / 500.) * smoothstep(1., .7, length(c)), 0.);
+}
+fn foreground(uv: vec2f) -> vec4f { return vec4f(0.); }
+"""

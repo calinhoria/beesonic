@@ -1,0 +1,220 @@
+name = "Fluorescent Display"
+version = 1
+# A front panel for a display in an amplifier: the glowing glass of the eighties, with a spectrum and two level bars.
+aspect = 1.7778
+fragment = "fn visualize(uv: vec2f) -> vec3f { return vec3f(0.); }"
+
+[script]
+init = "long = -1; was = 0; fresh = 0; flip = 0; tick = 9; smooth = 0; done = 0; play = 1; b0 = 0; b1 = 0; b2 = 0; b3 = 0; b4 = 0; b5 = 0; b6 = 0; b7 = 0; b8 = 0; b9 = 0; b10 = 0; b11 = 0; b12 = 0; b13 = 0; b14 = 0; b15 = 0; b16 = 0; b17 = 0; b18 = 0; b19 = 0; b20 = 0; b21 = 0; b22 = 0; b23 = 0; p0 = 0; p1 = 0; p2 = 0; p3 = 0; p4 = 0; p5 = 0; p6 = 0; p7 = 0; p8 = 0; p9 = 0; p10 = 0; p11 = 0; p12 = 0; p13 = 0; p14 = 0; p15 = 0; p16 = 0; p17 = 0; p18 = 0; p19 = 0; p20 = 0; p21 = 0; p22 = 0; p23 = 0; top = 0.1; l = 0; r = 0"
+frame = """
+fresh = max(abs(song_duration - long) > 0.5, (song_position < was - 1.5) * (song_position < 3))
+flip = (1 - fresh) * (flip + dt)
+tick = (abs(song_position - was) < 0.5) * (tick + dt)
+smooth = min(max(smooth + dt * song_playing, song_position), song_position + 0.99)
+was = song_position
+long = song_duration
+done = (song_duration > 0.5) * min(1, smooth / max(1, song_duration))
+play = play + min(max(song_playing - play, -5 * dt), 5 * dt)
+b0 = max(min(1, max(spectrum(2), spectrum(3)) * 1.150), b0 - dt * 1.50)
+p0 = max(b0, p0 - dt * 0.35)
+b1 = max(min(1, max(spectrum(4), spectrum(5)) * 1.226), b1 - dt * 1.50)
+p1 = max(b1, p1 - dt * 0.35)
+b2 = max(min(1, max(spectrum(7), spectrum(8)) * 1.302), b2 - dt * 1.50)
+p2 = max(b2, p2 - dt * 0.35)
+b3 = max(min(1, max(spectrum(9), spectrum(10)) * 1.378), b3 - dt * 1.50)
+p3 = max(b3, p3 - dt * 0.35)
+b4 = max(min(1, max(spectrum(12), spectrum(13)) * 1.454), b4 - dt * 1.50)
+p4 = max(b4, p4 - dt * 0.35)
+b5 = max(min(1, max(spectrum(14), spectrum(15)) * 1.530), b5 - dt * 1.50)
+p5 = max(b5, p5 - dt * 0.35)
+b6 = max(min(1, max(spectrum(17), spectrum(18)) * 1.607), b6 - dt * 1.50)
+p6 = max(b6, p6 - dt * 0.35)
+b7 = max(min(1, max(spectrum(19), spectrum(20)) * 1.683), b7 - dt * 1.50)
+p7 = max(b7, p7 - dt * 0.35)
+b8 = max(min(1, max(spectrum(22), spectrum(23)) * 1.759), b8 - dt * 1.50)
+p8 = max(b8, p8 - dt * 0.35)
+b9 = max(min(1, max(spectrum(25), spectrum(26)) * 1.835), b9 - dt * 1.50)
+p9 = max(b9, p9 - dt * 0.35)
+b10 = max(min(1, max(spectrum(27), spectrum(28)) * 1.911), b10 - dt * 1.50)
+p10 = max(b10, p10 - dt * 0.35)
+b11 = max(min(1, max(spectrum(30), spectrum(31)) * 1.987), b11 - dt * 1.50)
+p11 = max(b11, p11 - dt * 0.35)
+b12 = max(min(1, max(spectrum(32), spectrum(33)) * 2.063), b12 - dt * 1.50)
+p12 = max(b12, p12 - dt * 0.35)
+b13 = max(min(1, max(spectrum(35), spectrum(36)) * 2.139), b13 - dt * 1.50)
+p13 = max(b13, p13 - dt * 0.35)
+b14 = max(min(1, max(spectrum(37), spectrum(38)) * 2.215), b14 - dt * 1.50)
+p14 = max(b14, p14 - dt * 0.35)
+b15 = max(min(1, max(spectrum(40), spectrum(41)) * 2.291), b15 - dt * 1.50)
+p15 = max(b15, p15 - dt * 0.35)
+b16 = max(min(1, max(spectrum(43), spectrum(44)) * 2.367), b16 - dt * 1.50)
+p16 = max(b16, p16 - dt * 0.35)
+b17 = max(min(1, max(spectrum(45), spectrum(46)) * 2.443), b17 - dt * 1.50)
+p17 = max(b17, p17 - dt * 0.35)
+b18 = max(min(1, max(spectrum(48), spectrum(49)) * 2.520), b18 - dt * 1.50)
+p18 = max(b18, p18 - dt * 0.35)
+b19 = max(min(1, max(spectrum(50), spectrum(51)) * 2.596), b19 - dt * 1.50)
+p19 = max(b19, p19 - dt * 0.35)
+b20 = max(min(1, max(spectrum(53), spectrum(54)) * 2.672), b20 - dt * 1.50)
+p20 = max(b20, p20 - dt * 0.35)
+b21 = max(min(1, max(spectrum(55), spectrum(56)) * 2.748), b21 - dt * 1.50)
+p21 = max(b21, p21 - dt * 0.35)
+b22 = max(min(1, max(spectrum(58), spectrum(59)) * 2.824), b22 - dt * 1.50)
+p22 = max(b22, p22 - dt * 0.35)
+b23 = max(min(1, max(spectrum(61), spectrum(62)) * 2.900), b23 - dt * 1.50)
+p23 = max(b23, p23 - dt * 0.35)
+top = max(max(max(level_left, level_right), top - dt * 0.012), 0.03)
+l = max(min(1, 0.95 * level_left / top), l - dt * 1.1)
+r = max(min(1, 0.95 * level_right / top), r - dt * 1.1)
+"""
+
+[[image]]
+id = "back"
+source = "panel-fluorescent/back.jpg"
+position = [0.5, 0.5]
+size = 1.0
+max_width = 2
+z = 1
+
+[[text]]
+id = "title"
+value = "${track.title}"
+fallback = "Song title"
+font = "panel-fluorescent/BelVizTube.ttf"
+align = "center"
+position = [0.50000, 0.12593]
+size = 168
+reference_height = 1080
+max_width = 0.90104
+min_size = 104
+scroll_step = 0.6
+color = "#5cf5df"
+z = 10
+
+[[text]]
+id = "artist"
+value = "${track.artist}"
+font = "panel-fluorescent/BelVizTube.ttf"
+align = "center"
+position = [0.50000, 0.23333]
+size = 84
+reference_height = 1080
+max_width = 0.78125
+min_size = 60
+scroll_step = 0.6
+color = "#5cf5df"
+z = 10
+
+[[text]]
+id = "slots"
+value = "88:88"
+font = "panel-fluorescent/DSEG7Classic-BoldItalic.ttf"
+align = "right"
+position = [0.95625, 0.48889]
+size = 132
+reference_height = 1080
+color = "#5cf5df"
+opacity = 0.03
+z = 9
+
+[[text]]
+id = "time"
+value = "${track.position}"
+font = "panel-fluorescent/DSEG7Classic-BoldItalic.ttf"
+align = "right"
+position = [0.95625, 0.48889]
+size = 132
+reference_height = 1080
+max_width = 0.21354
+color = "#5cf5df"
+z = 10
+
+[[text]]
+id = "length"
+value = "${track.duration}"
+fallback = " "
+font = "panel-fluorescent/DSEG7Classic-BoldItalic.ttf"
+align = "right"
+position = [0.95625, 0.61296]
+size = 56
+reference_height = 1080
+color = "#5cf5df"
+z = 10
+
+[[text]]
+id = "l_"
+value = "L"
+font = "panel-fluorescent/BelVizTube.ttf"
+align = "center"
+position = [0.05833, 0.81296]
+size = 84
+reference_height = 1080
+color = "#5cf5df"
+z = 10
+
+[[text]]
+id = "r_"
+value = "R"
+font = "panel-fluorescent/BelVizTube.ttf"
+align = "center"
+position = [0.05833, 0.89815]
+size = 84
+reference_height = 1080
+color = "#5cf5df"
+z = 10
+
+[foreground]
+z = 5
+areas = [[0.0, 0.0, 0.001, 0.001]]
+sprites = 6
+shader = """
+const SCREEN = vec2f(1920., 1080.);
+fn light(c: vec3f) -> vec3f { return c * (c * (c * .305306 + .682171) + .012523); }
+// A box round p; its a is (kind, value, half its size), and sprite_light gets q, in pixels from its middle, y down.
+fn box(p: vec2f, half: vec2f, kind: f32, v: f32, b: vec4f) -> Sprite { return Sprite(p / SCREEN, vec2f(0., -half.y) / 1080., half.x / 1080., vec4f(kind, v, half), b); }
+fn edge(d: f32) -> f32 { return clamp(.5 - d * frame.size.y / 1080., 0., 1.); }
+fn slab(q: vec2f, half: vec2f, r: f32) -> f32 { let d = abs(q) - half + r; return length(max(d, vec2f(0.))) + min(max(d.x, d.y), 0.) - r; }
+// The play sign, or the pause sign, s high from its middle.
+fn sign_of(q: vec2f, s: f32, pause: bool) -> f32 {
+    if (pause) { return slab(vec2f(abs(q.x) - s * .46, q.y), vec2f(s * .22, s * .92), s * .06); }
+    let p = vec2f(q.x + s * .12, abs(q.y)); return max(-p.x - s * .66, dot(p - vec2f(s * .98, 0.), vec2f(.5145, .8575))) ;
+}
+
+fn sprite(i: u32) -> Sprite {
+    switch i {
+        case 0u: { return box(vec2f(727., 532.), vec2f(640., 204.), 1., 0., vec4f(0.)); }
+        case 1u, 2u: { return box(vec2f(1002., 878. + 92. * f32(i - 1u)), vec2f(832., 30.), 2., select(state(58u), state(57u), i == 1u), vec4f(0.)); }
+        case 3u: { return box(vec2f(960., 786.), vec2f(872., 15.), 3., state(6u), vec4f(0.)); }
+        case 4u: { return box(vec2f(1610., 372.), vec2f(64.), 4., state(7u), vec4f(0.)); }
+        default: { return box(vec2f(1762., 372.), vec2f(64.), 5., 1. - state(7u), vec4f(0.)); }
+    }
+}
+const TEAL = vec3f(.055, .86, .68);
+const WARM = vec3f(1., .25, .035);
+const RED = vec3f(1., .045, .02);
+fn sprite_light(c: vec2f, uv: vec2f, a: vec4f, b: vec4f) -> vec4f {
+    let q = vec2f(-c.x, -c.y) * a.zw; let p = q + a.zw;
+    // The fine grid in front of the glowing parts.
+    let mesh = .86 + .14 * step(.22, fract(p.x / 6.));
+    if (a.x < 1.5) {
+        let col = floor(p.x / 53.333); let row = floor((408. - p.y) / 13.6); let i = u32(clamp(col, 0., 23.));
+        let in_ = vec2f(p.x - col * 53.333 - 26.67, (408. - p.y) - row * 13.6 - 6.8);
+        let v = state(8u + i) * 30.; let peak = floor(min(state(32u + i) * 30., 29.));
+        var on = clamp((v - row) * 2., 0., 1.); if (row == peak && peak > .5) { on = 1.; }
+        let hot = select(select(TEAL, WARM, row > 18.5), RED, row > 23.5 || (row == peak && v < row));
+        let d = slab(in_, vec2f(20., 4.6), 1.);
+        return vec4f(hot * mesh * (edge(d) * mix(.0045, .9, on) + on * .05 * exp(-max(d, 0.) / 3.)), 0.);
+    }
+    if (a.x < 2.5) {
+        let k = floor(p.x / 18.9); let on = clamp((a.y * 88. - k) * 2., 0., 1.); let hot = select(select(TEAL, WARM, k > 63.5), RED, k > 74.5); let d = slab(vec2f(p.x - k * 18.9 - 9.45, q.y), vec2f(7., 25.), 1.);
+        return vec4f(hot * mesh * (edge(d) * mix(.0045, .85, on) + on * .05 * exp(-max(d, 0.) / 3.)), 0.);
+    }
+    if (a.x < 3.5) {
+        let k = floor(p.x / 29.0667); let on = clamp(a.y * 60. - k, 0., 1.); let d = slab(vec2f(p.x - k * 29.0667 - 14.53, q.y), vec2f(12., 9.), 1.);
+        return vec4f(TEAL * mesh * (edge(d) * mix(.010, .9, on) + on * .06 * exp(-max(d, 0.) / 4.)), 0.);
+    }
+    let d = sign_of(q, 40., a.x > 4.5);
+    return vec4f(TEAL * mesh * (edge(d) * mix(.010, .95, a.y) + a.y * .10 * exp(-max(d, 0.) / 7.) * smoothstep(64., 48., length(q))), 0.);
+}
+fn foreground(uv: vec2f) -> vec4f { return vec4f(0.); }
+"""

@@ -1,0 +1,164 @@
+name = "Liquid metal"
+version = 1
+# A pool of liquid metal: the spectrum raises spikes in it, bass makes waves and beats throw off drops.
+# Everything is computed: see liquidmetal/liquidmetal.wgsl. Made for a fast graphics card.
+fragment = """
+@group(1) @binding(0) var picture: texture_2d<f32>;
+@group(1) @binding(1) var glow1: texture_2d<f32>;
+@group(1) @binding(2) var linear: sampler;
+// Film curve by Krzysztof Narkowicz (ACES fit).
+fn film(x: vec3f) -> vec3f { return clamp(x * (2.51 * x + .03) / (x * (2.43 * x + .59) + .14), vec3f(0.), vec3f(1.)); }
+fn visualize(uv: vec2f) -> vec3f {
+    let sharp = textureSampleLevel(picture, linear, uv, 0.).rgb;
+    let glow = textureSampleLevel(glow1, linear, uv, 0.).rgb / 5.;
+    var c = mix(sharp, glow, 0.14) * 1.15;
+    let q = uv - .5;
+    c *= 1. - 0.5 * dot(q, q);
+    c = film(c);
+    // Grain hides the steps in dark gradients.
+    let g = fract(sin(dot(uv * frame.size + fract(frame.time) * 61., vec2f(12.9898, 78.233))) * 43758.547);
+    return max(c + (g - .5) * .006 * (.2 + sqrt(c)), vec3f(0.));
+}
+"""
+
+[scene]
+shader = "liquidmetal/liquidmetal.wgsl"
+
+[[scene.buffer]]
+name = "mood"
+size = 48
+
+[[scene.buffer]]
+name = "eye"
+size = 64
+
+[[scene.buffer]]
+name = "spikes"
+size = 976
+
+[[scene.buffer]]
+name = "drops"
+size = 320
+
+[[scene.texture]]
+name = "waves"
+size = [384, 384]
+keep = true
+
+[[scene.texture]]
+name = "ground"
+size = [768, 768]
+
+[[scene.texture]]
+name = "tilt"
+size = [768, 768]
+
+[[scene.texture]]
+name = "raw"
+scale = 1.0
+
+[[scene.texture]]
+name = "picture"
+scale = 1.0
+
+[[scene.texture]]
+name = "glow1"
+scale = 0.5
+
+[[scene.texture]]
+name = "glow2"
+scale = 0.25
+
+[[scene.texture]]
+name = "glow3"
+scale = 0.125
+
+[[scene.texture]]
+name = "glow4"
+scale = 0.0625
+
+[[scene.texture]]
+name = "glow5"
+scale = 0.03125
+
+[[scene.texture]]
+name = "glow6"
+scale = 0.015625
+
+[[scene.pass]]
+compute = "listen"
+
+[[scene.pass]]
+compute = "swing"
+groups = [48, 48, 1]
+repeat = 2
+
+[[scene.pass]]
+compute = "raise"
+groups = [96, 96, 1]
+
+[[scene.pass]]
+compute = "lean"
+groups = [96, 96, 1]
+
+[[scene.pass]]
+fragment = "draw"
+target = "raw"
+
+[[scene.pass]]
+fragment = "smooth_edges"
+target = "picture"
+
+[[scene.pass]]
+fragment = "down1"
+target = "glow1"
+
+[[scene.pass]]
+fragment = "down2"
+target = "glow2"
+
+[[scene.pass]]
+fragment = "down3"
+target = "glow3"
+
+[[scene.pass]]
+fragment = "down4"
+target = "glow4"
+
+[[scene.pass]]
+fragment = "down5"
+target = "glow5"
+
+[[scene.pass]]
+fragment = "down6"
+target = "glow6"
+
+[[scene.pass]]
+fragment = "up5"
+target = "glow5"
+blend = "add"
+load = true
+
+[[scene.pass]]
+fragment = "up4"
+target = "glow4"
+blend = "add"
+load = true
+
+[[scene.pass]]
+fragment = "up3"
+target = "glow3"
+blend = "add"
+load = true
+
+[[scene.pass]]
+fragment = "up2"
+target = "glow2"
+blend = "add"
+load = true
+
+[[scene.pass]]
+fragment = "up1"
+target = "glow1"
+blend = "add"
+load = true

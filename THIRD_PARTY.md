@@ -14,7 +14,8 @@
 | projectM 4.1.8, built into `projectm_web.wasm` by `server/web/projectm/build.sh` with [Emscripten](https://emscripten.org), for the server's visualizer folder | server | LGPL-2.1; Emscripten: MIT |
 | MilkDrop presets (`tv/app/src/main/assets/milkdrop` and `milkdrop-full`), by the authors named in each file name | TV | as shared by their authors with MilkDrop and projectM |
 | Berkshire Swash, Bungee, Caveat Brush, Cinzel Decorative, Forum, Lobster, Michroma, Milonga, Modak, New Rocker, Pacifico, Pirata One, Protest Revolution, Racing Sans One, Righteous, Rubik Wet Paint, Saira Stencil One, Sedgwick Ave Display, Tilt Neon, Uncial Antiqua and VT323 fonts, from Google Fonts (`tv/app/src/main/assets/belviz`) | TV | OFL-1.1, texts beside them |
-| Pictures of the visualizer presets (`tv/app/src/main/assets/belviz`), generated with ChatGPT images | TV | part of BeeSonic |
+| Albert Sans, Anton, Archivo, Bangers, Barlow Condensed, Caveat Brush, Doto, DSEG7, Figtree, Hanken Grotesk, IBM Plex Mono, Jost, Lato, League Spartan, Manrope, Montserrat, Mulish, Nunito, Nunito Sans, Outfit, Oxanium, Plus Jakarta Sans, Poppins, Public Sans, Quicksand, Red Hat Display, Rubik, Saira, Sora, Urbanist and Work Sans fonts, some changed and renamed (`tv/app/src/main/assets/panels`) | TV | OFL-1.1, texts beside them |
+| Pictures of the visualizer presets (`tv/app/src/main/assets/belviz`, `panels` and the woods in `scenes/oldradio`), generated with ChatGPT images | TV | part of BeeSonic |
 | Temperature from [Open-Meteo](https://open-meteo.com), and the place of an internet address from [ipwho.is](https://ipwho.is) | server, TV | CC BY 4.0; as published by ipwho.is |
 | Lyrics from [LRCLIB](https://lrclib.net), fetched by the server and kept in its database | server | as published by LRCLIB |
 | desugar_jdk_libs | TV | GPL-2.0 with Classpath Exception |

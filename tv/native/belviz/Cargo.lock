@@ -70,6 +70,7 @@ dependencies = [
  "bytemuck",
  "fontdue",
  "image",
+ "js-sys",
  "libc",
  "lofty",
  "naga",
