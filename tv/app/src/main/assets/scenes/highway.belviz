@@ -1,0 +1,139 @@
+name = "Night highway"
+version = 1
+# A drive through a city in the rain: the towers are the spectrum, and the wet road mirrors them.
+# Everything is computed: see highway/highway.wgsl. Made for a fast graphics card.
+fragment = """
+@group(1) @binding(0) var picture: texture_2d<f32>;
+@group(1) @binding(1) var glow1: texture_2d<f32>;
+@group(1) @binding(2) var glow3: texture_2d<f32>;
+@group(1) @binding(3) var linear: sampler;
+fn film(x: vec3f) -> vec3f { return clamp(x * (2.51 * x + .03) / (x * (2.43 * x + .59) + .14), vec3f(0.), vec3f(1.)); }
+fn chance(p: vec2f) -> f32 { return fract(sin(dot(p, vec2f(127.1, 311.7))) * 43758.547); }
+// Rain in front of the lens: it is seen where there is light behind it.
+fn rain(uv: vec2f) -> f32 {
+    var sum = 0.;
+    for (var k = 0; k < 4; k++) {
+        let f = f32(k); let near = 1. + f * .55; let lean = .10 + (uv.x - .5) * .34; let p = vec2f((uv.x + uv.y * lean) * 1.7778 * 78. / near, uv.y * 5.2 / near); let column = floor(p.x); let h = chance(vec2f(column, f + 2.)); let y = p.y - frame.time * (5.5 + 2.5 * h) / sqrt(near) + h * 31.; let row = floor(y); let g = chance(vec2f(column, row + f * 17.));
+        if (g > .42) { continue; } let q = vec2f(p.x - column - .5 - (h - .5) * .7, y - row); let thin = exp(-q.x * q.x * 90. * near); sum += thin * smoothstep(0., .5, q.y) * smoothstep(.75, .55, q.y) * (.35 + g) * (.55 + .2 * f);
+    }
+    return sum;
+}
+fn visualize(uv: vec2f) -> vec3f {
+    let sharp = textureSampleLevel(picture, linear, uv, 0.).rgb;
+    let glow = textureSampleLevel(glow1, linear, uv, 0.).rgb / 5.;
+    let back = textureSampleLevel(glow3, linear, uv, 0.).rgb / 3.;
+    var c = mix(sharp, glow, .17) * 1.35;
+    c += rain(uv) * (min(back, vec3f(1.6)) * .62 + vec3f(.0035, .004, .005));
+    let q = uv - .5;
+    c *= 1. - .62 * dot(q, q);
+    c = film(c);
+    // Grain hides the steps in dark gradients.
+    let g = fract(sin(dot(uv * frame.size + fract(frame.time) * 61., vec2f(12.9898, 78.233))) * 43758.547);
+    return max(c + (g - .5) * .006 * (.2 + sqrt(c)), vec3f(0.));
+}
+"""
+
+[scene]
+shader = "highway/highway.wgsl"
+
+[[scene.buffer]]
+name = "drive"
+size = 752
+
+[[scene.texture]]
+name = "mirror"
+scale = 0.5
+
+[[scene.texture]]
+name = "picture"
+scale = 1.0
+
+[[scene.texture]]
+name = "glow1"
+scale = 0.5
+
+[[scene.texture]]
+name = "glow2"
+scale = 0.25
+
+[[scene.texture]]
+name = "glow3"
+scale = 0.125
+
+[[scene.texture]]
+name = "glow4"
+scale = 0.0625
+
+[[scene.texture]]
+name = "glow5"
+scale = 0.03125
+
+[[scene.texture]]
+name = "glow6"
+scale = 0.015625
+
+[[scene.pass]]
+compute = "listen"
+
+[[scene.pass]]
+fragment = "reflect_"
+target = "mirror"
+
+[[scene.pass]]
+fragment = "draw"
+target = "picture"
+
+[[scene.pass]]
+fragment = "down1"
+target = "glow1"
+
+[[scene.pass]]
+fragment = "down2"
+target = "glow2"
+
+[[scene.pass]]
+fragment = "down3"
+target = "glow3"
+
+[[scene.pass]]
+fragment = "down4"
+target = "glow4"
+
+[[scene.pass]]
+fragment = "down5"
+target = "glow5"
+
+[[scene.pass]]
+fragment = "down6"
+target = "glow6"
+
+[[scene.pass]]
+fragment = "up5"
+target = "glow5"
+blend = "add"
+load = true
+
+[[scene.pass]]
+fragment = "up4"
+target = "glow4"
+blend = "add"
+load = true
+
+[[scene.pass]]
+fragment = "up3"
+target = "glow3"
+blend = "add"
+load = true
+
+[[scene.pass]]
+fragment = "up2"
+target = "glow2"
+blend = "add"
+load = true
+
+[[scene.pass]]
+fragment = "up1"
+target = "glow1"
+blend = "add"
+load = true
+

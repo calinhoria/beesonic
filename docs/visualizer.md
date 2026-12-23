@@ -10,7 +10,8 @@ projectM. Not on iPhone or iPad, where it would stop the music when the screen t
 
 The high-end scenes are computed and lit as they play: a fountain whose jets are the spectrum, a disco ball with
 lasers and smoke, an orb of paint in water that the song leaves as a waveform, liquid metal, a plasma globe, Tesla
-coils, an old radio, a hi-fi stack and a marble machine. They are for a fast graphics card; a lower quality in Settings → Visualizer
+coils, an old radio, a hi-fi stack, a marble machine, a drive through a
+rainy city at night, and ink in water. They are for a fast graphics card; a lower quality in Settings → Visualizer
 makes them lighter.
 
 All need the **visualizer folder** on the server, about 110 MB. It is not part of the program; without it everything

@@ -56,7 +56,7 @@ up and down change the scene, left and right change the song, OK plays and pause
 
 **Visualizer presets** on the settings page chooses the pack: BeeSonic's own themes (the default), front panels,
 high-end scenes, or MilkDrop presets in two sizes, classic (124) and full (277, some heavier). The **front panels** are
-for a display built into an amplifier or a rack: thirty panels with the song, its progress and a play or pause sign. Their
+for a display built into an amplifier or a rack: fifty-six panels with the song, its progress and a play or pause sign. Their
 small letters are sharpest at **Quality** Full. The **high-end scenes** need a fast graphics chip and are slow on most TVs. The page lists the chosen pack's presets, with a search box: a tap starts one on the TV at once, and the star keeps it as a
 favorite. These apply as they are changed:
 

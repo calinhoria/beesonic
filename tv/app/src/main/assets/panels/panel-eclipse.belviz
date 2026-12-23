@@ -1,0 +1,261 @@
+name = "Eclipse"
+version = 1
+# A front panel for a display in an amplifier: a black disc before the sun, whose burning corona is the spectrum.
+aspect = 1.7778
+fragment = """
+const SUN = vec2f(960., 530.); const RIM = 382.; const LOBES = 16u;
+fn sq(x: f32) -> f32 { return x * x; }
+fn hash1(p: vec2f) -> f32 { var q = fract(vec3f(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+// Noise that closes round the ring: x goes once round in n steps.
+fn ring_noise(x: f32, y: f32, n: f32) -> f32 {
+    let p = vec2f(fract(x) * n, y); let i = floor(p); let f = p - i; let u = f * f * (3. - 2. * f); let e = (i.x + 1.) % n;
+    return mix(mix(hash1(i), hash1(vec2f(e, i.y)), u.x), mix(hash1(vec2f(i.x, i.y + 1.)), hash1(vec2f(e, i.y + 1.)), u.x), u.y);
+}
+fn heat(t: f32) -> vec3f { let x = clamp(t, 0., 1.) * 4.; if (x < 1.) { return mix(vec3f(0.0252, 0.0037, 0.2016), vec3f(0.4342, 0.0137, 0.5271), x); } if (x < 2.) { return mix(vec3f(0.4342, 0.0137, 0.5271), vec3f(1.0000, 0.0284, 0.0545), x - 1.); } if (x < 3.) { return mix(vec3f(1.0000, 0.0284, 0.0545), vec3f(1.0000, 0.2542, 0.0116), x - 2.); } return mix(vec3f(1.0000, 0.2542, 0.0116), vec3f(1.0000, 0.7454, 0.3515), x - 3.); }
+fn voice(i: u32) -> f32 { return state(28u + (i * 5u + 2u) % LOBES); }
+fn burst(i: u32) -> f32 { return state(44u + (i * 5u + 2u) % LOBES); }
+// The sound at an angle, soft between one tongue and the next: its level, and how fresh its last beat is.
+fn sound_at(a: f32) -> vec2f { let x = fract(a) * f32(LOBES); let i = u32(x); let j = (i + 1u) % LOBES; let f = x - floor(x); let u = f * f * (3. - 2. * f); return vec2f(mix(voice(i), voice(j), u), mix(burst(i), burst(j), u)); }
+// Threads lying side by side across a tongue, n to each half; each wanders in its own place, and gas shoots out along it again and again.
+fn threads(u: f32, r: f32, high: f32, wide: f32, n: f32, id: f32, px: f32) -> vec2f {
+    let q = u * n; let k = floor(q); let h = hash1(vec2f(k + 31., id)); let h2 = hash1(vec2f(k + 77., id + 5.)); let run = state(25u);
+    let off = .5 + .20 * sin(r * (13. + 9. * h) - run * (2.6 + 1.7 * h2) + h * 40.) + .13 * sin(r * 31. - run * 4.3 + h2 * 40.);
+    let d = abs(q - k - off) / n * wide * 6.2831853 * (382. + r * 540.); let long = high * (.30 + .95 * h * h) * (1. - .55 * min(u * u, 1.)); let x = r / long; if (x > 1.) { return vec2f(0.); }
+    let t = run * (.50 + .55 * h2) + h * 9.; let shot = fract(t) * 1.7 - .25; let gap = x - shot; let flash_ = exp(-gap * gap * select(9., 60., gap > 0.));
+    let line = exp(-d * d / (px * px)) + .20 * exp(-d / (px * 3.4)); return vec2f(line * (1. - x) * (.22 + 1.35 * flash_) * (.35 + .9 * h2), flash_);
+}
+fn visualize(uv: vec2f) -> vec3f {
+    var o = uv * vec2f(1920., 1080.) - SUN; if (abs(o.y) < .05) { o.y = .05; } if (abs(o.x) < .05) { o.x = .05; } let far = length(o); if (far < RIM - 6.) { return vec3f(0.); }
+    let r = max(far - RIM, 0.) / 540.; let a0 = atan2(o.x, -o.y) / 6.2831853 + .5; let run = state(25u); var c = vec3f(0.); let px = max(1.25, 1.35 * 1080. / frame.size.y);
+    let first = i32(floor(a0 * f32(LOBES) + .5));
+    for (var j = -2; j <= 2; j++) {
+        let i = u32((first + j + 32) % 16); let f = f32(i); let v = voice(i); let k = burst(i); let high = state(26u) * (.075 + .86 * pow(v, 1.35) + .40 * k * v); if (r > high * 1.3) { continue; }
+        // The whole tongue whips like a flag: the bend runs outward along it.
+        let whip = pow(r, 1.15) * (.024 * sin(run * 1.25 - r * 4.5 + f * 2.1) + .010 * sin(run * 2.3 - r * 9. + f * 4.7) + .050 * sin(f * 1.7 + state(24u) * .10));
+        let middle = (f + .30 * sin(f * 2.4) + .30 * sin(state(24u) * .13 + f * 2.1)) / f32(LOBES); let d = fract(a0 - middle - whip + .5) - .5; let x = clamp(r / high, 0., 1.);
+        // Wide at the edge, drawn together, and loose again at its end.
+        let e = d / .062; let cloud = max(1. - e * e, 0.); c += heat(.44 - r * .62) * cloud * cloud * (1. - x) * (.03 + .42 * v * v + .30 * k * v) * state(26u);
+        let wide = .052 * (1. - 1.45 * x + 1.22 * x * x); let u = d / wide; if (abs(u) > 1.) { continue; }
+        let t1 = threads(u, r, high, wide, 9., f, px); let t2 = threads(u + .031 * sin(r * 9. - run * 1.7), r, high * .92, wide, 15., f + 20., px * .85); let t3 = threads(u - .040 * sin(r * 7. - run * 2.1 + 2.), r, high * .80, wide, 24., f + 40., px * .75); let all_ = t1.x * 1.25 + t2.x + t3.x * .75;
+        let soft_ = (1. - u * u) * (1. - u * u); let ink = heat(1.0 - r * 1.62 + .12 * max(t1.y, t2.y) * v); let power = (.24 + 1.15 * v + .8 * k) * mix(1., soft_, .55);
+        // Gas between the threads, thin, streaming the same way.
+        let gas = ring_noise(u * .11 + .5, r * 5. - run * 1.9 + f * 3., 24.); c += ink * power * all_ * 1.40 + heat(.72 - r * 1.3) * power * soft_ * (1. - x) * (1. - x) * (.07 + .34 * gas * gas);
+    }
+    let s = sound_at(a0); c += heat(.42 - r * .55) * (.010 + .15 * s.x * s.x + .16 * s.y * s.x) * exp(-r * 4.2) * state(26u);
+    // The burning edge: short hairs, always on the move, and the bright rim.
+    let sway = (ring_noise(a0, r * 9. - run * 1.4, 37.) - .5) * .012 * smoothstep(0., .08, r); let n1 = ring_noise(a0 + sway, r * 7. - run * 1.6, 420.); let n2 = ring_noise(a0 + sway * 1.6 + .3, r * 9. - run * 2.3, 170.); let hair = pow(1. - abs(2. * n1 - 1.), 2.) * .9 + .25;
+    let up = r / ((.020 + .036 * n2) * (.75 + .6 * s.x + .6 * s.y)); c += mix(vec3f(1.0000, 0.2542, 0.0116), vec3f(1.0000, 0.7454, 0.3515), exp(-r * 45.)) * exp(-up) * hair * (.80 + .25 * state(27u)) + vec3f(1.0000, 0.7454, 0.3515) * exp(-r * 120.) * 1.15;
+    // The ring of the song and its bead stay clear of the fire.
+    c *= 1. - .55 * exp(-sq((far - 421.) / 6.)); let bead = o - 421. * vec2f(sin(6.2831853 * state(6u)), -cos(6.2831853 * state(6u))); c *= 1. - .70 * exp(-dot(bead, bead) / 620.);
+    let dither = (hash1(uv * frame.size + fract(run)) - .5) * .003; return max(c * smoothstep(RIM - 5., RIM, far) * mix(.60, 1., state(7u)) + dither * step(.01, max(c.r, c.b)), vec3f(0.));
+}
+"""
+
+[script]
+init = "long = -1; was = 0; fresh = 0; flip = 0; tick = 9; smooth = 0; done = 0; play = 1; b0 = 0; b1 = 0; b2 = 0; b3 = 0; b4 = 0; b5 = 0; b6 = 0; b7 = 0; b8 = 0; b9 = 0; b10 = 0; b11 = 0; b12 = 0; b13 = 0; b14 = 0; b15 = 0; air = 0; run = 0; grow = 0; pump = 0; s0 = 0; s1 = 0; s2 = 0; s3 = 0; s4 = 0; s5 = 0; s6 = 0; s7 = 0; s8 = 0; s9 = 0; s10 = 0; s11 = 0; s12 = 0; s13 = 0; s14 = 0; s15 = 0; k0 = 0; k1 = 0; k2 = 0; k3 = 0; k4 = 0; k5 = 0; k6 = 0; k7 = 0; k8 = 0; k9 = 0; k10 = 0; k11 = 0; k12 = 0; k13 = 0; k14 = 0; k15 = 0"
+frame = """
+fresh = max(abs(song_duration - long) > 0.5, (song_position < was - 1.5) * (song_position < 3))
+flip = (1 - fresh) * (flip + dt)
+tick = (abs(song_position - was) < 0.5) * (tick + dt)
+smooth = min(max(smooth + dt * song_playing, song_position), song_position + 0.99)
+was = song_position
+long = song_duration
+done = (song_duration > 0.5) * min(1, smooth / max(1, song_duration))
+play = play + min(max(song_playing - play, -5 * dt), 5 * dt)
+b0 = max(min(1, max(spectrum(2), spectrum(3)) * 1.265), b0 - dt * 1.60)
+b1 = max(min(1, max(spectrum(5), spectrum(6)) * 1.393), b1 - dt * 1.60)
+b2 = max(min(1, max(spectrum(9), spectrum(10)) * 1.522), b2 - dt * 1.60)
+b3 = max(min(1, max(spectrum(13), spectrum(14)) * 1.650), b3 - dt * 1.60)
+b4 = max(min(1, max(spectrum(17), spectrum(18)) * 1.778), b4 - dt * 1.60)
+b5 = max(min(1, max(spectrum(21), spectrum(22)) * 1.907), b5 - dt * 1.60)
+b6 = max(min(1, max(spectrum(25), spectrum(26)) * 2.035), b6 - dt * 1.60)
+b7 = max(min(1, max(spectrum(29), spectrum(30)) * 2.163), b7 - dt * 1.60)
+b8 = max(min(1, max(spectrum(33), spectrum(34)) * 2.292), b8 - dt * 1.60)
+b9 = max(min(1, max(spectrum(37), spectrum(38)) * 2.420), b9 - dt * 1.60)
+b10 = max(min(1, max(spectrum(41), spectrum(42)) * 2.548), b10 - dt * 1.60)
+b11 = max(min(1, max(spectrum(45), spectrum(46)) * 2.677), b11 - dt * 1.60)
+b12 = max(min(1, max(spectrum(49), spectrum(50)) * 2.805), b12 - dt * 1.60)
+b13 = max(min(1, max(spectrum(53), spectrum(54)) * 2.933), b13 - dt * 1.60)
+b14 = max(min(1, max(spectrum(57), spectrum(58)) * 3.062), b14 - dt * 1.60)
+b15 = max(min(1, max(spectrum(61), spectrum(62)) * 3.190), b15 - dt * 1.60)
+air = air + dt * (0.12 + 0.88 * play)
+air = air - 4096 * floor(air / 4096)
+grow = (1 - fresh) * min(1, grow + dt * 0.55)
+pump = max(min(1.2, bass) * play, pump - dt * 2.2)
+run = run + dt * (0.10 + play * (0.55 + 0.95 * pump))
+run = run - 512 * floor(run / 512)
+k0 = max(k0 - dt * 2.1, min(1, max(0, b0 * play - s0 - 0.05) * 3.5))
+k1 = max(k1 - dt * 2.1, min(1, max(0, b1 * play - s1 - 0.05) * 3.5))
+k2 = max(k2 - dt * 2.1, min(1, max(0, b2 * play - s2 - 0.05) * 3.5))
+k3 = max(k3 - dt * 2.1, min(1, max(0, b3 * play - s3 - 0.05) * 3.5))
+k4 = max(k4 - dt * 2.1, min(1, max(0, b4 * play - s4 - 0.05) * 3.5))
+k5 = max(k5 - dt * 2.1, min(1, max(0, b5 * play - s5 - 0.05) * 3.5))
+k6 = max(k6 - dt * 2.1, min(1, max(0, b6 * play - s6 - 0.05) * 3.5))
+k7 = max(k7 - dt * 2.1, min(1, max(0, b7 * play - s7 - 0.05) * 3.5))
+k8 = max(k8 - dt * 2.1, min(1, max(0, b8 * play - s8 - 0.05) * 3.5))
+k9 = max(k9 - dt * 2.1, min(1, max(0, b9 * play - s9 - 0.05) * 3.5))
+k10 = max(k10 - dt * 2.1, min(1, max(0, b10 * play - s10 - 0.05) * 3.5))
+k11 = max(k11 - dt * 2.1, min(1, max(0, b11 * play - s11 - 0.05) * 3.5))
+k12 = max(k12 - dt * 2.1, min(1, max(0, b12 * play - s12 - 0.05) * 3.5))
+k13 = max(k13 - dt * 2.1, min(1, max(0, b13 * play - s13 - 0.05) * 3.5))
+k14 = max(k14 - dt * 2.1, min(1, max(0, b14 * play - s14 - 0.05) * 3.5))
+k15 = max(k15 - dt * 2.1, min(1, max(0, b15 * play - s15 - 0.05) * 3.5))
+s0 = s0 + (b0 * play - s0) * min(1, dt * if(b0 * play > s0, 13, 4.5))
+s1 = s1 + (b1 * play - s1) * min(1, dt * if(b1 * play > s1, 13, 4.5))
+s2 = s2 + (b2 * play - s2) * min(1, dt * if(b2 * play > s2, 13, 4.5))
+s3 = s3 + (b3 * play - s3) * min(1, dt * if(b3 * play > s3, 13, 4.5))
+s4 = s4 + (b4 * play - s4) * min(1, dt * if(b4 * play > s4, 13, 4.5))
+s5 = s5 + (b5 * play - s5) * min(1, dt * if(b5 * play > s5, 13, 4.5))
+s6 = s6 + (b6 * play - s6) * min(1, dt * if(b6 * play > s6, 13, 4.5))
+s7 = s7 + (b7 * play - s7) * min(1, dt * if(b7 * play > s7, 13, 4.5))
+s8 = s8 + (b8 * play - s8) * min(1, dt * if(b8 * play > s8, 13, 4.5))
+s9 = s9 + (b9 * play - s9) * min(1, dt * if(b9 * play > s9, 13, 4.5))
+s10 = s10 + (b10 * play - s10) * min(1, dt * if(b10 * play > s10, 13, 4.5))
+s11 = s11 + (b11 * play - s11) * min(1, dt * if(b11 * play > s11, 13, 4.5))
+s12 = s12 + (b12 * play - s12) * min(1, dt * if(b12 * play > s12, 13, 4.5))
+s13 = s13 + (b13 * play - s13) * min(1, dt * if(b13 * play > s13, 13, 4.5))
+s14 = s14 + (b14 * play - s14) * min(1, dt * if(b14 * play > s14, 13, 4.5))
+s15 = s15 + (b15 * play - s15) * min(1, dt * if(b15 * play > s15, 13, 4.5))
+"""
+
+[[text]]
+id = "title"
+value = "${track.title}"
+fallback = "Song title"
+font = "panel-eclipse/BelVizEclipse.ttf"
+align = "center"
+position = [0.50000, 0.41912]
+size = 86.1
+reference_height = 1080
+max_width = 0.33333
+min_size = 63.9
+color = "#ffffff"
+z = 10
+
+[[text]]
+id = "artist"
+value = "${track.artist}"
+font = "panel-eclipse/BelVizEclipse.ttf"
+align = "center"
+position = [0.50000, 0.51056]
+size = 52.8
+reference_height = 1080
+max_width = 0.31250
+min_size = 41.7
+color = "#e9dff0"
+z = 10
+
+[[text]]
+id = "time"
+value = "${track.position}"
+font = "panel-eclipse/BelVizEclipseTime.ttf"
+align = "center"
+position = [0.42969, 0.64750]
+size = 43.1
+reference_height = 1080
+max_width = 0.07812
+min_size = 25.0
+color = "#efe8f4"
+z = 10
+
+[[text]]
+id = "length"
+value = "${track.duration}"
+fallback = " "
+font = "panel-eclipse/BelVizEclipseTime.ttf"
+align = "center"
+position = [0.57135, 0.64750]
+size = 43.1
+reference_height = 1080
+max_width = 0.07812
+min_size = 25.0
+color = "#efe8f4"
+z = 10
+
+[foreground]
+z = 5
+areas = [[0.0, 0.0, 0.001, 0.001]]
+sprites = 194
+shader = """
+const SCREEN = vec2f(1920., 1080.);
+fn light(c: vec3f) -> vec3f { return c * (c * (c * .305306 + .682171) + .012523); }
+// A box round p; its a is (kind, value, half its size), and sprite_light gets q, in pixels from its middle, y down.
+fn box(p: vec2f, half: vec2f, kind: f32, v: f32, b: vec4f) -> Sprite { return Sprite(p / SCREEN, vec2f(0., -half.y) / 1080., half.x / 1080., vec4f(kind, v, half), b); }
+fn edge(d: f32) -> f32 { return clamp(.5 - d * frame.size.y / 1080., 0., 1.); }
+fn slab(q: vec2f, half: vec2f, r: f32) -> f32 { let d = abs(q) - half + r; return length(max(d, vec2f(0.))) + min(max(d.x, d.y), 0.) - r; }
+// The play sign, or the pause sign, s high from its middle.
+fn sign_of(q: vec2f, s: f32, pause: bool) -> f32 {
+    if (pause) { return slab(vec2f(abs(q.x) - s * .46, q.y), vec2f(s * .22, s * .92), s * .06); }
+    let p = vec2f(q.x + s * .12, abs(q.y)); return max(-p.x - s * .66, dot(p - vec2f(s * .98, 0.), vec2f(.5145, .8575))) ;
+}
+
+fn needle(pin: vec2f, on: vec2f, f0: f32, f1: f32, w: f32, shade: f32) -> Sprite {
+    let a = mix(pin, on, f0) + vec2f(4., 6.) * shade; let b = mix(pin, on, f1) + vec2f(5., 7.) * shade; let h = w + 5. * shade;
+    return Sprite((a + b) * .5 / SCREEN, (b - a) * .5 / 1080., h / 1080., vec4f(1., shade, h, w), vec4f(0.));
+}
+fn arc(x: f32, top: vec2f, r: f32) -> vec2f { return vec2f(top.x + x, top.y + r - sqrt(r * r - x * x)); }
+fn needle_light(c: vec2f, a: vec4f, ink: vec3f, dark: f32) -> vec4f {
+    if (a.y > .5) { return vec4f(0., 0., 0., dark * (1. - c.x * c.x) * (1. - c.x * c.x) * smoothstep(1., .9, abs(c.y))); }
+    let wide = mix(a.w, a.w * .5, c.y * .5 + .5) * .72; let v = edge(abs(c.x) * a.z - wide); return vec4f(ink * (1. - .5 * c.x) * v, v);
+}
+fn decibels(v: f32) -> f32 { return 8.686 * log(max(v, .0005)); }
+// A level bar with a lit part and a soft glow, w and h from its middle.
+fn bar(q: vec2f, w: f32, h: f32, v: f32, off: f32) -> vec2f {
+    let at = -w + 2. * w * v; let d = slab(q, vec2f(w, h), min(h, 4.)); let on = 1. - smoothstep(at - 1., at + 1., q.x); let e = slab(q - vec2f((at - w) * .5, 0.), vec2f(max((at + w) * .5, 0.), h), 1.);
+    return vec2f(edge(d) * mix(off, 1., on), step(.002, v) * exp(-max(e, 0.) / 8.));
+}
+
+fn hash(p: vec2f) -> f32 { return fract(sin(dot(p, vec2f(127.1, 311.7))) * 43758.5453); }
+fn soft(d: f32, w: f32) -> f32 { return exp(-max(d, 0.) / w); }
+// It goes out before the edge of its box.
+fn play_of(q: vec2f, s: f32) -> f32 {
+    let p = vec2f(q.x, abs(q.y)); let a = vec2f(-.78 * s, 0.); let b = vec2f(-.78 * s, .966 * s); let t = vec2f(.86 * s, 0.);
+    let e = t - b; let w = p - b; let d = w - e * clamp(dot(w, e) / dot(e, e), 0., 1.); let g = vec2f(p.x - a.x, p.y - clamp(p.y, 0., b.y)); let in_ = min(p.x - a.x, dot(vec2f(e.y, -e.x), w) / length(e));
+    let far = sqrt(min(dot(d, d), dot(g, g))); return select(far, -far, in_ > 0.);
+}
+fn inside(c: vec2f) -> f32 { return smoothstep(1., .75, max(abs(c.x), abs(c.y))); }
+// Two bars of a pause sign: half their distance, and half their size.
+fn bars_of(q: vec2f, gap: f32, half: vec2f) -> f32 { return slab(vec2f(abs(q.x) - gap, q.y), half, 1.5); }
+fn round_at(c: vec2f, r: vec2f, a: f32) -> vec2f { return c + r * vec2f(sin(a), -cos(a)); }
+fn lvl(v: f32) -> f32 { return clamp(pow(clamp(v, 0., 1.3), .8) * .80, 0., 1.); }
+fn over(t: vec4f, u: vec4f) -> vec4f { return t + u * (1. - t.a); }
+
+// The play sign and the pause sign change into each other: a.y is how much it plays.
+fn state_sign(q: vec2f, s: f32, on: f32) -> vec2f {
+    let a = play_of(q - vec2f(s * .04, 0.), s); let b = bars_of(q, s * .48, vec2f(s * .20, s * .84)); let d = vec2f(a, b);
+    return vec2f(edge(a) * smoothstep(.35, .8, on) + edge(b) * smoothstep(.65, .2, on), mix(b, a, step(.5, on)));
+}
+// A line with a round point: x from 0 to its length, filled up to at.
+fn line_of(q: vec2f, half: f32, at: f32, t: f32, r: f32) -> vec3f { return vec3f(edge(slab(q, vec2f(half, t), t)), step(q.x, -half + 2. * half * at), edge(length(q - vec2f(-half + 2. * half * at, 0.)) - r)); }
+fn mix4(a: vec3f, b: vec3f, c: vec3f, d: vec3f, t: f32) -> vec3f { let u = clamp(t, 0., 1.) * 3.; if (u < 1.) { return mix(a, b, u); } if (u < 2.) { return mix(b, c, u - 1.); } return mix(c, d, u - 2.); }
+
+
+const SUN = vec2f(960., 530.); const RIM = 382.; const TRACK = 421.; const HOT = vec3f(1., .80, .42); const ROUND = 96u;
+fn none() -> Sprite { return Sprite(vec2f(-9.), vec2f(0., .0001), .0001, vec4f(0.), vec4f(0.)); }
+// A piece of a curve from p through m to q, w thick, its light in ink.
+fn piece(p: vec2f, m: vec2f, q: vec2f, w: f32, ink: vec3f, white: f32) -> Sprite {
+    let d = q - p; let far = length(d); if (max(ink.r, max(ink.g, ink.b)) < .004 || far < .05) { return none(); } let u = d / far; let right = vec2f(u.y, -u.x); let bend = clamp(dot(m - (p + q) * .5, right), -40., 40.); let half = 9. + abs(bend) * .5;
+    return Sprite(((p + q) * .5 + right * bend * .5) / SCREEN, (d * .5 + u * .3) / 1080., half / 1080., vec4f(1., white, half, w), vec4f(ink, bend / max(far * .5, 1.)));
+}
+
+fn at(a: f32, r: f32) -> vec2f { return SUN + r * vec2f(sin(a), -cos(a)); }
+fn sprite(i: u32) -> Sprite {
+    if (i < 2u * ROUND) {
+        let one = 6.2831853 / f32(ROUND); let gone = 6.2831853 * state(6u); let lit = i >= ROUND; let a = f32(i % ROUND) * one; let b = select(a + one, min(a + one, gone), lit); if (b <= a) { return none(); }
+        return piece(at(a, TRACK), at((a + b) * .5, TRACK), at(b, TRACK), select(1.5, 2.6, lit), select(vec3f(.40, .20, .40), vec3f(1.15, 1.06, .92), lit) * mix(.6, 1., state(7u)), 0.);
+    }
+    if (i == 2u * ROUND) { return box(at(6.2831853 * state(6u), TRACK), vec2f(120.), 4., state(7u), vec4f(0.)); }
+    return box(vec2f(960., 699.), vec2f(30.), 5., state(7u), vec4f(0.));
+}
+fn sprite_light(c: vec2f, uv: vec2f, a: vec4f, b: vec4f) -> vec4f {
+    if (a.x < 1.5) { let rise = (a.z - 9.) * 2. * sign(b.w); let slope = 2. * c.y * b.w; let d = abs(c.x * a.z - rise * (.5 - c.y * c.y)) * inverseSqrt(1. + slope * slope); let core = edge(d - a.w); let side = max(1. - d / 9., 0.); return vec4f((b.rgb * core + b.rgb * (.30 * exp(-d / 2.2) + .07 * side * side) * side), 0.); }
+    let q = vec2f(-c.x, -c.y) * a.zw;
+    if (a.x < 4.5) {
+        // The diamond of the ring: where the song has come to.
+        let r = length(q); if (r > 118.) { return vec4f(0.); } let ray = exp(-abs(q.x) / 1.6 - abs(q.y) / 15.) + exp(-abs(q.y) / 1.6 - abs(q.x) / 15.);
+        return vec4f((vec3f(1.2, 1.14, 1.) * (edge(r - 10.) + .55 * exp(-max(r - 10., 0.) / 5.) + .5 * ray) + HOT * (.36 + .30 * state(27u)) * exp(-r / 21.)) * mix(.55, 1., a.y) * smoothstep(118., 60., r), 0.);
+    }
+    return vec4f(vec3f(1.) * state_sign(q, 19., a.y).x, 0.);
+}
+fn foreground(uv: vec2f) -> vec4f { return vec4f(0.); }
+"""
