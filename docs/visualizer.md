@@ -16,11 +16,12 @@ coils, an old radio, a hi-fi stack, a marble machine, a drive through a
 rainy city at night, and ink in water. They are for a fast graphics card; a lower quality in Settings → Visualizer
 makes them lighter.
 
-The 15 party themes are for a projector in a dark room: a wall that breaks into blocks, a tunnel, a mandala, an eye,
-neon dancers, five eras (a 1977 disco, a 1985 arcade, a 1992 rave, a 1967 light show, a 1925 ballroom) and five places
-(Las Vegas, Ibiza, Rio, Tokyo and a Full Moon beach). Press F for the whole window.
+The 21 party themes are for a projector in a dark room: a wall that breaks into blocks, a tunnel, a mandala, an eye,
+neon dancers, five eras (a 1977 disco, a 1985 arcade, a 1992 rave, a 1967 light show, a 1925 ballroom), five places
+(Las Vegas, Ibiza, Rio, Tokyo and a Full Moon beach) and six festivals (Untold, Tomorrowland, Coachella, Burning Man,
+Glastonbury and Oktoberfest). Press F for the whole window.
 
-All need the **visualizer folder** on the server, about 125 MB. It is not part of the program; without it everything
+All need the **visualizer folder** on the server, about 175 MB. It is not part of the program; without it everything
 else works. Settings → Visualizer says what is missing. The [desktop app](desktop-app.md) needs none of this.
 
 A few files of the full pack have mistakes that projectM does not accept. Going through the presets skips them.
