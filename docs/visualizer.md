@@ -6,7 +6,7 @@ projectM. Not on iPhone or iPad, where it would stop the music when the screen t
 | | needs |
 |---|---|
 | MilkDrop classic (124) and full (277) | WebGL 2, which current browsers have; http is enough |
-| BelViz themes, the front panels and the high-end scenes | **https** (or localhost) and **WebGPU**, such as a recent Chrome, Edge or Safari |
+| BelViz themes, the front panels, the high-end scenes and the party themes | **https** (or localhost) and **WebGPU**, such as a recent Chrome, Edge or Safari |
 
 The front panels are 56 fronts of hi-fi machines and displays with the song, its progress and a play or pause sign.
 
@@ -16,7 +16,11 @@ coils, an old radio, a hi-fi stack, a marble machine, a drive through a
 rainy city at night, and ink in water. They are for a fast graphics card; a lower quality in Settings → Visualizer
 makes them lighter.
 
-All need the **visualizer folder** on the server, about 110 MB. It is not part of the program; without it everything
+The 15 party themes are for a projector in a dark room: a wall that breaks into blocks, a tunnel, a mandala, an eye,
+neon dancers, five eras (a 1977 disco, a 1985 arcade, a 1992 rave, a 1967 light show, a 1925 ballroom) and five places
+(Las Vegas, Ibiza, Rio, Tokyo and a Full Moon beach). Press F for the whole window.
+
+All need the **visualizer folder** on the server, about 125 MB. It is not part of the program; without it everything
 else works. Settings → Visualizer says what is missing. The [desktop app](desktop-app.md) needs none of this.
 
 A few files of the full pack have mistakes that projectM does not accept. Going through the presets skips them.
@@ -28,7 +32,7 @@ In the full player:
 | Key | |
 |---|---|
 | V | show or hide |
-| P | next pack: BelViz themes, front panels, high-end scenes, MilkDrop classic, MilkDrop full |
+| P | next pack: BelViz themes, front panels, high-end scenes, party, MilkDrop classic, MilkDrop full |
 | ↓ / ↑ | next, previous preset |
 | R | random preset |
 | S | search the presets of all packs |

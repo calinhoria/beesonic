@@ -13,7 +13,7 @@ for f in "$1/belviz.js" "$1/belviz_web.js" "$1/belviz_web_bg.wasm" "$2/projectm.
 done
 rsync -a --delete --exclude .DS_Store "$presets/belviz/" "$3/themes/"
 rsync -a --delete --exclude .DS_Store "$presets/panels/" "$3/panels/"
-# BelViz's scenes for fast graphics cards; web/build.sh puts them beside its engine.
-rsync -a --delete --exclude .DS_Store "$1/scenes/" "$3/scenes/"
+# BelViz's scenes for fast graphics cards and its party themes; web/build.sh puts them beside its engine.
+for pack in scenes party; do rsync -a --delete --exclude .DS_Store "$1/$pack/" "$3/$pack/"; done
 for pack in milkdrop milkdrop-full; do rsync -a --delete --exclude .DS_Store "$presets/$pack/" "$3/$pack/"; done
 du -sh "$3"

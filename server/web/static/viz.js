@@ -10,8 +10,8 @@
   const ios = /iPhone|iPad/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
   const FRAMES = 8192; // what an analyser keeps: a page that is held up for 0.17 s loses nothing
   const HEIGHTS = { low: 360, normal: 540, high: 720, full: 1080 };
-  const PACKS = { themes: 'BelViz themes', panels: 'Front panels', scenes: 'High-end scenes', milkdrop: 'MilkDrop classic', 'milkdrop-full': 'MilkDrop full' };
-  const belviz = (pack) => ['themes', 'panels', 'scenes'].includes(pack); // the others are projectM's
+  const PACKS = { themes: 'BelViz themes', panels: 'Front panels', scenes: 'High-end scenes', party: 'Party', milkdrop: 'MilkDrop classic', 'milkdrop-full': 'MilkDrop full' };
+  const belviz = (pack) => ['themes', 'panels', 'scenes', 'party'].includes(pack); // the others are projectM's
   const named = (pack) => pack === 'themes' || pack === 'panels'; // these show the song themselves
 
   // ---------- what is kept in this browser ----------
