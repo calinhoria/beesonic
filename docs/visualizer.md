@@ -1,12 +1,14 @@
 # Visualizer in the browser
 
-The web player can show the TV's visualizer in the cover's place: the BelViz themes, and the MilkDrop presets drawn by
+The web player can show the TV's visualizer in the cover's place: the BelViz themes, the front panels, and the MilkDrop presets drawn by
 projectM. Not on iPhone or iPad, where it would stop the music when the screen turns off.
 
 | | needs |
 |---|---|
 | MilkDrop classic (124) and full (277) | WebGL 2, which current browsers have; http is enough |
-| BelViz themes, and the high-end scenes | **https** (or localhost) and **WebGPU**, such as a recent Chrome, Edge or Safari |
+| BelViz themes, the front panels and the high-end scenes | **https** (or localhost) and **WebGPU**, such as a recent Chrome, Edge or Safari |
+
+The front panels are 56 fronts of hi-fi machines and displays with the song, its progress and a play or pause sign.
 
 The high-end scenes are computed and lit as they play: a fountain whose jets are the spectrum, a disco ball with
 lasers and smoke, an orb of paint in water that the song leaves as a waveform, liquid metal, a plasma globe, Tesla
@@ -26,7 +28,7 @@ In the full player:
 | Key | |
 |---|---|
 | V | show or hide |
-| P | next pack: BelViz themes, high-end scenes, MilkDrop classic, MilkDrop full |
+| P | next pack: BelViz themes, front panels, high-end scenes, MilkDrop classic, MilkDrop full |
 | ↓ / ↑ | next, previous preset |
 | R | random preset |
 | S | search the presets of all packs |

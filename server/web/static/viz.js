@@ -10,8 +10,9 @@
   const ios = /iPhone|iPad/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
   const FRAMES = 8192; // what an analyser keeps: a page that is held up for 0.17 s loses nothing
   const HEIGHTS = { low: 360, normal: 540, high: 720, full: 1080 };
-  const PACKS = { themes: 'BelViz themes', scenes: 'High-end scenes', milkdrop: 'MilkDrop classic', 'milkdrop-full': 'MilkDrop full' };
-  const belviz = (pack) => pack === 'themes' || pack === 'scenes'; // the others are projectM's
+  const PACKS = { themes: 'BelViz themes', panels: 'Front panels', scenes: 'High-end scenes', milkdrop: 'MilkDrop classic', 'milkdrop-full': 'MilkDrop full' };
+  const belviz = (pack) => ['themes', 'panels', 'scenes'].includes(pack); // the others are projectM's
+  const named = (pack) => pack === 'themes' || pack === 'panels'; // these show the song themselves
 
   // ---------- what is kept in this browser ----------
   const kept = { on: false, pack: 'themes', name: 'boombox-neon', change: 'never', quality: 'high', limit: false, fps: false, text: false, city: '', last: {} };
@@ -36,10 +37,10 @@
     load,
   });
   const web = {
-    packs: [], part: null, asked: 0,
+    packs: [], part: null, asked: 0, plays: true,
     // BelViz, on WebGPU.
     themes: part('viz-canvas', async (c) => {
-      const { BelViz } = await import(`${B}/visualizer/belviz.js`), e = await BelViz.create(c); if (web.about) e.track(web.about); return e;
+      const { BelViz } = await import(`${B}/visualizer/belviz.js`), e = await BelViz.create(c); if (web.about) e.track(web.about); e.playing?.(web.plays); return e;
     }, async function (preset, pack) {
       const all = await Promise.all([`${preset.id}.belviz`, ...preset.files].map(async (f) => [f, new Uint8Array(await files(pack + '/' + f.split('/').map(encodeURIComponent).join('/')))]));
       return () => this.engine.show(`${preset.id}.belviz`, all);
@@ -63,6 +64,7 @@
     sound(pcm, rate) { const f = new Float32Array(pcm.length); for (let i = 0; i < f.length; i++) f[i] = pcm[i] / 32768; this.part?.engine.push(f, rate); },
     song(song, cover) { this.about = { ...song, cover }; this.themes.engine?.track(this.about); },
     position(s) { this.themes.engine?.position(s); },
+    playing(yes) { this.plays = yes; this.themes.engine?.playing?.(yes); },
     options() { },
     draw(box, seen) {
       if (!this.part || !seen) return false;
@@ -88,8 +90,8 @@
   async function missing() {
     if (native) return '';
     if (ios) return 'Not on iPhone or iPad: they would stop the music when the screen turns off.';
-    const themes = !isSecureContext ? 'Browsers only allow the BelViz themes and scenes over https: open BeeSonic by its https address, or use the desktop app.'
-      : !navigator.gpu ? 'The BelViz themes and scenes need WebGPU, which this browser does not have. A recent Chrome, Edge or Safari has it.' : '';
+    const themes = !isSecureContext ? 'Browsers only allow the BelViz themes, panels and scenes over https: open BeeSonic by its https address, or use the desktop app.'
+      : !navigator.gpu ? 'The BelViz themes, panels and scenes need WebGPU, which this browser does not have. A recent Chrome, Edge or Safari has it.' : '';
     let gl = false; try { const g = document.createElement('canvas').getContext('webgl2'); gl = !!g; g?.getExtension('WEBGL_lose_context')?.loseContext(); } catch { /* none */ }
     const there = await Promise.all(Object.keys(PACKS).map(async (p) => ((belviz(p) ? !themes : gl) && (await list(p).catch(() => [])).length ? p : '')));
     web.packs = there.filter(Boolean); if (web.packs.length) { note = themes; return ''; }
@@ -133,7 +135,7 @@
   }
 
   // ---------- drawing ----------
-  let on = false, ready = null, fill = false, song = 0, changed = 0, second = -1, drawnAt = 0, seenNow = false, failure = '';
+  let on = false, ready = null, fill = false, song = 0, changed = 0, second = -1, plays = null, drawnAt = 0, seenNow = false, failure = '';
   const player = () => $('#fullplayer');
   /** The cover's place, or nothing while it cannot be seen or, for the app, something of the page lies over it. */
   function place(box) {
@@ -155,10 +157,10 @@
     return outside.celsius === null ? '' : `${outside.celsius}°C  ·  `;
   }
   const clock = () => { const d = new Date(); return temperature() + [d.getHours(), d.getMinutes()].map((n) => String(n).padStart(2, '0')).join(':'); };
-  /** The song, the time and the temperature over a MilkDrop preset or a scene; the themes have places of their own for the song. */
+  /** The song, the time and the temperature over a MilkDrop preset or a scene; the themes and panels have places of their own for the song. */
   let captioned = '';
   function caption(t) {
-    const lines = t && on && !failure && kept.text && kept.pack !== 'themes' ? [t.title || '', t.artist || '', clock()] : ['', '', ''], key = lines.join('\n'); if (key === captioned) return;
+    const lines = t && on && !failure && kept.text && !named(kept.pack) ? [t.title || '', t.artist || '', clock()] : ['', '', ''], key = lines.join('\n'); if (key === captioned) return;
     captioned = key; native?.caption?.(...lines);
     ['title', 'artist', 'clock'].forEach((k, i) => { const el = $('#viz-' + k); if (el) { el.textContent = lines[i]; el.hidden = !lines[i]; } });
   }
@@ -174,6 +176,7 @@
     if (t && t.id !== song) { newSong(t); }
     else if (on && kept.change > 0 && r && now - changed > kept.change * 1000) { changed = now; step(0).catch(report); }
     const at = Math.floor(window.BeeSonic.position / 1000); if (at !== second) { second = at; engine.position(at); }
+    if (window.BeeSonic.playing !== plays) { plays = window.BeeSonic.playing; engine.playing?.(!!plays); }
     if (ctx) {
       // The players' sound goes through here: it must not stay stopped after a call or another sound device.
       if (ctx.state !== 'running' && now - woken > 1000) { woken = now; ctx.resume().catch(() => {}); }
@@ -246,7 +249,7 @@
   function setFill(want) { fill = want; say(fill ? 'Fills the window' : 'Back in the player'); }
   async function menu(id) {
     if (id === 'viz:fps') { keep({ fps: !kept.fps }); if (ready) engine.options(); say(kept.fps ? 'Frame rate shown' : 'Frame rate hidden'); return; }
-    if (id === 'viz:text') { keep({ text: !kept.text }); say(`Song, time and temperature${kept.pack === 'themes' ? ' (not over BelViz themes)' : ''}: ${kept.text ? 'on' : 'off'}`); return; }
+    if (id === 'viz:text') { keep({ text: !kept.text }); say(`Song, time and temperature${named(kept.pack) ? ' (not over themes and panels)' : ''}: ${kept.text ? 'on' : 'off'}`); return; }
     if (id === 'viz:toggle') { turn(!on); if (on) openPlayer(); say(on ? 'Visualizer on' : 'Visualizer off'); return; }
     if (id !== 'viz:random' || !on) { openPlayer(); turn(true); }
     if (id === 'viz:fill') { setFill(!fill); return; }
@@ -259,7 +262,7 @@
 
   // Only in the full player, and not while somebody types or a menu is open.
   const KEYS = { ArrowDown: 'next', ArrowUp: 'back', p: 'pack', r: 'random', f: 'fill', v: 'toggle', s: 'search', i: 'fps', t: 'text', '?': 'help' };
-  const HELP = [['V', 'Show or hide the visualizer'], ['P', 'Next pack of presets'], ['↑  ↓', 'Previous or next preset'], ['R', 'Random preset'], ['S', 'Search presets'], ['F', 'Fill the window, Esc to leave'], ['T', 'Song, time and temperature, not over BelViz themes'], ['I', 'Show or hide the frame rate'],
+  const HELP = [['V', 'Show or hide the visualizer'], ['P', 'Next pack of presets'], ['↑  ↓', 'Previous or next preset'], ['R', 'Random preset'], ['S', 'Search presets'], ['F', 'Fill the window, Esc to leave'], ['T', 'Song, time and temperature, not over themes and panels'], ['I', 'Show or hide the frame rate'],
     ['←  →', 'Previous or next song'], ['Space', 'Play or pause'], ['?', 'These shortcuts']];
   addEventListener('keydown', (e) => {
     const what = KEYS[e.key.length === 1 ? (e.shiftKey ? e.key.toUpperCase() : e.key.toLowerCase()) : e.key]; if (!what || !$('#viz-buttons') || !player() || player().classList.contains('hidden')) return;

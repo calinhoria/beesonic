@@ -43,7 +43,7 @@ var (
 )
 
 // vizPacks are the folders with presets, and how their files end.
-var vizPacks = map[string]string{"themes": ".belviz", "scenes": ".belviz", "milkdrop": ".milk", "milkdrop-full": ".milk"}
+var vizPacks = map[string]string{"themes": ".belviz", "panels": ".belviz", "scenes": ".belviz", "milkdrop": ".milk", "milkdrop-full": ".milk"}
 
 // list is every preset of a pack, those of BelViz with the files they read, as JSON; read again only when the folder changed.
 func (v *visualizer) list(pack string) ([]byte, error) {
